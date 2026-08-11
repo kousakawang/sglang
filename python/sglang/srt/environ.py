@@ -205,6 +205,12 @@ class Envs:
     # items of a prefill batch into one embedding call before the per-request
     # chunk loop. Default off; the per-request path is byte-identical when unset.
     SGLANG_GEMMA4_MM_BATCH_PACK = EnvBool(False)
+    # Gemma4 Unified vision projection: minimum total padded patch rows for the
+    # padding-free "opt" path (drop padding before the GEMMs + posemb as two 1-D
+    # gathers). At/above this many rows opt runs; below it we fall back to the
+    # original per-shape batched projection, whose extra flatten/gather glue is a
+    # net loss for tiny inputs. 0 = always on; a very large value = always off.
+    SGLANG_GEMMA4_MM_OPT_MIN_ROWS = EnvInt(256)
 
     # HTTP server
     # Decompress request bodies tagged with `x-body-compressed`.
@@ -716,6 +722,9 @@ class Envs:
     # For pre-tokenized (list[int]) multimodal prompts,
     # preserve the user's original tokens to avoid retokenization drift.
     SGLANG_MM_AVOID_RETOKENIZE = EnvBool(True)
+    # Gemma4-only video preprocessing fast path: NVDEC tensor output plus a
+    # fused CUDA post-resize processor. Disabled by default for safe rollout.
+    SGLANG_GEMMA4_VIDEO_FAST_PATH = EnvBool(False)
 
     # VLM Item CUDA IPC Transport
     SGLANG_USE_CUDA_IPC_TRANSPORT = EnvBool(False)
