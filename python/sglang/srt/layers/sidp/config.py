@@ -3,12 +3,38 @@ from dataclasses import dataclass
 
 @dataclass
 class SidpConfig:
+    # ``dp_size``/``dp_rank`` are the SiDP world size / member rank. In the
+    # native single-service DP mode they mirror ``ps.dp_size``/``ps.dp_rank``.
+    # In external-worker mode (N independent dp_size=1 services grouped into one
+    # SiDP world) they are injected from ``sidp_world_size``/``sidp_member_rank``
+    # so the manager's owner/IPC/rendezvous logic stays byte-for-byte identical.
     dp_size: int
     dp_rank: int
     k: int = 1
     cache_cycles: int = 2
     rdzv_port: int = 0
     rdzv_host: str = "127.0.0.1"
+    # When True the SiDP group is formed by independent services (Direction A
+    # coordinated_static topology). Only affects rendezvous master election and
+    # setup-time validation; the fetch/copy data path is unchanged.
+    external_mode: bool = False
+    # Direction A Phase 2: coordinated_static GPU data plane. When True, a
+    # cross-member device barrier (sense-reversing, host-free) is inserted every
+    # ``barrier_interval_cycles`` prefetch cycles on the comm stream to correct
+    # launch-skew phase drift. Requires external_mode. Default off preserves the
+    # unchanged (Phase 1) GPU runner.
+    coord_mode: bool = False
+    barrier_interval_cycles: int = 4
+    # Number of members expected at each device barrier. 0 means "all members"
+    # (dp_size). A smaller M lets a fixed subset of members run the coordinated
+    # decode barrier while the other (dp_size - M) members stay idle -- used to
+    # validate partial participation before dynamic nptr exists. The idle members
+    # must not receive decode requests, or they would be expected at the barrier.
+    barrier_nptr: int = 0
+    # Dynamic nptr: when True, the live barrier participant count is decided by a
+    # per-forward host rendezvous (members vote decode/idle) instead of the fixed
+    # barrier_nptr. Lets members exit/join at forward boundaries without deadlock.
+    coord_dynamic_nptr: bool = False
     num_layers: int = 0
     transfer_dtype: str = "same"
     enable_cycle_overlap: bool = False

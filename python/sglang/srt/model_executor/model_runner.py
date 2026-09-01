@@ -1171,15 +1171,41 @@ class ModelRunner:
                 num_layers = getattr(text_config, "num_hidden_layers", 0)
             else:
                 num_layers = 0
+
+        external_mode = getattr(self.server_args, "sidp_external_mode", False)
+        if external_mode:
+            # Direction A coordinated_static: this process is one independent
+            # dp_size=1 service, so ps.dp_rank is always 0 and cannot identify
+            # the SiDP member. Take the SiDP world identity from the explicit
+            # member_rank/world_size instead. The downstream owner/IPC/rendezvous
+            # logic keys off SidpConfig.dp_rank/dp_size and is otherwise unchanged.
+            sidp_dp_rank = self.server_args.sidp_member_rank
+            sidp_dp_size = self.server_args.sidp_world_size
+        else:
+            sidp_dp_rank = dp_rank
+            sidp_dp_size = self.server_args.sidp_size
+
         config = SidpConfig(
-            dp_size=self.server_args.sidp_size,
-            dp_rank=dp_rank,
+            dp_size=sidp_dp_size,
+            dp_rank=sidp_dp_rank,
+            external_mode=external_mode,
+            coord_mode=getattr(self.server_args, "sidp_coord_mode", False),
+            barrier_interval_cycles=getattr(
+                self.server_args, "sidp_barrier_interval_cycles", 4
+            ),
+            barrier_nptr=getattr(self.server_args, "sidp_barrier_nptr", 0),
+            coord_dynamic_nptr=getattr(
+                self.server_args, "sidp_coord_dynamic_nptr", False
+            ),
             k=self.server_args.sidp_k,
             cache_cycles=self.server_args.sidp_cache_cycles,
             rdzv_port=self.server_args.sidp_rdzv_port,
-            # SiDP is currently single-node; do not reuse the HTTP bind host
-            # (which may be 0.0.0.0 and is not a stable client destination).
-            rdzv_host="127.0.0.1",
+            # Native single-service DP is single-node; do not reuse the HTTP bind
+            # host (which may be 0.0.0.0 and is not a stable client destination).
+            # External-worker mode uses the explicit shared rendezvous host.
+            rdzv_host=(
+                self.server_args.sidp_rdzv_host if external_mode else "127.0.0.1"
+            ),
             num_layers=num_layers,
             enable_cycle_overlap=True,
             enable_peak_shifting=self.server_args.sidp_enable_peak_shifting,

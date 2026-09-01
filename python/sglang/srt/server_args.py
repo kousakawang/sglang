@@ -1187,6 +1187,83 @@ class ServerArgs:
         ),
         NS("parallel"),
     ] = 0
+    sidp_external_mode: A[
+        bool,
+        Arg(
+            help="Enable SiDP external-worker mode (Direction A coordinated_static "
+            "topology): N independent dp_size=1 services are grouped into one SiDP "
+            "world instead of a single --data-parallel-size service. Requires "
+            "--sidp-member-rank / --sidp-world-size / --sidp-rdzv-host and a shared "
+            "--sidp-rdzv-port. Default False preserves the native single-service "
+            "DP topology.",
+        ),
+        NS("parallel"),
+    ] = False
+    sidp_member_rank: A[
+        int,
+        Arg(
+            help="This service's SiDP member rank in external-worker mode "
+            "(0-based). Ignored unless --sidp-external-mode is set.",
+        ),
+        NS("parallel"),
+    ] = 0
+    sidp_world_size: A[
+        int,
+        Arg(
+            help="Total number of SiDP members (independent services) in "
+            "external-worker mode. Ignored unless --sidp-external-mode is set.",
+        ),
+        NS("parallel"),
+    ] = 0
+    sidp_rdzv_host: A[
+        str,
+        Arg(
+            help="SiDP TCPStore rendezvous host. In external-worker mode every "
+            "member must share the same rdzv host/port; the member with rank 0 is "
+            "the TCPStore master.",
+        ),
+        NS("parallel"),
+    ] = "127.0.0.1"
+    sidp_coord_mode: A[
+        bool,
+        Arg(
+            help="Enable SiDP Direction A coordinated_static GPU data plane: "
+            "insert a cross-member device barrier every "
+            "--sidp-barrier-interval-cycles prefetch cycles to correct launch-skew "
+            "phase drift. Requires --sidp-external-mode. Default False keeps the "
+            "unchanged (Phase 1) GPU runner.",
+        ),
+        NS("parallel"),
+    ] = False
+    sidp_barrier_interval_cycles: A[
+        int,
+        Arg(
+            help="Number of prefetch cycles between SiDP coordinated device "
+            "barriers (K). Only used when --sidp-coord-mode is set.",
+        ),
+        NS("parallel"),
+    ] = 4
+    sidp_barrier_nptr: A[
+        int,
+        Arg(
+            help="Number of members expected at each SiDP coordinated device "
+            "barrier. 0 (default) means all members (sidp_world_size). A smaller "
+            "M runs the barrier over a fixed subset while the rest stay idle; the "
+            "idle members must not receive decode requests. Only used with "
+            "--sidp-coord-mode.",
+        ),
+        NS("parallel"),
+    ] = 0
+    sidp_coord_dynamic_nptr: A[
+        bool,
+        Arg(
+            help="Enable SiDP dynamic nptr: a per-forward host rendezvous decides "
+            "the live barrier participant count (members vote decode/idle each "
+            "forward), so members can exit at EOS / join later without deadlock. "
+            "Requires --sidp-coord-mode; overrides --sidp-barrier-nptr.",
+        ),
+        NS("parallel"),
+    ] = False
     dcp_comm_backend: A[
         str,
         Arg(
@@ -6551,9 +6628,52 @@ class ServerArgs:
             return
 
         assert self.sidp_size >= 2, "SiDP requires sidp_size >= 2"
-        assert (
-            self.sidp_size == self.dp_size
-        ), f"sidp_size ({self.sidp_size}) must equal dp_size ({self.dp_size})"
+        if self.sidp_external_mode:
+            # Direction A coordinated_static: N independent dp_size=1 services
+            # form one SiDP world. The service's SiDP identity comes from
+            # sidp_member_rank/sidp_world_size, not from the local DP topology.
+            assert self.dp_size == 1, (
+                "SiDP external-worker mode requires --data-parallel-size 1 "
+                f"(got dp_size={self.dp_size}); each service is an independent "
+                "member of the SiDP group"
+            )
+            assert self.sidp_world_size >= 2, (
+                "SiDP external-worker mode requires --sidp-world-size >= 2 "
+                f"(got {self.sidp_world_size})"
+            )
+            assert self.sidp_size == self.sidp_world_size, (
+                f"sidp_size ({self.sidp_size}) must equal sidp_world_size "
+                f"({self.sidp_world_size}) in external-worker mode"
+            )
+            assert 0 <= self.sidp_member_rank < self.sidp_world_size, (
+                f"sidp_member_rank ({self.sidp_member_rank}) must be in "
+                f"[0, sidp_world_size ({self.sidp_world_size}))"
+            )
+            # Each service binds exactly one contiguous GPU equal to its member
+            # rank so member k -> CUDA ordinal k, which cross-process CUDA IPC
+            # requires (the default SGLANG_ONE_VISIBLE_DEVICE_PER_PROCESS=False
+            # keeps current_device == base_gpu_id).
+            assert self.base_gpu_id == self.sidp_member_rank, (
+                f"SiDP external-worker mode requires base_gpu_id "
+                f"({self.base_gpu_id}) == sidp_member_rank "
+                f"({self.sidp_member_rank})"
+            )
+            assert self.gpu_id_step == 1, (
+                "SiDP external-worker mode requires gpu_id_step=1"
+            )
+            assert self.sidp_rdzv_port != 0, (
+                "SiDP external-worker mode requires an explicit shared "
+                "--sidp-rdzv-port (auto-allocation is not valid across "
+                "independent services)"
+            )
+        else:
+            assert (
+                self.sidp_size == self.dp_size
+            ), f"sidp_size ({self.sidp_size}) must equal dp_size ({self.dp_size})"
+            assert self.base_gpu_id == 0 and self.gpu_id_step == 1, (
+                "SiDP currently requires contiguous CUDA devices starting at GPU 0 "
+                "(base_gpu_id=0, gpu_id_step=1)"
+            )
         assert (
             1 <= self.sidp_k <= self.sidp_size
         ), f"sidp_k ({self.sidp_k}) must be in [1, sidp_size ({self.sidp_size})]"
@@ -6566,10 +6686,24 @@ class ServerArgs:
         assert self.pp_size == 1, "SiDP requires pp_size=1"
         assert self.nnodes == 1, "SiDP currently supports single-node execution only"
         assert self.device == "cuda", "SiDP currently requires CUDA"
-        assert self.base_gpu_id == 0 and self.gpu_id_step == 1, (
-            "SiDP currently requires contiguous CUDA devices starting at GPU 0 "
-            "(base_gpu_id=0, gpu_id_step=1)"
-        )
+        if self.sidp_coord_mode:
+            assert self.sidp_external_mode, (
+                "SiDP coordinated_static mode (--sidp-coord-mode) requires "
+                "--sidp-external-mode"
+            )
+            assert self.sidp_barrier_interval_cycles >= 1, (
+                "sidp_barrier_interval_cycles (K) must be >= 1 "
+                f"(got {self.sidp_barrier_interval_cycles})"
+            )
+            assert 0 <= self.sidp_barrier_nptr <= self.sidp_world_size, (
+                f"sidp_barrier_nptr ({self.sidp_barrier_nptr}) must be in "
+                f"[0, sidp_world_size ({self.sidp_world_size})]; 0 means all"
+            )
+        else:
+            assert not self.sidp_coord_dynamic_nptr, (
+                "SiDP dynamic nptr (--sidp-coord-dynamic-nptr) requires "
+                "--sidp-coord-mode"
+            )
         assert (
             0 <= self.sidp_rdzv_port <= 65535
         ), f"sidp_rdzv_port ({self.sidp_rdzv_port}) must be in [0, 65535]"

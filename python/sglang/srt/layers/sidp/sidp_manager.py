@@ -55,6 +55,15 @@ class SidpManager:
         self.config = config
         self.dp_size = config.dp_size
         self.dp_rank = config.dp_rank
+        self.external_mode = config.external_mode
+        self.coord_mode = config.coord_mode
+        self.barrier_interval_cycles = config.barrier_interval_cycles
+        # 0 means "all members"; otherwise a fixed subset of M members runs the
+        # barrier (the rest must stay idle). Resolved to dp_size at setup.
+        self.barrier_nptr = config.barrier_nptr
+        # Dynamic nptr: derive the live participant count from a per-forward
+        # host rendezvous instead of the fixed barrier_nptr.
+        self.coord_dynamic_nptr = config.coord_dynamic_nptr
         self.k = config.k
         self.cache_cycles = config.cache_cycles
         self.num_layers = config.num_layers
@@ -110,6 +119,17 @@ class SidpManager:
         self._graph_profiler: SidpGraphProfiler | None = None
         self._launch_sync_strategy = NoSyncStrategy()
 
+        # Direction A coordinated_static device barrier (Phase 2). Populated by
+        # _setup_device_barrier() only when coord_mode is enabled.
+        self._device_barrier = None
+        self._bar_state: torch.Tensor | None = None  # int[2] arrive/sense
+        self._nptr: torch.Tensor | None = None  # int[1] participant count
+        self._bar_ptr: int = 0
+        self._nptr_ptr: int = 0
+        self._barrier_refs: List[torch.Tensor] = []
+        self._barrier_active_this_forward: bool = False
+        self._rendezvous = None  # CoordRendezvous when coord_dynamic_nptr
+
     def setup(self, model, model_runner=None):
         """Call after model weights are loaded. Exchanges IPC handles, releases
         non-local weights, allocates rolling buffers, primes P2P routes, and
@@ -123,6 +143,26 @@ class SidpManager:
         ``model_runner`` is accepted for call-site compatibility but is
         intentionally not mutated.
         """
+
+        # External-worker mode (Direction A) forms the SiDP group from N
+        # independent services. Cross-process CUDA IPC rebuilds a peer tensor on
+        # ``src_device = owner_of(lid) = owner member rank`` and enables peer
+        # access for ``dev in range(dp_size)``. Both use the member rank directly
+        # as a physical CUDA ordinal, so this only works when member rank equals
+        # the process's visible CUDA ordinal. server_args enforces
+        # base_gpu_id == member_rank; assert the resulting invariant here so a
+        # misconfigured launch fails loudly instead of doing silent cross-device
+        # IPC. (Native mode already satisfies rank == ordinal by construction.)
+        if self.external_mode:
+            current_ordinal = torch.cuda.current_device()
+            if current_ordinal != self.dp_rank:
+                raise RuntimeError(
+                    "SiDP external-worker mode requires this service's visible "
+                    f"CUDA ordinal ({current_ordinal}) to equal its SiDP member "
+                    f"rank ({self.dp_rank}). Launch each member with "
+                    "base_gpu_id == member_rank and without per-process CUDA "
+                    "device reindexing."
+                )
 
         # D2: Create TCPStore now (all ranks have finished load_model at this point).
         # Rank 0 is master. Non-master ranks retry connection for up to 300s.
@@ -420,6 +460,11 @@ class SidpManager:
         if self.enable_cycle_overlap and self._cycle_layers.get(0):
             self._initialize_cycle_zero()
 
+        # Direction A coordinated_static: allocate + IPC-share the cross-member
+        # barrier state after routes are primed and cycle 0 is resident.
+        if self.coord_mode:
+            self._setup_device_barrier()
+
         # All layers know the forward boundary manager; the current identity
         # path only needs per-layer RAW/WAR hooks on non-local layers. A real
         # compressed codec must bind *all* layers so local owner weights are
@@ -435,6 +480,134 @@ class SidpManager:
 
         if self.enable_debug_logging:
             logger.info(f"[SiDP rank{self.dp_rank}] setup complete")
+
+    def _setup_device_barrier(self):
+        """Allocate + IPC-share the coordinated_static cross-member barrier.
+
+        The barrier state ``bar`` (int[2]: arrive count, sense/generation) lives
+        on the canonical member 0's device and is shared to every member via CUDA
+        IPC, so all members atomically arrive/spin on the same words. Each member
+        keeps a local ``nptr`` (participant count); the basic version fixes it to
+        the full world size. All members must build the barrier component (it JIT
+        compiles once) so the kernel node exists in every captured graph.
+        """
+        from sglang.srt.layers.sidp.device_barrier import SidpDeviceBarrier
+
+        self._device_barrier = SidpDeviceBarrier()
+
+        # Shared bar[2] via raw CUDA IPC (alloc/get/open done natively in the
+        # component so the 64-byte cudaIpcMemHandle_t is created and passed by
+        # value correctly). The barrier kernel dereferences the peer pointer
+        # directly with atomicAdd_system, which needs cudaIpcOpenMemHandle(
+        # LazyEnablePeerAccess) -- not torch reduce_tensor (copy-engine only).
+        bar_key = "sidp/coord/bar_handle"
+        nbytes = self._device_barrier.barrier_state_size_bytes()
+        if self.dp_rank == 0:
+            self._bar_ptr, hex_handle = self._device_barrier.alloc_shared_bar(nbytes)
+            self.store.set(bar_key, hex_handle)
+        else:
+            raw = self.store.get(bar_key)
+            hex_handle = raw.decode("ascii") if isinstance(raw, bytes) else raw
+            self._bar_ptr = self._device_barrier.open_shared_bar(hex_handle)
+
+        # Participant count read at kernel runtime (device int, so a future
+        # rendezvous can lower it without recapturing the graph). 0 resolves to
+        # the full world; a smaller M means only M members run the barrier while
+        # the rest stay idle -- validates partial participation before dynamic
+        # nptr exists.
+        resolved_nptr = self.barrier_nptr if self.barrier_nptr > 0 else self.dp_size
+        self._nptr = torch.full(
+            (1,), resolved_nptr, dtype=torch.int32, device="cuda"
+        )
+        self._nptr_ptr = self._nptr.data_ptr()
+
+        # Barrier ordering across members: everyone must have opened the shared
+        # bar before any member arrives, or an early arriver could spin on a
+        # not-yet-mapped generation word.
+        torch.cuda.synchronize()
+        try:
+            self.store.set(f"sidp/coord/bar_ready/{self.dp_rank}", "1")
+            self.store.wait(
+                [f"sidp/coord/bar_ready/{r}" for r in range(self.dp_size)]
+            )
+        except RuntimeError as exc:
+            raise RuntimeError(
+                f"SiDP coordinated barrier rendezvous failed at member "
+                f"{self.dp_rank}: {exc}"
+            ) from exc
+        if self.enable_debug_logging:
+            logger.info(
+                f"[SiDP rank{self.dp_rank}] coordinated device barrier ready "
+                f"(K={self.barrier_interval_cycles}, nptr={resolved_nptr})"
+            )
+
+        # Dynamic nptr: build the per-forward host rendezvous over the same
+        # TCPStore. The live participant count then comes from consensus each
+        # forward instead of the fixed resolved_nptr above.
+        if self.coord_dynamic_nptr:
+            from sglang.srt.layers.sidp.coord_rendezvous import CoordRendezvous
+
+            self._rendezvous = CoordRendezvous(
+                store=self.store,
+                member_rank=self.dp_rank,
+                world_size=self.dp_size,
+            )
+            if self.enable_debug_logging:
+                logger.info(
+                    f"[SiDP rank{self.dp_rank}] dynamic nptr rendezvous enabled"
+                )
+
+    @property
+    def coord_rendezvous_enabled(self) -> bool:
+        """Whether the scheduler should drive the per-forward nptr rendezvous."""
+        return self.coord_mode and self.coord_dynamic_nptr and self._rendezvous is not None
+
+    def coord_rendezvous_before_forward(self, wants_forward: bool) -> tuple[bool, int]:
+        """Scheduler hook: vote decode/idle, return (participate, live_nptr).
+
+        Called once per scheduler iteration (both event loops) after the batch is
+        decided and before run_batch. When participate is True the caller runs the
+        forward; live_nptr has already been written to the device barrier buffer.
+        """
+        participate, live = self._rendezvous.rendezvous(wants_forward)
+        if participate:
+            self.set_live_nptr(live)
+        return participate, live
+
+    def _maybe_launch_barrier(self, cycle: int):
+        """Enqueue one device barrier on comm_stream at a K-cycle boundary.
+
+        Called from _enqueue_cycle so the barrier is a normal kernel node inside
+        the captured comm-stream graph. Every member issues the barrier for the
+        same set of cycles (schedule is deterministic across members), so arrive
+        counts match. Cycle 0 is resident/refilled outside the in-forward barrier
+        cadence and is intentionally not gated here.
+        """
+        if not self.coord_mode or self._device_barrier is None:
+            return
+        if not self._barrier_active_this_forward:
+            return
+        if cycle <= 0 or cycle % self.barrier_interval_cycles != 0:
+            return
+        self._device_barrier.launch(
+            self._bar_ptr, self._nptr_ptr, self.comm_stream.cuda_stream
+        )
+
+    def set_live_nptr(self, n: int) -> None:
+        """Update the barrier participant count for the upcoming forward.
+
+        Called by the scheduler (dynamic nptr mode) after the forward-boundary
+        rendezvous, before the forward runs. The barrier kernel reads ``*nptr``
+        at runtime, so writing the device buffer here takes effect for both eager
+        and CUDA Graph replay (the graph captured the pointer, not the value).
+        The write is enqueued on the compute stream so it is ordered before this
+        forward's captured barrier kernels execute.
+        """
+        if not self.coord_mode or self._nptr is None:
+            return
+        if n < 1:
+            raise ValueError(f"SiDP live nptr must be >= 1, got {n}")
+        self._nptr.fill_(n)
 
     def wait_prefetch(self, layer_id: int):
         """Called BEFORE the MLP GEMM of a non-local layer.
@@ -510,17 +683,24 @@ class SidpManager:
             self._graph_profiler.record_wait_end(layer_id, compute_stream)
         self.record_compute_and_prefetch_next(layer_id)
 
-    def begin_forward(self):
+    def begin_forward(self, is_decode: bool = True):
         """Start one eager or captured forward with cycle 0 already resident.
 
         The graph-start fork orders cycle 1 after the previous forward. No
         cross-forward event is needed because forwards/graph launches are
         serialized on the model stream and the previous forward ended with a
         comm-stream join.
+
+        ``is_decode`` gates the coordinated device barrier: the basic Phase 2
+        version only aligns decode forwards. Prefill (extend) batch shapes and
+        per-member arrival differ, and without a per-forward rendezvous a
+        fixed-nptr barrier there would hang the group. Prefill runs the normal
+        unbarriered copy path.
         """
         if not self.enable_cycle_overlap:
             return
 
+        self._barrier_active_this_forward = self.coord_mode and is_decode
         compute_stream = torch.cuda.current_stream()
         if self._graph_profiler is not None:
             self._graph_profiler.record_forward_start(compute_stream)
@@ -783,6 +963,10 @@ class SidpManager:
         if not layers:
             return
         self._queued_cycles.add(cycle)
+        # Direction A: align all members before this cycle's copies begin, every
+        # K cycles. Barrier-then-copy (matches the validated probe) puts the
+        # sense-reversing kernel node ahead of the cycle's DMAs on comm_stream.
+        self._maybe_launch_barrier(cycle)
         if self._graph_profiler is not None:
             self._graph_profiler.record_cycle_comm_start(cycle, self.comm_stream)
         for layer_id in layers:

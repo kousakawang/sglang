@@ -1678,6 +1678,46 @@ class Scheduler(
         else:
             self.schedule_stream.wait_stream(self.forward_stream)
 
+    def _sidp_coord_rendezvous(self, batch) -> None:
+        """SiDP Direction A dynamic nptr: per-forward decode/idle consensus.
+
+        Called once per scheduler iteration (both event loops) after the batch is
+        decided and before run_batch. Every member votes decode(1)/idle(0) and
+        waits for all; the live participant count is written to the device barrier
+        so members that hit EOS (batch=None -> vote 0) drop out without deadlock.
+        No-op unless SiDP coordinated dynamic-nptr mode is active.
+        """
+        mgr = self._sidp_coord_manager()
+        if mgr is None:
+            return
+        wants_forward = (
+            batch is not None and batch.forward_mode.is_decode()
+        )
+        mgr.coord_rendezvous_before_forward(wants_forward)
+
+    def _sidp_coord_manager(self):
+        """Return the SiDP manager iff coordinated dynamic-nptr rendezvous is on.
+
+        Resolved lazily and cached: the manager is created during model load,
+        after the scheduler __init__. Returns None (fast path) in every non-SiDP
+        or non-dynamic configuration so the hot loop is unaffected.
+        """
+        cached = getattr(self, "_sidp_coord_manager_cached", None)
+        if cached is not None:
+            return cached
+        try:
+            from sglang.srt.layers.sidp import get_global_sidp_manager
+
+            mgr = get_global_sidp_manager()
+            if mgr is not None and mgr.coord_rendezvous_enabled:
+                # Cache only a positive resolution; a premature None (manager not
+                # yet built) is re-checked next call rather than cached.
+                self._sidp_coord_manager_cached = mgr
+                return mgr
+        except Exception:
+            return None
+        return None
+
     @DynamicGradMode()
     def event_loop_normal(self):
         """A normal scheduler loop."""
@@ -1698,6 +1738,10 @@ class Scheduler(
             self.running_batch = plan.running_batch
             batch = plan.batch_to_run
             self.cur_batch_for_debug = batch
+
+            # SiDP dynamic nptr: agree on the live barrier participant count
+            # before launching (idle members vote 0 and drop out cleanly).
+            self._sidp_coord_rendezvous(batch)
 
             # Launch the current batch
             if batch:
@@ -1744,6 +1788,10 @@ class Scheduler(
             disable_overlap_for_batch = self.is_disable_overlap_for_batch(
                 batch, last_batch=self.last_batch
             )
+
+            # SiDP dynamic nptr: agree on the live barrier participant count
+            # before launching (idle members vote 0 and drop out cleanly).
+            self._sidp_coord_rendezvous(batch)
 
             # If we do not need to overlap the current batch with the last batch,
             # we can process the last batch immediately.
