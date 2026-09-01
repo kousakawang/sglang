@@ -30,7 +30,7 @@ def _timing_event() -> torch.cuda.Event:
 class SidpGraphProfiler:
     """Own the timing events shared by all captured decode graph shapes."""
 
-    SCHEMA_VERSION = 1
+    SCHEMA_VERSION = 2
 
     def __init__(
         self,
@@ -176,17 +176,24 @@ class SidpGraphProfiler:
         records = []
         for schedule_index, layer_id in enumerate(layer_ids):
             cycle = layer_id // self.dp_size
+            duration_ms = self._duration_ms(
+                self.copy_start[layer_id], self.copy_end[layer_id]
+            )
+            nbytes = self.copy_nbytes[layer_id]
             records.append(
                 {
                     "layer": layer_id,
                     "cycle": cycle,
                     "owner": owner_of(layer_id, self.dp_size),
                     "schedule_index": schedule_index,
-                    "nbytes": self.copy_nbytes[layer_id],
+                    "nbytes": nbytes,
                     "start_ms": self._offset_ms(self.copy_start[layer_id]),
                     "end_ms": self._offset_ms(self.copy_end[layer_id]),
-                    "duration_ms": self._duration_ms(
-                        self.copy_start[layer_id], self.copy_end[layer_id]
+                    "duration_ms": duration_ms,
+                    "effective_gbps": (
+                        self._round_ms(nbytes / duration_ms / 1_000_000)
+                        if duration_ms > 0
+                        else None
                     ),
                 }
             )
@@ -259,8 +266,32 @@ class SidpGraphProfiler:
                     copy["target_forward_offset"] = 0
             copies.extend(cycle_copies)
 
+        # SM Event markers have a fixed graph-step identity while dynamic_owner
+        # chooses the actual layer on device. Join the device trace back onto
+        # the timing records before computing per-layer ready margins.
+        if sm_trace is not None:
+            trace_by_step = {
+                (step["cycle"], step["step"]): step
+                for step in sm_trace.get("steps", [])
+            }
+            for copy in copies:
+                step = trace_by_step.get(
+                    (copy["cycle"], copy["schedule_index"])
+                )
+                if step is None:
+                    continue
+                copy["scheduled_layer"] = copy["layer"]
+                copy["scheduled_owner"] = copy["owner"]
+                copy["layer"] = step["layer"]
+                copy["owner"] = step["owner"]
+                copy["claim_spins"] = step["claim_spins"]
+                copy["claim_collisions"] = step["claim_collisions"]
+
+        copy_by_actual_layer = {copy["layer"]: copy for copy in copies}
+
         for layer_id in sorted(self.wait_start):
-            copy_end_ms = self._offset_ms(self.copy_end[layer_id])
+            copy_record = copy_by_actual_layer[layer_id]
+            copy_end_ms = copy_record["end_ms"]
             wait_start_ms = self._offset_ms(self.wait_start[layer_id])
             waits.append(
                 {

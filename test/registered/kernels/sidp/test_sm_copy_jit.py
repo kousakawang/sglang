@@ -12,8 +12,13 @@ from sglang.kernels.ops.sidp import (
     select_fixed,
     wait_generation,
 )
+from sglang.test.ci.ci_register import register_cuda_ci
+
+register_cuda_ci(est_time=30, stage="base-b", runner_config="1-gpu-large")
+
+
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA is required")
-def test_sidp_fixed_sm_copy_flag_protocol_and_tail_bytes():
+def test_sidp_fixed_sm_copy_main_extra_flag_protocol_and_tail_bytes():
     device = torch.cuda.current_device()
     sources = [
         torch.arange(1027, dtype=torch.int32, device=device),
@@ -22,6 +27,14 @@ def test_sidp_fixed_sm_copy_flag_protocol_and_tail_bytes():
     destinations = [
         torch.zeros_like(sources[0]),
         torch.zeros_like(sources[1]),
+    ]
+    extra_sources = [
+        torch.arange(35, dtype=torch.uint8, device=device),
+        torch.arange(35, dtype=torch.uint8, device=device) + 23,
+    ]
+    extra_destinations = [
+        torch.zeros_like(extra_sources[0]),
+        torch.zeros_like(extra_sources[1]),
     ]
     src_ptrs = torch.tensor(
         [tensor.data_ptr() for tensor in sources],
@@ -38,6 +51,21 @@ def test_sidp_fixed_sm_copy_flag_protocol_and_tail_bytes():
         dtype=torch.int64,
         device=device,
     )
+    extra_src_ptrs = torch.tensor(
+        [tensor.data_ptr() for tensor in extra_sources],
+        dtype=torch.uint64,
+        device=device,
+    )
+    extra_dst_ptrs = torch.tensor(
+        [tensor.data_ptr() for tensor in extra_destinations],
+        dtype=torch.uint64,
+        device=device,
+    )
+    extra_sizes = torch.tensor(
+        [extra_sources[0].nbytes, extra_sources[1].nbytes - 1],
+        dtype=torch.int64,
+        device=device,
+    )
     selected = torch.empty(1, dtype=torch.int32, device=device)
     done = torch.empty(2, dtype=torch.uint8, device=device)
     spins = torch.empty(1, dtype=torch.int64, device=device)
@@ -51,6 +79,14 @@ def test_sidp_fixed_sm_copy_flag_protocol_and_tail_bytes():
     reset_cycle_state(done, selected, spins, collisions)
     select_fixed(selected, 1)
     copy_selected(src_ptrs, dst_ptrs, sizes, selected, 4, error)
+    copy_selected(
+        extra_src_ptrs,
+        extra_dst_ptrs,
+        extra_sizes,
+        selected,
+        4,
+        error,
+    )
     publish_selected_fill(fill_gen, candidate_slots, selected, 1, error)
     wait_generation(fill_gen, 1, 1, 100, 10**12, error)
     publish_generation(comp_gen, 1, 1)
@@ -60,6 +96,8 @@ def test_sidp_fixed_sm_copy_flag_protocol_and_tail_bytes():
     destination_bytes = destinations[1].view(torch.uint8)
     assert torch.equal(destination_bytes[:-3], source_bytes[:-3])
     assert torch.all(destination_bytes[-3:] == 0)
+    assert torch.equal(extra_destinations[1][:-1], extra_sources[1][:-1])
+    assert extra_destinations[1][-1].item() == 0
     assert fill_gen.cpu().tolist() == [0, 1]
     assert comp_gen.cpu().tolist() == [0, 1]
     assert error.item() == 0

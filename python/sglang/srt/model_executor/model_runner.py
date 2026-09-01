@@ -1156,6 +1156,18 @@ class ModelRunner:
         if getattr(self.server_args, "sidp_size", 0) <= 0:
             return
 
+        from sglang.srt.models.gemma4_causal import Gemma4ForCausalLM
+        from sglang.srt.models.gemma4_mm import Gemma4ForConditionalGeneration
+
+        if not isinstance(
+            self.model, (Gemma4ForCausalLM, Gemma4ForConditionalGeneration)
+        ):
+            raise RuntimeError(
+                "SiDP currently supports only Gemma4 causal or multimodal "
+                "models that use the Gemma4DecoderLayer hooks; "
+                f"loaded model type is {type(self.model).__name__}"
+            )
+
         from sglang.srt.layers.sidp import (
             SidpConfig,
             SidpManager,

@@ -6682,6 +6682,9 @@ class ServerArgs:
                 "SiDP dynamic_owner requires remote weights (sidp_k < sidp_size)"
             )
         if self.sidp_copy_backend == "sm":
+            assert self.sidp_k < self.sidp_size, (
+                "SiDP SM copy requires remote weights (sidp_k < sidp_size)"
+            )
             assert not self.enable_torch_compile, (
                 "SiDP SM copy uses graph-stable indirect pointer descriptors "
                 "and does not support --enable-torch-compile yet"

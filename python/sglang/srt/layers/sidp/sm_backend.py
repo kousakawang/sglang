@@ -438,7 +438,10 @@ class SidpSmBackend:
                         self.grid_blocks,
                         self.error_state,
                     )
-                    if self.manager.enable_debug_logging and not torch.cuda.is_current_stream_capturing():
+                    if (
+                        self.manager.enable_debug_logging
+                        and not torch.cuda.is_current_stream_capturing()
+                    ):
                         try:
                             self.manager.comm_stream.synchronize()
                         except torch.AcceleratorError as error:
@@ -516,6 +519,17 @@ class SidpSmBackend:
         return {
             "steps": records,
             "owner_states_after_replay": owner_states,
+            # Other DP ranks launch independently, so this is a post-replay
+            # snapshot for this requester, not a group-wide quiescent point.
+            "owner_state_snapshot_scope": (
+                "requester_post_replay_not_group_quiescent"
+            ),
+            "owner_free_count_at_sample": (
+                sum(state == -1 for state in owner_states)
+                if owner_states is not None
+                else None
+            ),
+            "owner_protocol_max_readers": 1 if self.dynamic else None,
             "error_state": self.error_state.item(),
         }
 

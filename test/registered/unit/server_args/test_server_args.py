@@ -309,6 +309,10 @@ class TestSidpServerArgs(CustomTestCase):
                 "does not support --enable-torch-compile",
             ),
             (
+                {"sidp_copy_backend": "sm", "sidp_k": 8},
+                "SM copy requires remote weights",
+            ),
+            (
                 {
                     "sidp_enable_peak_shifting": True,
                     "sidp_prefetch_policy": "compute",
