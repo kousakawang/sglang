@@ -1114,12 +1114,31 @@ class ServerArgs:
         str,
         Arg(
             help="SiDP encoded-weight copy backend. 'dma' uses the CUDA copy "
-            "engine; 'sm' uses a CUDA kernel and is required by "
-            "dynamic_owner. 'auto' selects SM only for dynamic_owner.",
+            "engine; 'sm' uses a CUDA kernel. dynamic_owner + dma requires "
+            "--disable-cuda-graph and uses conditional communication graphs. "
+            "'auto' selects SM only for dynamic_owner.",
             choices=["auto", "dma", "sm"],
         ),
         NS("parallel"),
     ] = "auto"
+    sidp_sm_use_event_sync: A[
+        bool,
+        "Validation-only: use fixed-order SM copies while retaining the "
+        "legacy per-slot CUDA Event RAW/WAR synchronization. This isolates "
+        "SM-copy cost from generation-flag cost and is only valid with "
+        "--sidp-prefetch-policy compute --sidp-copy-backend sm.",
+        NS("parallel"),
+    ] = False
+    sidp_sm_copy_ctas: A[
+        int,
+        Arg(
+            help="Total CTAs for each SiDP SM-copy kernel. 0 keeps the "
+            "bandwidth-oriented default (4x the device SM count); a positive "
+            "value throttles SM-copy concurrency to reduce interference with "
+            "model kernels. Only valid with the SM copy backend.",
+        ),
+        NS("parallel"),
+    ] = 0
     sidp_enable_peak_shifting: A[
         bool,
         "Deprecated compatibility alias for "
@@ -6597,10 +6616,38 @@ class ServerArgs:
             self.sidp_copy_backend = (
                 "sm" if self.sidp_prefetch_policy == "dynamic_owner" else "dma"
             )
-        assert not (
+        if (
             self.sidp_prefetch_policy == "dynamic_owner"
-            and self.sidp_copy_backend != "sm"
-        ), "SiDP dynamic_owner requires --sidp-copy-backend sm"
+            and self.sidp_copy_backend == "dma"
+        ):
+            assert self.disable_cuda_graph, (
+                "SiDP dynamic_owner + dma requires --disable-cuda-graph "
+                "(eager model with standalone conditional DMA graphs)"
+            )
+            assert not self.enable_torch_compile, (
+                "SiDP dynamic_owner + dma does not support --enable-torch-compile"
+            )
+            logger.warning(
+                "SiDP dynamic_owner + DMA is experimental: model eager, "
+                "one conditional communication graph per cycle, flag RAW/WAR, "
+                "no DP barriers. Requires CUDA Toolkit/driver 12.8+ for SWITCH."
+            )
+        if self.sidp_sm_use_event_sync:
+            assert (
+                self.sidp_prefetch_policy == "compute"
+                and self.sidp_copy_backend == "sm"
+            ), (
+                "--sidp-sm-use-event-sync is a validation-only mode and "
+                "requires compute + sm"
+            )
+        assert self.sidp_sm_copy_ctas >= 0, (
+            "sidp_sm_copy_ctas must be non-negative (0 means auto=4xSM)"
+        )
+        if self.sidp_sm_copy_ctas > 0:
+            assert self.sidp_copy_backend == "sm", (
+                "--sidp-sm-copy-ctas is only valid with "
+                "--sidp-copy-backend sm"
+            )
 
         # Keep the legacy field coherent for launch-sync and older diagnostic
         # callers. Dynamic owner scheduling intentionally does not use it.
@@ -6691,7 +6738,19 @@ class ServerArgs:
             )
             logger.warning(
                 "SiDP SM copy is an experimental backend. It is CUDA Graph "
-                "compatible, but may contend with model GEMMs for SM resources."
+                "compatible, but may contend with model GEMMs for SM resources. "
+                "SM-copy CTAs=%s.",
+                (
+                    str(self.sidp_sm_copy_ctas)
+                    if self.sidp_sm_copy_ctas
+                    else "auto(4xSM)"
+                ),
+            )
+        if self.sidp_sm_use_event_sync:
+            logger.warning(
+                "SiDP SM + Event synchronization is a validation-only A/B "
+                "mode. It keeps fixed compute order and legacy CUDA Event "
+                "RAW/WAR dependencies so only the copy backend changes."
             )
         if self.sidp_prefetch_policy == "dynamic_owner":
             logger.warning(

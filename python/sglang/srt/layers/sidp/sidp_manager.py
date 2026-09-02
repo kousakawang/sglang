@@ -26,6 +26,7 @@ from sglang.srt.layers.sidp.scheduler import (
     prefetch_order,
     remote_positions,
 )
+from sglang.srt.layers.sidp.cycle_backend import SidpCycleBackend
 from sglang.srt.layers.sidp.sm_backend import SidpSmBackend
 from sglang.srt.layers.sidp.sync_strategy import (
     NoSyncStrategy,
@@ -72,11 +73,40 @@ class SidpManager:
         ):
             self.prefetch_policy = SidpPrefetchPolicy.STATIC_PEAK.value
         self.copy_backend = config.copy_backend
+        self.sm_use_event_sync = config.sm_use_event_sync
+        self.sm_copy_ctas = config.sm_copy_ctas
+        if self.sm_copy_ctas < 0:
+            raise ValueError("SiDP sm_copy_ctas must be non-negative")
+        if self.sm_copy_ctas and self.copy_backend != SidpCopyBackend.SM.value:
+            raise ValueError("SiDP sm_copy_ctas is only valid with the SM backend")
+        if self.sm_use_event_sync and not (
+            self.copy_backend == SidpCopyBackend.SM.value
+            and self.prefetch_policy == SidpPrefetchPolicy.COMPUTE.value
+        ):
+            raise ValueError(
+                "SiDP sm_use_event_sync is a validation-only mode and "
+                "requires compute + sm"
+            )
+        self._uses_conditional_dma = (
+            self.prefetch_policy == SidpPrefetchPolicy.DYNAMIC_OWNER.value
+            and self.copy_backend == SidpCopyBackend.DMA.value
+        )
+        if self._uses_conditional_dma and not config.disable_cuda_graph:
+            raise ValueError("SiDP dynamic_owner + dma requires --disable-cuda-graph")
+        if self.prefetch_policy == SidpPrefetchPolicy.DYNAMIC_OWNER.value and config.peak_sync_strategy != "none":
+            raise ValueError("SiDP dynamic_owner does not allow DP rank synchronization")
+        self._needs_raw_peer_ipc = (
+            self.copy_backend == SidpCopyBackend.SM.value or self._uses_conditional_dma
+        )
+        self._uses_flag_sync = self._uses_conditional_dma or (
+            self.copy_backend == SidpCopyBackend.SM.value
+            and not self.sm_use_event_sync
+        )
         self.enable_peak_shifting = (
             self.prefetch_policy == SidpPrefetchPolicy.STATIC_PEAK.value
         )
-        if self.copy_backend == SidpCopyBackend.SM.value and not self.enable_cycle_overlap:
-            raise ValueError("SiDP SM copy requires the cycle-overlap pipeline")
+        if self._needs_raw_peer_ipc and not self.enable_cycle_overlap:
+            raise ValueError("SiDP SM/conditional DMA requires the cycle-overlap pipeline")
         self.enable_debug_logging = config.enable_debug_logging
         self.enable_graph_profiling = config.enable_graph_profiling
         self.profile_dummy_compute = config.profile_dummy_compute
@@ -126,7 +156,7 @@ class SidpManager:
         self._local_encoded_weights: Dict[int, Dict[str, EncodedWeight]] = {}
         self._local_encoded_refs: List[torch.Tensor] = []
         self._graph_profiler: SidpGraphProfiler | None = None
-        self._sm_backend: SidpSmBackend | None = None
+        self._cycle_backend: SidpCycleBackend | None = None
         self._launch_sync_strategy = NoSyncStrategy()
 
     def setup(self, model, model_runner=None):
@@ -234,7 +264,8 @@ class SidpManager:
                 f"[SiDP rank{self.dp_rank}] local={len(local_layers)}, "
                 f"non_local={len(non_local_layers)}, "
                 f"mode={mode}, policy={self.prefetch_policy}, "
-                f"copy_backend={self.copy_backend}"
+                f"copy_backend={self.copy_backend}, "
+                f"slot_sync={'flag' if self._uses_flag_sync else 'event'}"
             )
 
         # D3/D10: Materialize every locally retained weight representation;
@@ -287,7 +318,7 @@ class SidpManager:
                     {
                         "version": (
                             3
-                            if self.copy_backend == SidpCopyBackend.SM.value
+                            if self._needs_raw_peer_ipc
                             else 2
                         ),
                         "codec": self.weight_codec.name,
@@ -306,7 +337,7 @@ class SidpManager:
                                     for name, tensor in encoded.extra_tensors.items()
                                 },
                             }
-                            if self.copy_backend == SidpCopyBackend.SM.value
+                            if self._needs_raw_peer_ipc
                             else None
                         ),
                     }
@@ -366,16 +397,16 @@ class SidpManager:
                     reduced_extras = {}
                     metadata = None
                     sm_ipc = None
-                if self.copy_backend == SidpCopyBackend.SM.value:
+                if self._needs_raw_peer_ipc:
                     if not isinstance(sm_ipc, dict):
                         raise RuntimeError(
-                            "SiDP SM copy requires raw requester-context IPC "
+                            "SiDP copy requires raw requester-context IPC "
                             f"descriptors: layer={lid}, param={pname}"
                         )
                     expected_components = {"<main>", *reduced_extras}
                     if set(sm_ipc) != expected_components:
                         raise RuntimeError(
-                            "SiDP SM IPC component schema mismatch: "
+                            "SiDP IPC component schema mismatch: "
                             f"layer={lid}, param={pname}, "
                             f"expected={sorted(expected_components)}, "
                             f"actual={sorted(sm_ipc)}"
@@ -473,11 +504,15 @@ class SidpManager:
                 self.memcpy.enable_peer_access(dev)
         self._prime_routes(non_local_layers)
 
-        if self.copy_backend == SidpCopyBackend.SM.value:
-            self._sm_backend = SidpSmBackend(self)
+        if self._uses_conditional_dma:
+            from sglang.srt.layers.sidp.dma_graph_backend import SidpDmaGraphBackend
+
+            self._cycle_backend = SidpDmaGraphBackend(self)
+        elif self.copy_backend == SidpCopyBackend.SM.value:
+            self._cycle_backend = SidpSmBackend(self)
 
         # Initial WAR state: every slot is safe to write before its first use.
-        if self.copy_backend == SidpCopyBackend.DMA.value:
+        if not self._uses_flag_sync:
             for evt in self._consume_events:
                 evt.record(torch.cuda.current_stream())
 
@@ -522,8 +557,8 @@ class SidpManager:
             # in flight on comm_stream while earlier layers compute.
             if self._graph_profiler is not None:
                 self._graph_profiler.record_wait_start(layer_id, compute_stream)
-            if self._sm_backend is not None:
-                self._sm_backend.wait_layer(layer_id)
+            if self._uses_flag_sync:
+                self._cycle_backend.wait_layer(layer_id)
             else:
                 compute_stream.wait_event(self._prefetch_events[slot])
             if self._graph_profiler is not None:
@@ -549,8 +584,8 @@ class SidpManager:
             return
 
         slot = self._layer_to_slot[layer_id]
-        if self._sm_backend is not None:
-            self._sm_backend.record_consumed(layer_id)
+        if self._uses_flag_sync:
+            self._cycle_backend.record_consumed(layer_id)
         else:
             self._consume_events[slot].record(torch.cuda.current_stream())
 
@@ -597,10 +632,10 @@ class SidpManager:
         self._queued_cycles.clear()
         self._queued_cycles.add(0)  # resident from setup or previous forward
         self._next_forward_cycle_zero_queued = False
-        if self._sm_backend is not None:
+        if self._uses_flag_sync:
             # The previous final join makes it safe to rebase bookkeeping while
             # preserving the already resident next-forward cycle 0 data.
-            self._sm_backend.reset_forward(cycle_zero_resident=True)
+            self._cycle_backend.reset_forward(cycle_zero_resident=True)
         self.comm_stream.wait_stream(compute_stream)
         for cycle in range(1, min(self._cycle_cache_depth, self._num_cycles)):
             self._enqueue_cycle(cycle, wait_for_consume=False)
@@ -649,8 +684,8 @@ class SidpManager:
                 graph_batch_size=graph_batch_size,
                 launch_profile=launch_profile,
                 trace_provider=(
-                    self._sm_backend.trace_snapshot
-                    if self._sm_backend is not None
+                    self._cycle_backend.trace_snapshot
+                    if self._cycle_backend is not None
                     else None
                 ),
             )
@@ -838,6 +873,15 @@ class SidpManager:
             # WAR: wait for previous compute that used this slot to finish.
             self.comm_stream.wait_event(self._consume_events[slot])
 
+        if self.copy_backend == SidpCopyBackend.SM.value:
+            if not self.sm_use_event_sync or self._cycle_backend is None:
+                raise RuntimeError(
+                    "fixed SM Event prefetch requires sm_use_event_sync"
+                )
+            self._cycle_backend.enqueue_fixed_layer_event(layer_id)
+            self._prefetch_events[slot].record(self.comm_stream)
+            return
+
         peer_params = self.peer_views[layer_id]
         if self._graph_profiler is not None:
             self._graph_profiler.record_copy_start(
@@ -864,8 +908,8 @@ class SidpManager:
         self._queued_cycles.add(cycle)
         if self._graph_profiler is not None:
             self._graph_profiler.record_cycle_comm_start(cycle, self.comm_stream)
-        if self._sm_backend is not None:
-            self._sm_backend.enqueue_cycle(cycle)
+        if self._uses_flag_sync:
+            self._cycle_backend.enqueue_cycle(cycle)
         else:
             for layer_id in layers:
                 self._do_prefetch(layer_id, wait_for_consume=wait_for_consume)
@@ -879,11 +923,11 @@ class SidpManager:
         self._next_forward_cycle_zero_queued = True
         if self._graph_profiler is not None:
             self._graph_profiler.record_cycle_comm_start(0, self.comm_stream)
-        if self._sm_backend is not None:
+        if self._uses_flag_sync:
             required_comp_gen, target_fill_gen = next_forward_cycle_zero_generations(
                 self._num_cycles, self._cycle_cache_depth
             )
-            self._sm_backend.enqueue_cycle(
+            self._cycle_backend.enqueue_cycle(
                 0,
                 target_fill_gen=target_fill_gen,
                 required_comp_gen=required_comp_gen,
@@ -897,13 +941,13 @@ class SidpManager:
     def _initialize_cycle_zero(self):
         """Materialize the first forward's cycle 0 during model initialization."""
         compute_stream = torch.cuda.current_stream()
-        if self._sm_backend is not None:
-            self._sm_backend.reset_forward(cycle_zero_resident=False)
+        if self._uses_flag_sync:
+            self._cycle_backend.reset_forward(cycle_zero_resident=False)
         self.comm_stream.wait_stream(compute_stream)
         if self._graph_profiler is not None:
             self._graph_profiler.record_cycle_comm_start(0, self.comm_stream)
-        if self._sm_backend is not None:
-            self._sm_backend.enqueue_cycle(
+        if self._uses_flag_sync:
+            self._cycle_backend.enqueue_cycle(
                 0, target_fill_gen=1, required_comp_gen=0
             )
         else:
@@ -913,8 +957,8 @@ class SidpManager:
             self._graph_profiler.record_cycle_comm_end(0, self.comm_stream)
         compute_stream.wait_stream(self.comm_stream)
         torch.cuda.synchronize()
-        if self._sm_backend is not None and self.enable_debug_logging:
-            self._sm_backend.debug_validate_cycle(0)
+        if self._cycle_backend is not None and self.enable_debug_logging:
+            self._cycle_backend.debug_validate_cycle(0)
 
     def _build_cycle_schedule(self):
         """Build compute-order cycle membership and stable slot identities."""
@@ -978,7 +1022,7 @@ class SidpManager:
         if num_slots == 0:
             return
 
-        if self.copy_backend == SidpCopyBackend.DMA.value:
+        if not self._uses_flag_sync:
             self._prefetch_events = [torch.cuda.Event() for _ in range(num_slots)]
             self._consume_events = [torch.cuda.Event() for _ in range(num_slots)]
 

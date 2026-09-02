@@ -108,10 +108,17 @@ def copy_selected(
     sizes: torch.Tensor,
     selected: torch.Tensor,
     grid_blocks: int,
+    block_size: int,
     error_state: torch.Tensor,
 ) -> None:
     load_sidp_sm_copy_module().copy_selected(
-        src_ptrs, dst_ptrs, sizes, selected, grid_blocks, error_state
+        src_ptrs,
+        dst_ptrs,
+        sizes,
+        selected,
+        grid_blocks,
+        block_size,
+        error_state,
     )
 
 

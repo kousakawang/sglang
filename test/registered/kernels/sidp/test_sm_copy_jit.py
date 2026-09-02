@@ -78,13 +78,14 @@ def test_sidp_fixed_sm_copy_main_extra_flag_protocol_and_tail_bytes():
     reset_forward_state(fill_gen, comp_gen, 0, error)
     reset_cycle_state(done, selected, spins, collisions)
     select_fixed(selected, 1)
-    copy_selected(src_ptrs, dst_ptrs, sizes, selected, 4, error)
+    copy_selected(src_ptrs, dst_ptrs, sizes, selected, 4, 128, error)
     copy_selected(
         extra_src_ptrs,
         extra_dst_ptrs,
         extra_sizes,
         selected,
         4,
+        512,
         error,
     )
     publish_selected_fill(fill_gen, candidate_slots, selected, 1, error)

@@ -239,6 +239,8 @@ class TestSidpServerArgs(CustomTestCase):
             args._handle_sidp()
         self.assertEqual(args.sidp_prefetch_policy, "compute")
         self.assertEqual(args.sidp_copy_backend, "dma")
+        self.assertFalse(args.sidp_sm_use_event_sync)
+        self.assertEqual(args.sidp_sm_copy_ctas, 0)
         self.assertFalse(args.sidp_enable_peak_shifting)
 
     def test_sidp_legacy_peak_maps_to_static_peak_dma(self):
@@ -268,7 +270,9 @@ class TestSidpServerArgs(CustomTestCase):
 
     def test_sidp_compute_sm_control_mode(self):
         args = self._make_sidp_args(
-            sidp_prefetch_policy="compute", sidp_copy_backend="sm"
+            sidp_prefetch_policy="compute",
+            sidp_copy_backend="sm",
+            sidp_sm_copy_ctas=32,
         )
         with (
             patch.dict(
@@ -280,6 +284,24 @@ class TestSidpServerArgs(CustomTestCase):
             args._handle_sidp()
         self.assertEqual(args.sidp_prefetch_policy, "compute")
         self.assertEqual(args.sidp_copy_backend, "sm")
+        self.assertEqual(args.sidp_sm_copy_ctas, 32)
+
+    def test_sidp_compute_sm_event_validation_mode(self):
+        args = self._make_sidp_args(
+            sidp_prefetch_policy="compute",
+            sidp_copy_backend="sm",
+            sidp_sm_use_event_sync=True,
+        )
+        with (
+            patch.dict(
+                os.environ,
+                {"PYTORCH_CUDA_ALLOC_CONF": "", "PYTORCH_ALLOC_CONF": ""},
+            ),
+            self.assertLogs(server_args_module.logger, level="WARNING") as logs,
+        ):
+            args._handle_sidp()
+        self.assertTrue(args.sidp_sm_use_event_sync)
+        self.assertIn("validation-only", "\n".join(logs.output))
 
     def test_sidp_invalid_policy_backend_combinations(self):
         cases = [
@@ -288,7 +310,7 @@ class TestSidpServerArgs(CustomTestCase):
                     "sidp_prefetch_policy": "dynamic_owner",
                     "sidp_copy_backend": "dma",
                 },
-                "dynamic_owner requires",
+                r"dynamic_owner \+ dma requires --disable-cuda-graph",
             ),
             (
                 {
@@ -311,6 +333,29 @@ class TestSidpServerArgs(CustomTestCase):
             (
                 {"sidp_copy_backend": "sm", "sidp_k": 8},
                 "SM copy requires remote weights",
+            ),
+            (
+                {
+                    "sidp_prefetch_policy": "dynamic_owner",
+                    "sidp_sm_use_event_sync": True,
+                },
+                r"validation-only mode.*requires compute \+ sm",
+            ),
+            (
+                {
+                    "sidp_prefetch_policy": "compute",
+                    "sidp_copy_backend": "dma",
+                    "sidp_sm_use_event_sync": True,
+                },
+                r"validation-only mode.*requires compute \+ sm",
+            ),
+            (
+                {"sidp_sm_copy_ctas": -1},
+                "sidp_sm_copy_ctas must be non-negative",
+            ),
+            (
+                {"sidp_sm_copy_ctas": 32},
+                "only valid with.*sidp-copy-backend sm",
             ),
             (
                 {

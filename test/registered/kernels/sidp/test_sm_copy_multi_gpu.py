@@ -131,6 +131,7 @@ def _distributed_owner_worker(rank: int, world_size: int, port: int) -> None:
         sizes,
         selected,
         4,
+        512,
         error,
     )
     release_owner(owner_state_ptrs, candidate_owners, selected, rank, error)

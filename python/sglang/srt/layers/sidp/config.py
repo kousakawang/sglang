@@ -30,6 +30,17 @@ class SidpConfig:
     enable_cycle_overlap: bool = False
     prefetch_policy: str = SidpPrefetchPolicy.COMPUTE.value
     copy_backend: str = SidpCopyBackend.DMA.value
+    # Model capture must be disabled for dynamic_owner + DMA. The backend
+    # still launches its own prebuilt conditional communication graphs.
+    disable_cuda_graph: bool = False
+    # Validation-only control: keep the fixed-order SM copy backend but use
+    # the legacy per-slot CUDA Event RAW/WAR protocol. This isolates the copy
+    # backend cost from the generation-flag protocol used by normal SM modes.
+    sm_use_event_sync: bool = False
+    # Total CTAs launched by each SM-copy component kernel. Zero preserves the
+    # bandwidth-oriented default (4 * device SM count); a positive value
+    # throttles the copy kernel so model kernels retain more scheduler/SM room.
+    sm_copy_ctas: int = 0
     # Compatibility input for out-of-tree callers. Runtime code uses the
     # resolved ``prefetch_policy`` above.
     enable_peak_shifting: bool = False

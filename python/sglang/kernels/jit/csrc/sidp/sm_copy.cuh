@@ -18,7 +18,6 @@ constexpr int32_t kErrorClaimTimeout = 1;
 constexpr int32_t kErrorWaitTimeout = 2;
 constexpr int32_t kErrorReleaseMismatch = 3;
 constexpr int32_t kErrorInvalidSelection = 4;
-constexpr int32_t kCopyBlockSize = 512;
 constexpr int32_t kCopyUnroll = 8;
 
 __device__ __forceinline__ void fail_stop(int32_t* error_state, int32_t code) {
@@ -374,6 +373,7 @@ struct SidpSmCopyKernels {
       tvm::ffi::TensorView sizes,
       tvm::ffi::TensorView selected,
       int64_t grid_blocks,
+      int64_t block_size,
       tvm::ffi::TensorView error_state) {
     using namespace host;
     auto C = SymbolicSize{"candidate_count"};
@@ -381,8 +381,14 @@ struct SidpSmCopyKernels {
     TensorMatcher({C}).with_dtype<uint64_t>().with_device<kDLGPU>(device).verify(src_ptrs).verify(dst_ptrs);
     TensorMatcher({C}).with_dtype<int64_t>().with_device<kDLGPU>(device).verify(sizes);
     TensorMatcher({1}).with_dtype<int32_t>().with_device<kDLGPU>(device).verify(selected).verify(error_state);
-    RuntimeCheck(C.unwrap() > 0 && grid_blocks > 0, "invalid SiDP SM copy dimensions");
-    LaunchKernel(static_cast<uint32_t>(grid_blocks), kCopyBlockSize, device.unwrap())(
+    RuntimeCheck(
+        C.unwrap() > 0 && grid_blocks > 0 &&
+            (block_size == 128 || block_size == 256 || block_size == 512),
+        "invalid SiDP SM copy launch dimensions");
+    LaunchKernel(
+        static_cast<uint32_t>(grid_blocks),
+        static_cast<uint32_t>(block_size),
+        device.unwrap())(
         copy_selected_kernel,
         static_cast<const uint64_t*>(src_ptrs.data_ptr()),
         static_cast<const uint64_t*>(dst_ptrs.data_ptr()),
