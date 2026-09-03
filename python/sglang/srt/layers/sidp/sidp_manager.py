@@ -123,11 +123,19 @@ class SidpManager:
         # _setup_device_barrier() only when coord_mode is enabled.
         self._device_barrier = None
         self._bar_state: torch.Tensor | None = None  # int[2] arrive/sense
-        self._nptr: torch.Tensor | None = None  # int[1] participant count
+        self._nptr: torch.Tensor | None = None  # int[NPTR_RING_DEPTH] participant ring
         self._bar_ptr: int = 0
         self._nptr_ptr: int = 0
         self._barrier_refs: List[torch.Tensor] = []
         self._barrier_active_this_forward: bool = False
+        # Generational nptr ring (Direction A dynamic nptr). Depth must exceed the
+        # max in-flight forwards (overlap schedule looks ~1 ahead); 4 is safe and
+        # trivially cheap. bpf = barriers launched per forward (set at setup); the
+        # kernel reads slot (bar[1] / bpf) % depth so a later forward's nptr write
+        # lands in a different slot and cannot clobber an in-flight barrier.
+        self._nptr_ring_depth: int = 4
+        self._barriers_per_forward: int = 0
+        self._barrier_round: int = 0  # host-side count of decode forwards launched
         self._rendezvous = None  # CoordRendezvous when coord_dynamic_nptr
 
     def setup(self, model, model_runner=None):
@@ -515,9 +523,19 @@ class SidpManager:
         # the full world; a smaller M means only M members run the barrier while
         # the rest stay idle -- validates partial participation before dynamic
         # nptr exists.
+        #
+        # Ring of depth NPTR_RING_DEPTH (not a single int): with dynamic nptr the
+        # scheduler writes the next forward's participant count while the previous
+        # forward's barrier may still be in flight on comm_stream. A single slot
+        # would be clobbered mid-barrier (the deadlock we hit). Each forward reads
+        # its own slot -- kernel index (bar[1] / bpf) % depth -- so writes for a
+        # later forward land elsewhere. Every slot starts at resolved_nptr so the
+        # static-nptr path (no rendezvous) is correct for any bar[1] the barrier
+        # reaches.
+        self._barriers_per_forward = self._count_barriers_per_forward()
         resolved_nptr = self.barrier_nptr if self.barrier_nptr > 0 else self.dp_size
         self._nptr = torch.full(
-            (1,), resolved_nptr, dtype=torch.int32, device="cuda"
+            (self._nptr_ring_depth,), resolved_nptr, dtype=torch.int32, device="cuda"
         )
         self._nptr_ptr = self._nptr.data_ptr()
 
@@ -538,7 +556,9 @@ class SidpManager:
         if self.enable_debug_logging:
             logger.info(
                 f"[SiDP rank{self.dp_rank}] coordinated device barrier ready "
-                f"(K={self.barrier_interval_cycles}, nptr={resolved_nptr})"
+                f"(K={self.barrier_interval_cycles}, nptr={resolved_nptr}, "
+                f"ring_depth={self._nptr_ring_depth}, "
+                f"barriers_per_forward={self._barriers_per_forward})"
             )
 
         # Dynamic nptr: build the per-forward host rendezvous over the same
@@ -567,12 +587,40 @@ class SidpManager:
 
         Called once per scheduler iteration (both event loops) after the batch is
         decided and before run_batch. When participate is True the caller runs the
-        forward; live_nptr has already been written to the device barrier buffer.
+        forward; live_nptr has already been written to this wave's device barrier
+        ring slot.
+
+        Wave alignment (why we advance on live>0, not on participation): the
+        device barrier's ring slot is ``(bar[1] / bpf) % depth`` and ``bar[1]`` is
+        the SHARED global completed-barrier count. It advances by ``bpf`` in every
+        round some member decodes (live>0). Every member sees the SAME ``live``
+        each round via the rendezvous, so every member advances an identical wave
+        counter -- even in rounds it sits out (prefill). That keeps each member's
+        host-side slot index equal to the global ``bar[1]/bpf`` the kernel reads,
+        so a member that skips a decode round still writes the right slot when it
+        rejoins. Only participating members actually write (they all write the
+        same live into the same slot, so the value is consistent regardless).
         """
         participate, live = self._rendezvous.rendezvous(wants_forward)
-        if participate:
-            self.set_live_nptr(live)
+        if live > 0:
+            wave = self._barrier_round
+            if participate:
+                self.set_live_nptr(wave, live)
+            self._barrier_round = wave + 1
         return participate, live
+
+    def _count_barriers_per_forward(self) -> int:
+        """Barriers a single decode forward launches (bpf, a setup constant).
+
+        _maybe_launch_barrier fires once per cycle c in [1, num_cycles) with
+        c % K == 0, so bpf = floor((num_cycles - 1) / K). The device kernel uses
+        this to map its shared generation bar[1] back to a per-forward wave index
+        (bar[1] / bpf). Clamped to >=1 to keep the kernel's division well-defined
+        even in degenerate configs where no barrier ever launches (kernel unused).
+        """
+        k = max(self.barrier_interval_cycles, 1)
+        bpf = max(self._num_cycles - 1, 0) // k
+        return max(bpf, 1)
 
     def _maybe_launch_barrier(self, cycle: int):
         """Enqueue one device barrier on comm_stream at a K-cycle boundary.
@@ -590,16 +638,23 @@ class SidpManager:
         if cycle <= 0 or cycle % self.barrier_interval_cycles != 0:
             return
         self._device_barrier.launch(
-            self._bar_ptr, self._nptr_ptr, self.comm_stream.cuda_stream
+            self._bar_ptr,
+            self._nptr_ptr,
+            self._nptr_ring_depth,
+            self._barriers_per_forward,
+            self.comm_stream.cuda_stream,
         )
 
-    def set_live_nptr(self, n: int) -> None:
-        """Update the barrier participant count for the upcoming forward.
+    def set_live_nptr(self, wave: int, n: int) -> None:
+        """Write this wave's participant count into its device barrier ring slot.
 
         Called by the scheduler (dynamic nptr mode) after the forward-boundary
-        rendezvous, before the forward runs. The barrier kernel reads ``*nptr``
-        at runtime, so writing the device buffer here takes effect for both eager
-        and CUDA Graph replay (the graph captured the pointer, not the value).
+        rendezvous, before the forward runs. The barrier kernel reads the ring at
+        runtime (index ``(bar[1] / bpf) % depth``), so writing the device buffer
+        here takes effect for both eager and CUDA Graph replay (the graph captured
+        the pointer, not the value). The write goes to slot ``wave % depth`` -- a
+        different slot than the previous/next wave -- so a later wave's write can
+        never clobber the count an in-flight barrier from this wave still reads.
         The write is enqueued on the compute stream so it is ordered before this
         forward's captured barrier kernels execute.
         """
@@ -607,7 +662,8 @@ class SidpManager:
             return
         if n < 1:
             raise ValueError(f"SiDP live nptr must be >= 1, got {n}")
-        self._nptr.fill_(n)
+        slot = wave % self._nptr_ring_depth
+        self._nptr[slot].fill_(n)
 
     def wait_prefetch(self, layer_id: int):
         """Called BEFORE the MLP GEMM of a non-local layer.

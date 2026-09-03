@@ -25,10 +25,18 @@ from torch.utils.cpp_extension import load_inline
 _CUDA_SRC = r"""
 #include <cuda_runtime.h>
 
-extern "C" __global__ void sidp_dev_barrier(int* bar, const int* nptr, int backoff_ns) {
+extern "C" __global__ void sidp_dev_barrier(int* bar, const int* nptr,
+                                            int depth, int bpf, int backoff_ns) {
     if (threadIdx.x != 0 || blockIdx.x != 0) return;
-    int n = *nptr;                                        // participants (runtime)
     int my_sense = atomicAdd_system(&bar[1], 0);         // read current generation
+    // Generational nptr ring (Direction A dynamic nptr). bar[1] is the global
+    // completed-barrier count; this barrier's *forward* index is my_sense / bpf
+    // (bpf = barriers launched per forward, a constant). All bpf barriers in one
+    // forward map to the same slot, and consecutive forwards map to different
+    // slots. Reading the per-forward slot means a later forward's set_live_nptr
+    // write (to a DIFFERENT slot) cannot clobber the participant count this
+    // in-flight barrier still needs -- the overwrite race that deadlocked us.
+    int n = nptr[(my_sense / bpf) % depth];              // participants (runtime)
     __threadfence_system();
     int cnt = atomicAdd_system(&bar[0], 1) + 1;          // announce arrival
     if (cnt == n) {                                      // last arriver:
@@ -50,7 +58,8 @@ _CPP_SRC = r"""
 #include <stdexcept>
 
 void sidp_launch_dev_barrier(uintptr_t bar_ptr, uintptr_t nptr_ptr,
-                             int backoff_ns, uintptr_t stream_ptr);
+                             int depth, int bpf, int backoff_ns,
+                             uintptr_t stream_ptr);
 // Allocate the shared bar[2] on the current device, zero it, and return
 // (device_ptr, 64-byte cudaIpcMemHandle_t as hex). Passing/creating the handle
 // by value is done in native C++ (ctypes byval-struct passing is unreliable).
@@ -65,7 +74,8 @@ _LAUNCHER_SRC = r"""
 #include <string>
 #include <stdexcept>
 
-extern "C" __global__ void sidp_dev_barrier(int* bar, const int* nptr, int backoff_ns);
+extern "C" __global__ void sidp_dev_barrier(int* bar, const int* nptr,
+                                            int depth, int bpf, int backoff_ns);
 
 static void ck(cudaError_t e, const char* what) {
     if (e != cudaSuccess) {
@@ -96,11 +106,12 @@ static void from_hex(const std::string& s, unsigned char* p, int n) {
 }
 
 void sidp_launch_dev_barrier(uintptr_t bar_ptr, uintptr_t nptr_ptr,
-                             int backoff_ns, uintptr_t stream_ptr) {
+                             int depth, int bpf, int backoff_ns,
+                             uintptr_t stream_ptr) {
     int* bar = reinterpret_cast<int*>(bar_ptr);
     const int* nptr = reinterpret_cast<const int*>(nptr_ptr);
     cudaStream_t stream = reinterpret_cast<cudaStream_t>(stream_ptr);
-    sidp_dev_barrier<<<1, 1, 0, stream>>>(bar, nptr, backoff_ns);
+    sidp_dev_barrier<<<1, 1, 0, stream>>>(bar, nptr, depth, bpf, backoff_ns);
 }
 
 std::pair<uintptr_t, std::string> sidp_alloc_shared_bar(int nbytes) {
@@ -172,12 +183,25 @@ class SidpDeviceBarrier:
         """
         return int(self._module.sidp_open_shared_bar(hex_handle))
 
-    def launch(self, bar_ptr: int, nptr_ptr: int, stream_ptr: int) -> None:
+    def launch(
+        self,
+        bar_ptr: int,
+        nptr_ptr: int,
+        depth: int,
+        bpf: int,
+        stream_ptr: int,
+    ) -> None:
         """Enqueue one barrier on ``stream_ptr`` (capturable into a CUDA Graph).
 
         ``bar_ptr``/``nptr_ptr`` are raw device addresses (``data_ptr()``).
+        ``nptr`` is a ring of ``depth`` int32 participant counts; the kernel
+        indexes it by ``(bar[1] / bpf) % depth`` so each forward reads its own
+        slot (``bpf`` = barriers launched per forward, a captured constant).
+        ``depth``/``bpf`` are immediates baked at capture; they never change
+        after setup, so baking them is graph-safe (only the ring *contents* and
+        ``bar`` are read at runtime).
         """
         self._module.sidp_launch_dev_barrier(
-            bar_ptr, nptr_ptr, self.backoff_ns, stream_ptr
+            bar_ptr, nptr_ptr, depth, bpf, self.backoff_ns, stream_ptr
         )
 
