@@ -46,6 +46,21 @@ HOST = "127.0.0.1"
 WORKER_BASE_PORT = 8100
 
 
+class AdmissionHTTPServer(ThreadingHTTPServer):
+    """ThreadingHTTPServer with a deep accept backlog and daemon threads.
+
+    The default listen backlog is 5, so a burst of concurrent client connects
+    (the benchmark opens ~1024 at once) overflows the accept queue and the OS
+    resets the excess -- the ConnectionReset failures we saw at start. Raise the
+    backlog so all clients can connect; allow_reuse_address avoids TIME_WAIT
+    bind failures on repeated runs.
+    """
+
+    request_queue_size = 4096
+    daemon_threads = True
+    allow_reuse_address = True
+
+
 class ProxyState:
     """Shared proxy state: worker URLs, assembler, dispatch pool."""
 
@@ -54,9 +69,17 @@ class ProxyState:
             f"http://{HOST}:{WORKER_BASE_PORT + k}" for k in range(args.world_size)
         ]
         self.request_timeout = args.request_timeout_s
-        # Pool large enough to dispatch a full cohort concurrently.
+        # Dispatch pool sizing is critical: _send_one blocks (synchronous urlopen)
+        # for the WHOLE lifetime of a worker request -- prefill + all decode steps
+        # -- because the proxy relays non-streaming responses. So the number of
+        # pool threads == the max number of requests that can be in flight on the
+        # workers at once. Too small (e.g. world_size) throttles the whole system
+        # to that many concurrent requests regardless of how much the workers can
+        # actually run, starving them and timing out the rest in their buckets.
+        # Size it to the client concurrency the workers are expected to sustain
+        # (their combined max_running_requests), configurable via --dispatch-workers.
         self._pool = ThreadPoolExecutor(
-            max_workers=max(args.world_size * args.cohort_min_per_service, 8),
+            max_workers=max(args.dispatch_workers, args.world_size),
             thread_name_prefix="dispatch",
         )
         sig_cfg = SignatureConfig(
@@ -163,6 +186,11 @@ def parse_args(argv=None) -> argparse.Namespace:
                    help="N_min: min requests per worker per cohort")
     p.add_argument("--cohort-wait-timeout-ms", type=int, default=2000,
                    help="Bounded wait before releasing a partial cohort")
+    p.add_argument("--dispatch-workers", type=int, default=1024,
+                   help="Dispatch thread pool size = max concurrent requests the "
+                        "proxy keeps in flight on workers. Set >= client "
+                        "concurrency (workers' combined max_running_requests) so "
+                        "the proxy relays, not throttles. Default 1024.")
     p.add_argument("--img-rel-tol", type=float, default=0.05,
                    help="Relative tolerance for sum(H*W) image bucketing (0.05 "
                         "=> within ~5% share a bucket)")
@@ -182,7 +210,7 @@ def parse_args(argv=None) -> argparse.Namespace:
 def main(argv=None) -> int:
     args = parse_args(argv)
     state = ProxyState(args)
-    server = ThreadingHTTPServer((HOST, args.port), make_handler(state))
+    server = AdmissionHTTPServer((HOST, args.port), make_handler(state))
     print(f"[admission] proxy listening on http://{HOST}:{args.port}")
     print(f"[admission] workers: {state.worker_urls}")
     print(f"[admission] cohort={args.cohort_min_per_service}/worker "
