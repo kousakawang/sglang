@@ -3,6 +3,7 @@
 #include "sm_copy.cuh"
 
 #include <memory>
+#include <vector>
 
 #if CUDART_VERSION < 12080
 #error "SiDP conditional DMA requires CUDA Toolkit 12.8 or newer (SWITCH nodes)"
@@ -61,7 +62,11 @@ struct DmaGraphHandle {
 };
 
 struct SidpDmaGraphKernels {
-  static int64_t create(
+  // A single node builder for standalone eager graphs and in-place model
+  // capture. Each invocation creates handles in its own parent graph: graphs
+  // containing conditional nodes cannot be cloned as reusable child graphs.
+  template <bool Capturing>
+  static int64_t build(
       tvm::ffi::TensorView owner_state_ptrs,
       tvm::ffi::TensorView candidate_owners,
       tvm::ffi::TensorView candidate_slots,
@@ -78,7 +83,12 @@ struct SidpDmaGraphKernels {
       int64_t target_fill_gen,
       int64_t requester_rank,
       int64_t backoff_ns,
-      int64_t timeout_clocks) {
+      int64_t timeout_clocks,
+      tvm::ffi::TensorView selected_trace,
+      tvm::ffi::TensorView spins_trace,
+      tvm::ffi::TensorView collisions_trace,
+      tvm::ffi::TensorView timing_events,
+      int64_t trace_offset) {
     using namespace host;
     auto D = SymbolicSize{"owners"};
     auto C = SymbolicSize{"candidates"};
@@ -97,18 +107,46 @@ struct SidpDmaGraphKernels {
     RuntimeCheck(C.unwrap() > 0 && C.unwrap() <= 256 && P.unwrap() > 0, "invalid DMA cycle shape");
     RuntimeCheck(requester_rank >= 0 && requester_rank < D.unwrap(), "invalid requester rank");
     RuntimeCheck(required_comp_gen >= 0 && target_fill_gen > required_comp_gen, "invalid DMA generations");
+    const bool profiling = trace_offset >= 0;
+    if (profiling) {
+      auto T = SymbolicSize{"trace_size"};
+      TensorMatcher({T}).with_dtype<int32_t>().with_device<kDLGPU>(device).verify(selected_trace);
+      TensorMatcher({T}).with_dtype<int64_t>().with_device<kDLGPU>(device).verify(spins_trace).verify(collisions_trace);
+      TensorMatcher({C, 3}).with_dtype<uint64_t>().with_device<kDLCPU>().verify(timing_events);
+      RuntimeCheck(trace_offset + C.unwrap() <= T.unwrap(), "invalid DMA trace range");
+    }
 
     const auto stream = LaunchKernel::resolve_device(device.unwrap());
     cudaStreamCaptureStatus capture_status;
     dma_graph_check(cudaStreamIsCapturing(stream, &capture_status));
-    RuntimeCheck(capture_status == cudaStreamCaptureStatusNone, "DMA graphs must be built during setup");
-    auto result = std::make_unique<DmaGraphHandle>();
-    dma_graph_check(cudaGetDevice(&result->device));
-    RuntimeCheck(result->device == device.unwrap().device_id, "DMA graph must be built on requester device");
-    int driver_version = 0;
-    dma_graph_check(cudaDriverGetVersion(&driver_version));
-    RuntimeCheck(driver_version >= 12080, "SiDP conditional DMA requires a CUDA 12.8+ driver");
-    dma_graph_check(cudaGraphCreate(&result->graph, 0));
+    cudaGraph_t graph = nullptr;
+    std::unique_ptr<DmaGraphHandle> result;
+    const cudaGraphNode_t* dependencies = nullptr;
+    const cudaGraphEdgeData* edge_data = nullptr;
+    size_t num_dependencies = 0;
+    if constexpr (Capturing) {
+      RuntimeCheck(capture_status == cudaStreamCaptureStatusActive,
+                   "SiDP append_cycle_to_capture requires an actively capturing comm stream");
+      unsigned long long capture_id = 0;
+#if CUDART_VERSION >= 13000
+      dma_graph_check(cudaStreamGetCaptureInfo(
+#else
+      dma_graph_check(cudaStreamGetCaptureInfo_v3(
+#endif
+          stream, &capture_status, &capture_id, &graph, &dependencies, &edge_data, &num_dependencies));
+      // Borrowed graph/dependency arrays: only graph APIs are used until the
+      // incoming edges are attached below. Never destroy this model graph.
+    } else {
+      RuntimeCheck(capture_status == cudaStreamCaptureStatusNone, "DMA graphs must be built during setup");
+      result = std::make_unique<DmaGraphHandle>();
+      dma_graph_check(cudaGetDevice(&result->device));
+      RuntimeCheck(result->device == device.unwrap().device_id, "DMA graph must be built on requester device");
+      int driver_version = 0;
+      dma_graph_check(cudaDriverGetVersion(&driver_version));
+      RuntimeCheck(driver_version >= 12080, "SiDP conditional DMA requires a CUDA 12.8+ driver");
+      dma_graph_check(cudaGraphCreate(&result->graph, 0));
+      graph = result->graph;
+    }
 
     const auto owner_ptrs = static_cast<const uint64_t*>(owner_state_ptrs.data_ptr());
     const auto owners = static_cast<const int32_t*>(candidate_owners.data_ptr());
@@ -126,20 +164,49 @@ struct SidpDmaGraphKernels {
     const int32_t requester = static_cast<int32_t>(requester_rank);
     const auto descriptors = static_cast<const uint64_t*>(copies.data_ptr());
 
-    auto tail = add_dma_kernel(result->graph, nullptr, 256, reset_cycle_state_kernel,
+    auto tail = add_dma_kernel(graph, nullptr, 256, reset_cycle_state_kernel,
                                done_ptr, count, selection, spins, collisions);
+    if (num_dependencies) {
+      // Preserve every incoming edge, including non-default edge metadata.
+      // The single-dependency helper remains sufficient for the chain itself.
+      std::vector<cudaGraphNode_t> targets(num_dependencies, tail);
+#if CUDART_VERSION >= 13000
+      dma_graph_check(cudaGraphAddDependencies(
+#else
+      dma_graph_check(cudaGraphAddDependencies_v2(
+#endif
+          graph, dependencies, targets.data(), edge_data, num_dependencies));
+    }
+    const auto events = profiling ? static_cast<const uint64_t*>(timing_events.data_ptr()) : nullptr;
+    auto record_event = [&](cudaGraphNode_t dependency, int32_t step, int32_t marker) {
+      if (!profiling) return dependency;
+      auto event = reinterpret_cast<cudaEvent_t>(static_cast<uintptr_t>(events[step * 3 + marker]));
+      RuntimeCheck(event != nullptr, "uninitialized DMA profiling event");
+      cudaGraphNode_t node;
+      // EventRecord is legal only in the parent, never in a conditional body.
+      dma_graph_check(cudaGraphAddEventRecordNode(&node, graph, &dependency, 1, event));
+      return node;
+    };
     // Unroll the known number of steps. Only the selected candidate is dynamic.
     // Every step releases its owner and publishes its slot before the next
     // claim; no whole-cycle owner lock or whole-cycle RAW/WAR barrier is added.
     for (int32_t step = 0; step < count; ++step) {
-      tail = add_dma_kernel(result->graph, tail, 1, claim_owner_kernel,
+      tail = record_event(tail, step, 0);
+      tail = add_dma_kernel(graph, tail, 1, claim_owner_kernel,
           owner_ptrs, owner_count, owners, slots, done_ptr, count, comp_ptr,
           static_cast<int32_t>(required_comp_gen), cursor, selection, spins, collisions,
           requester, static_cast<int32_t>(backoff_ns), static_cast<uint64_t>(timeout_clocks), error);
 
+      tail = record_event(tail, step, 1);
+      if (profiling) {
+        tail = add_dma_kernel(graph, tail, 1, record_trace_kernel,
+            selection, spins, collisions, static_cast<int32_t*>(selected_trace.data_ptr()),
+            static_cast<int64_t*>(spins_trace.data_ptr()), static_cast<int64_t*>(collisions_trace.data_ptr()),
+            static_cast<int32_t>(trace_offset + step));
+      }
       cudaGraphConditionalHandle condition;
-      dma_graph_check(cudaGraphConditionalHandleCreate(&condition, result->graph, count, cudaGraphCondAssignDefault));
-      tail = add_dma_kernel(result->graph, tail, 1, set_dma_condition_kernel, condition, selection, count, error);
+      dma_graph_check(cudaGraphConditionalHandleCreate(&condition, graph, count, cudaGraphCondAssignDefault));
+      tail = add_dma_kernel(graph, tail, 1, set_dma_condition_kernel, condition, selection, count, error);
       cudaGraphNodeParams params{};
       params.type = cudaGraphNodeTypeConditional;
       params.conditional.handle = condition;
@@ -147,9 +214,9 @@ struct SidpDmaGraphKernels {
       params.conditional.size = count;
       cudaGraphNode_t branch;
 #if CUDART_VERSION >= 13000
-      dma_graph_check(cudaGraphAddNode(&branch, result->graph, &tail, nullptr, 1, &params));
+      dma_graph_check(cudaGraphAddNode(&branch, graph, &tail, nullptr, 1, &params));
 #else
-      dma_graph_check(cudaGraphAddNode(&branch, result->graph, &tail, 1, &params));
+      dma_graph_check(cudaGraphAddNode(&branch, graph, &tail, 1, &params));
 #endif
 
       for (int32_t candidate = 0; candidate < count; ++candidate) {
@@ -173,12 +240,24 @@ struct SidpDmaGraphKernels {
         add_dma_kernel(body, copy_tail, 1, publish_selected_fill_kernel,
             fill_ptr, slots, count, selection, static_cast<int32_t>(target_fill_gen), error);
       }
-      tail = branch;
+      tail = record_event(branch, step, 2);
     }
-    dma_graph_check(cudaGraphInstantiate(&result->exec, result->graph, 0));
-    // Keep source graph/conditional handles alive for the executable lifetime.
-    dma_graph_check(cudaGraphUpload(result->exec, stream));
-    return reinterpret_cast<int64_t>(result.release());
+    if constexpr (Capturing) {
+      // Subsequent captured comm work and the final compute-stream join must
+      // depend on the whole SWITCH, including its release/publish body tail.
+#if CUDART_VERSION >= 13000
+      dma_graph_check(cudaStreamUpdateCaptureDependencies(
+#else
+      dma_graph_check(cudaStreamUpdateCaptureDependencies_v2(
+#endif
+          stream, &tail, nullptr, 1, cudaStreamSetCaptureDependencies));
+      return 0;
+    } else {
+      dma_graph_check(cudaGraphInstantiate(&result->exec, graph, 0));
+      // Keep source graph/conditional handles alive for the executable lifetime.
+      dma_graph_check(cudaGraphUpload(result->exec, stream));
+      return reinterpret_cast<int64_t>(result.release());
+    }
   }
 
   static void launch(int64_t handle, tvm::ffi::TensorView selected) {
@@ -191,7 +270,7 @@ struct SidpDmaGraphKernels {
     cudaStreamCaptureStatus status;
     dma_graph_check(cudaStreamIsCapturing(stream, &status));
     RuntimeCheck(status == cudaStreamCaptureStatusNone,
-                 "SiDP dynamic_owner + dma requires model eager mode (--disable-cuda-graph)");
+                 "Cannot launch a standalone conditional DMA graph during capture; use append_cycle_to_capture");
     dma_graph_check(cudaGraphLaunch(graph->exec, stream));
   }
 

@@ -1114,8 +1114,8 @@ class ServerArgs:
         str,
         Arg(
             help="SiDP encoded-weight copy backend. 'dma' uses the CUDA copy "
-            "engine; 'sm' uses a CUDA kernel. dynamic_owner + dma requires "
-            "--disable-cuda-graph and uses conditional communication graphs. "
+            "engine; 'sm' uses a CUDA kernel. dynamic_owner + dma supports "
+            "eager or full decode CUDA Graph with eager prefill. "
             "'auto' selects SM only for dynamic_owner.",
             choices=["auto", "dma", "sm"],
         ),
@@ -3791,6 +3791,7 @@ class ServerArgs:
         from sglang.srt.arg_groups.overrides import materialize_declarations
 
         materialize_declarations(self)
+        self._validate_sidp_graph_config()
 
     def _handle_return_hidden_states_mode(self):
         if self.return_hidden_states_mode not in (None, "last", "full"):
@@ -6620,16 +6621,12 @@ class ServerArgs:
             self.sidp_prefetch_policy == "dynamic_owner"
             and self.sidp_copy_backend == "dma"
         ):
-            assert self.disable_cuda_graph, (
-                "SiDP dynamic_owner + dma requires --disable-cuda-graph "
-                "(eager model with standalone conditional DMA graphs)"
-            )
             assert not self.enable_torch_compile, (
                 "SiDP dynamic_owner + dma does not support --enable-torch-compile"
             )
             logger.warning(
-                "SiDP dynamic_owner + DMA is experimental: model eager, "
-                "one conditional communication graph per cycle, flag RAW/WAR, "
+                "SiDP dynamic_owner + DMA is experimental: eager or full "
+                "decode Graph, conditional DMA per cycle, flag RAW/WAR, "
                 "no DP barriers. Requires CUDA Toolkit/driver 12.8+ for SWITCH."
             )
         if self.sidp_sm_use_event_sync:
@@ -6683,10 +6680,8 @@ class ServerArgs:
             f"the HTTP server port ({self.port})"
         )
         if self.sidp_enable_graph_profiling:
-            assert not self.disable_cuda_graph, (
-                "SiDP graph profiling requires CUDA Graph; remove "
-                "--disable-cuda-graph"
-            )
+            # Final per-phase settings are validated after resolution: explicit
+            # JSON can override the legacy disable_cuda_graph flag.
             assert (
                 self.sidp_profile_sample_interval >= 1
             ), "sidp_profile_sample_interval must be at least 1"
@@ -6806,6 +6801,41 @@ class ServerArgs:
                 f"peak_sync_strategy={self.sidp_peak_sync_strategy}, "
                 f"graph_profiling={self.sidp_enable_graph_profiling}, "
                 f"rdzv_port={self.sidp_rdzv_port}"
+            )
+
+    def _validate_sidp_graph_config(self):
+        """SiDP checks that need final (not legacy bool) Graph configuration."""
+        if self.sidp_size <= 0:
+            return
+        cfg = self.cuda_graph_config
+        if self.sidp_enable_graph_profiling and cfg.decode.backend == Backend.DISABLED:
+            raise ValueError("SiDP graph profiling requires decode CUDA Graph")
+        if not (
+            self.sidp_prefetch_policy == "dynamic_owner"
+            and self.sidp_copy_backend == "dma"
+        ):
+            return
+        if (
+            cfg.decode.backend not in (Backend.FULL, Backend.DISABLED)
+            or cfg.prefill.backend != Backend.DISABLED
+        ):
+            raise ValueError(
+                "SiDP dynamic_owner + dma supports only full decode CUDA Graph "
+                "with eager prefill, or fully eager. Use --cuda-graph-config "
+                '\'{"decode":{"backend":"full"},"prefill":{"backend":"disabled"}}\' '
+                "or disable both phases."
+            )
+        if self.enable_torch_compile:
+            raise ValueError(
+                "SiDP dynamic_owner + dma does not support --enable-torch-compile"
+            )
+        if self.enable_pdmux:
+            raise ValueError(
+                "SiDP dynamic_owner + dma requires serial model forwards; PDMux is unsupported"
+            )
+        if cfg.decode.backend == Backend.FULL and self.enable_memory_saver:
+            raise ValueError(
+                "SiDP conditional DMA model Graph does not support --enable-memory-saver yet"
             )
 
     def _handle_data_parallelism(self):

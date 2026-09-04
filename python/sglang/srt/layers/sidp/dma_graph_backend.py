@@ -1,9 +1,11 @@
-"""Eager model + GPU-selected DMA: one prebuilt communication graph per cycle.
+"""GPU-selected DMA for eager models and Full decode CUDA Graphs.
 
 Each graph resets its cycle's done[] and unrolls candidate_count steps. Each
 step claims one WAR-ready owner, executes its fixed-address DMA branch, then
 releases the owner and publishes that slot's fill generation. Compute can use
-each published slot before the rest of the graph finishes.
+each published slot before the rest of the graph finishes. During model
+capture the same builder appends nodes directly to the current comm stream's
+parent graph; it never nests/clones a standalone conditional graph.
 """
 
 from __future__ import annotations
@@ -27,14 +29,24 @@ class SidpDmaGraphBackend(SidpCycleBackend):
     def __init__(self, manager):
         if manager.prefetch_policy != "dynamic_owner" or manager.copy_backend != "dma":
             raise ValueError("conditional DMA requires dynamic_owner + dma")
-        if manager.enable_graph_profiling:
+        if manager.enable_graph_profiling and manager.config.disable_cuda_graph:
             raise ValueError("SiDP model-Graph profiling does not support eager DMA graphs")
         self._graphs: dict[tuple[int, int, int], int] = {}
+        self._build_args: dict[tuple[int, int, int], tuple] = {}
+        self._copies: dict[int, torch.Tensor] = {}
         self._module = load_sidp_dma_graph_module()
         super().__init__(manager)
         try:
             with torch.cuda.device(self.device), torch.cuda.stream(manager.comm_stream):
                 for cycle in self._plans:
+                    self._copies[cycle] = torch.tensor(
+                        [
+                            component.dma_copies
+                            for component in self._plans[cycle].components
+                        ],
+                        dtype=torch.uint64,
+                        device="cpu",
+                    )
                     self._build_graph(
                         cycle,
                         cycle_reuse_requirement(cycle, manager._cycle_cache_depth),
@@ -52,21 +64,51 @@ class SidpDmaGraphBackend(SidpCycleBackend):
             self.close()
             raise
         logger.warning(
-            "[SiDP rank%d] experimental dynamic_owner + DMA ready: %d cycle "
-            "graphs (including c0 init/refill), model=eager, slot_sync=flag, "
-            "DP sync=none; one asynchronous graph launch per cycle",
+            "[SiDP rank%d] experimental dynamic_owner + DMA ready: %d eager "
+            "cycle graphs (including c0 init/refill), model=%s, transport=%s, "
+            "slot_sync=flag, dp_sync=none",
             manager.dp_rank,
             len(self._graphs),
+            "eager" if manager.config.disable_cuda_graph else "full_graph",
+            (
+                "standalone_conditional_dma"
+                if manager.config.disable_cuda_graph
+                else "inline_conditional_dma (eager prefill/fallback: standalone)"
+            ),
         )
 
     def _build_graph(self, cycle: int, required: int, target: int) -> None:
         plan = self._plans[cycle]
-        copies = torch.tensor(
-            [component.dma_copies for component in plan.components],
-            dtype=torch.uint64,
-            device="cpu",
-        )
-        self._graphs[(cycle, required, target)] = self._module.create(
+        copies = self._copies[cycle]
+        profiler = self.manager._graph_profiler
+        if profiler is not None:
+            events = profiler.prepare_dma_cycle_events(
+                plan.layers,
+                [
+                    sum(c.dma_copies[i][2] for c in plan.components)
+                    for i in range(plan.candidate_count)
+                ],
+                self.manager.comm_stream,
+            )
+            profile_args = (
+                self._selected_trace,
+                self._spins_trace,
+                self._collisions_trace,
+                events,
+                plan.trace_offset,
+            )
+        else:
+            # Unused aliases keep the FFI signature uniform without allocating
+            # any profiling tensors/events or adding trace nodes when disabled.
+            profile_args = (
+                self.selected,
+                self.claim_spins,
+                self.claim_collisions,
+                copies,
+                -1,
+            )
+        key = (cycle, required, target)
+        self._build_args[key] = (
             self.owner_state_ptrs,
             plan.candidate_owners,
             plan.candidate_slots,
@@ -84,7 +126,9 @@ class SidpDmaGraphBackend(SidpCycleBackend):
             self.manager.dp_rank,
             self.BACKOFF_NS,
             self.timeout_clocks,
+            *profile_args,
         )
+        self._graphs[key] = self._module.create(*self._build_args[key])
 
     def enqueue_cycle(
         self,
@@ -98,10 +142,13 @@ class SidpDmaGraphBackend(SidpCycleBackend):
         if target_fill_gen is None:
             target_fill_gen = cycle_fill_generation(cycle, self.manager._cycle_cache_depth)
         key = (cycle, required_comp_gen, target_fill_gen)
-        # All variants must already exist. No allocation, graph build, D2H
-        # readback, event query, host wait or DP-rank rendezvous here.
+        # Descriptors/JIT are setup-cached. Graph construction happens only
+        # during capture; replay performs no Python dispatch or host selection.
         with torch.cuda.stream(self.manager.comm_stream):
-            self._module.launch(self._graphs[key], self.selected)
+            if torch.cuda.is_current_stream_capturing():
+                self._module.append_cycle_to_capture(*self._build_args[key])
+            else:
+                self._module.launch(self._graphs[key], self.selected)
 
     def close(self) -> None:
         if not self._graphs:
@@ -112,6 +159,9 @@ class SidpDmaGraphBackend(SidpCycleBackend):
         for handle in self._graphs.values():
             self._module.destroy(handle)
         self._graphs.clear()
+        # Keep descriptors, IPC tensors and timing events alive with the
+        # backend: captured model graphs also reference them. This method owns
+        # only standalone execs, never the borrowed model parent graphs.
 
     def __del__(self):
         try:

@@ -35,7 +35,7 @@ class SmCopyComponentPlan:
     src_ptrs: torch.Tensor
     dst_ptrs: torch.Tensor
     sizes: torch.Tensor
-    # Host-side addresses are retained only for setup-time DMA graph creation.
+    # Host addresses are retained for setup and model-capture node construction.
     dma_copies: tuple[tuple[int, int, int], ...]
 
 
@@ -56,7 +56,7 @@ class SmCyclePlan:
 
 
 class SidpCycleBackend:
-    """State shared by SM copy and eager conditional-DMA transports."""
+    """State shared by SM copy and conditional-DMA transports."""
 
     BACKOFF_NS = 500
     DEVICE_TIMEOUT_S = 30
@@ -381,6 +381,14 @@ class SidpCycleBackend:
                         ),
                         "claim_spins": spins[trace_index],
                         "claim_collisions": collisions[trace_index],
+                        "nbytes": (
+                            sum(
+                                component.dma_copies[candidate_index][2]
+                                for component in plan.components
+                            )
+                            if layer_id >= 0
+                            else 0
+                        ),
                     }
                 )
         owner_states = None

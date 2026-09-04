@@ -30,8 +30,8 @@ class SidpConfig:
     enable_cycle_overlap: bool = False
     prefetch_policy: str = SidpPrefetchPolicy.COMPUTE.value
     copy_backend: str = SidpCopyBackend.DMA.value
-    # Model capture must be disabled for dynamic_owner + DMA. The backend
-    # still launches its own prebuilt conditional communication graphs.
+    # Effective decode mode after per-phase Graph resolution, not the legacy
+    # CLI bool. Dynamic DMA supports Full decode Graph and eager prefill/fallback.
     disable_cuda_graph: bool = False
     # Validation-only control: keep the fixed-order SM copy backend but use
     # the legacy per-slot CUDA Event RAW/WAR protocol. This isolates the copy

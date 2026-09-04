@@ -86,6 +86,12 @@ class SidpGraphProfiler:
         ]
         self.copy_start = {layer_id: _timing_event() for layer_id in non_local_layers}
         self.copy_end = {layer_id: _timing_event() for layer_id in non_local_layers}
+        self.claim_start = (
+            {layer_id: _timing_event() for layer_id in non_local_layers}
+            if prefetch_policy == "dynamic_owner" and copy_backend == "dma"
+            else {}
+        )
+        self._dma_cycle_events: dict[tuple[int, ...], torch.Tensor] = {}
         # Cycle 0 is resident at graph entry and therefore has no in-forward RAW
         # wait.  Its copy events describe the tail refill for the next forward.
         waited_layers = [
@@ -156,6 +162,32 @@ class SidpGraphProfiler:
     def record_copy_end(self, layer_id: int, stream: torch.cuda.Stream) -> None:
         self.copy_end[layer_id].record(stream)
 
+    def prepare_dma_cycle_events(
+        self, layers: tuple[int, ...], nbytes: list[int], stream: torch.cuda.Stream
+    ) -> torch.Tensor:
+        """Setup-only native event handles, retained for every referencing graph.
+
+        Conditional bodies cannot contain EventRecord. The native builder
+        inserts these three markers in the parent: before claim, after claim,
+        and after the SWITCH (all components + release + publish).
+        """
+        if layers not in self._dma_cycle_events:
+            handles = []
+            for layer, size in zip(layers, nbytes):
+                self.copy_nbytes[layer] = size
+                events = (
+                    self.claim_start[layer],
+                    self.copy_start[layer],
+                    self.copy_end[layer],
+                )
+                for event in events:
+                    event.record(stream)  # materialize lazy CUDA handles before capture
+                handles.append([event.cuda_event for event in events])
+            self._dma_cycle_events[layers] = torch.tensor(
+                handles, dtype=torch.uint64, device="cpu"
+            )
+        return self._dma_cycle_events[layers]
+
     def record_wait_start(self, layer_id: int, stream: torch.cuda.Stream) -> None:
         self.wait_start[layer_id].record(stream)
 
@@ -197,6 +229,14 @@ class SidpGraphProfiler:
                     ),
                 }
             )
+            if layer_id in self.claim_start:
+                records[-1].update(
+                    claim_start_ms=self._offset_ms(self.claim_start[layer_id]),
+                    claim_duration_ms=self._duration_ms(
+                        self.claim_start[layer_id], self.copy_start[layer_id]
+                    ),
+                    timing_scope="trace+setter+conditional_dma+release+publish",
+                )
         return records
 
     def collect_after_graph_replay(
@@ -266,7 +306,7 @@ class SidpGraphProfiler:
                     copy["target_forward_offset"] = 0
             copies.extend(cycle_copies)
 
-        # SM Event markers have a fixed graph-step identity while dynamic_owner
+        # Copy Event markers have a fixed graph-step identity while dynamic_owner
         # chooses the actual layer on device. Join the device trace back onto
         # the timing records before computing per-layer ready margins.
         if sm_trace is not None:
@@ -286,6 +326,13 @@ class SidpGraphProfiler:
                 copy["owner"] = step["owner"]
                 copy["claim_spins"] = step["claim_spins"]
                 copy["claim_collisions"] = step["claim_collisions"]
+                if "nbytes" in step:
+                    copy["nbytes"] = step["nbytes"]
+                    copy["effective_gbps"] = (
+                        self._round_ms(step["nbytes"] / copy["duration_ms"] / 1_000_000)
+                        if copy["duration_ms"] > 0
+                        else None
+                    )
 
         copy_by_actual_layer = {copy["layer"]: copy for copy in copies}
 

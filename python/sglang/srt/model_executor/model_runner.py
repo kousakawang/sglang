@@ -1156,6 +1156,8 @@ class ModelRunner:
         if getattr(self.server_args, "sidp_size", 0) <= 0:
             return
 
+        self.server_args._validate_sidp_graph_config()
+
         from sglang.srt.models.gemma4_causal import Gemma4ForCausalLM
         from sglang.srt.models.gemma4_mm import Gemma4ForConditionalGeneration
 
@@ -1196,7 +1198,9 @@ class ModelRunner:
             enable_cycle_overlap=True,
             prefetch_policy=self.server_args.sidp_prefetch_policy,
             copy_backend=self.server_args.sidp_copy_backend,
-            disable_cuda_graph=self.server_args.disable_cuda_graph,
+            disable_cuda_graph=(
+                self.server_args.cuda_graph_config.decode.backend == "disabled"
+            ),
             sm_use_event_sync=self.server_args.sidp_sm_use_event_sync,
             sm_copy_ctas=self.server_args.sidp_sm_copy_ctas,
             enable_peak_shifting=self.server_args.sidp_enable_peak_shifting,

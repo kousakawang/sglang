@@ -1,4 +1,4 @@
-"""Setup-time conditional DMA graph construction and asynchronous replay."""
+"""Conditional DMA: standalone eager graphs or in-place model capture."""
 
 from sglang.kernels.jit.utils import cache_once, load_jit
 
@@ -12,7 +12,8 @@ def load_sidp_dma_graph_module():
         "sidp_dma_graph",
         cuda_files=["sidp/dma_graph.cuh"],
         cuda_wrappers=[
-            ("create", "&sidp::SidpDmaGraphKernels::create"),
+            ("create", "&sidp::SidpDmaGraphKernels::build<false>"),
+            ("append_cycle_to_capture", "&sidp::SidpDmaGraphKernels::build<true>"),
             ("launch", "&sidp::SidpDmaGraphKernels::launch"),
             ("destroy", "&sidp::SidpDmaGraphKernels::destroy"),
         ],

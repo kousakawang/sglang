@@ -91,8 +91,6 @@ class SidpManager:
             self.prefetch_policy == SidpPrefetchPolicy.DYNAMIC_OWNER.value
             and self.copy_backend == SidpCopyBackend.DMA.value
         )
-        if self._uses_conditional_dma and not config.disable_cuda_graph:
-            raise ValueError("SiDP dynamic_owner + dma requires --disable-cuda-graph")
         if self.prefetch_policy == SidpPrefetchPolicy.DYNAMIC_OWNER.value and config.peak_sync_strategy != "none":
             raise ValueError("SiDP dynamic_owner does not allow DP rank synchronization")
         self._needs_raw_peer_ipc = (
