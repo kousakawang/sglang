@@ -20,6 +20,7 @@ from sglang.srt.layers.sidp.config import (
     SidpSlotSync,
 )
 from sglang.srt.layers.sidp.cuda_memcpy import SidpCudaMemcpy
+from sglang.srt.layers.sidp.fixed_dma_event_backend import SidpFixedDmaEventBackend
 from sglang.srt.layers.sidp.fixed_dma_flag_backend import SidpFixedDmaFlagBackend
 from sglang.srt.layers.sidp.graph_profiler import SidpGraphProfiler
 from sglang.srt.layers.sidp.scheduler import (
@@ -110,13 +111,12 @@ class SidpManager:
         if self.dma_slices > 1 and not (
             self.prefetch_policy == SidpPrefetchPolicy.COMPUTE.value
             and self.copy_backend == SidpCopyBackend.DMA.value
-            and self.slot_sync == SidpSlotSync.FLAG.value
             and self.enable_cycle_overlap
             and self.k < self.dp_size
         ):
             raise ValueError(
-                "SiDP DMA slicing requires compute + dma + flag, cycle overlap, "
-                "and remote weights"
+                "SiDP DMA slicing requires fixed compute-order DMA, cycle "
+                "overlap, and remote weights"
             )
         self.sm_copy_ctas = config.sm_copy_ctas
         if self.sm_copy_ctas < 0:
@@ -207,7 +207,12 @@ class SidpManager:
         self._local_encoded_weights: Dict[int, Dict[str, EncodedWeight]] = {}
         self._local_encoded_refs: List[torch.Tensor] = []
         self._graph_profiler: SidpGraphProfiler | None = None
-        self._cycle_backend: SidpCycleBackend | SidpFixedDmaFlagBackend | None = None
+        self._cycle_backend: (
+            SidpCycleBackend
+            | SidpFixedDmaFlagBackend
+            | SidpFixedDmaEventBackend
+            | None
+        ) = None
         self._launch_sync_strategy = NoSyncStrategy()
 
     def setup(self, model, model_runner=None):
@@ -566,6 +571,8 @@ class SidpManager:
             self._cycle_backend = SidpSmBackend(self)
         elif self._uses_flag_sync:
             self._cycle_backend = SidpFixedDmaFlagBackend(self)
+        elif self.dma_slices > 1:
+            self._cycle_backend = SidpFixedDmaEventBackend(self)
 
         # Initial WAR state: every slot is safe to write before its first use.
         if not self._uses_flag_sync:
@@ -966,6 +973,10 @@ class SidpManager:
             self._graph_profiler.record_cycle_comm_start(cycle, self.comm_stream)
         if self._uses_flag_sync:
             self._cycle_backend.enqueue_cycle(cycle)
+        elif self.dma_slices > 1:
+            self._cycle_backend.enqueue_cycle(
+                cycle, wait_for_consume=wait_for_consume
+            )
         else:
             for layer_id in layers:
                 self._do_prefetch(layer_id, wait_for_consume=wait_for_consume)
@@ -988,6 +999,8 @@ class SidpManager:
                 target_fill_gen=target_fill_gen,
                 required_comp_gen=required_comp_gen,
             )
+        elif self.dma_slices > 1:
+            self._cycle_backend.enqueue_cycle(0, wait_for_consume=True)
         else:
             for layer_id in self._cycle_layers[0]:
                 self._do_prefetch(layer_id)
@@ -1006,6 +1019,8 @@ class SidpManager:
             self._cycle_backend.enqueue_cycle(
                 0, target_fill_gen=1, required_comp_gen=0
             )
+        elif self.dma_slices > 1:
+            self._cycle_backend.enqueue_cycle(0, wait_for_consume=False)
         else:
             for layer_id in self._cycle_layers[0]:
                 self._do_prefetch(layer_id, wait_for_consume=False)

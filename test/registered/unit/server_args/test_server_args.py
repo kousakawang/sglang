@@ -329,20 +329,23 @@ class TestSidpServerArgs(CustomTestCase):
                 self.assertEqual(args.sidp_slot_sync, slot_sync)
 
     def test_sidp_fixed_dma_arbitrary_slice_count(self):
-        args = self._make_sidp_args(
-            sidp_dma_slices=3,
-            sidp_dma_slice_groups=2,
-        )
-        with patch.dict(
-            os.environ,
-            {"PYTORCH_CUDA_ALLOC_CONF": "", "PYTORCH_ALLOC_CONF": ""},
-        ):
-            args._handle_sidp()
-        self.assertEqual(args.sidp_prefetch_policy, "compute")
-        self.assertEqual(args.sidp_copy_backend, "dma")
-        self.assertEqual(args.sidp_slot_sync, "flag")
-        self.assertEqual(args.sidp_dma_slices, 3)
-        self.assertEqual(args.sidp_dma_slice_groups, 2)
+        for slot_sync in ("flag", "event"):
+            with self.subTest(slot_sync=slot_sync):
+                args = self._make_sidp_args(
+                    sidp_slot_sync=slot_sync,
+                    sidp_dma_slices=3,
+                    sidp_dma_slice_groups=2,
+                )
+                with patch.dict(
+                    os.environ,
+                    {"PYTORCH_CUDA_ALLOC_CONF": "", "PYTORCH_ALLOC_CONF": ""},
+                ):
+                    args._handle_sidp()
+                self.assertEqual(args.sidp_prefetch_policy, "compute")
+                self.assertEqual(args.sidp_copy_backend, "dma")
+                self.assertEqual(args.sidp_slot_sync, slot_sync)
+                self.assertEqual(args.sidp_dma_slices, 3)
+                self.assertEqual(args.sidp_dma_slice_groups, 2)
 
     def test_sidp_invalid_policy_backend_combinations(self):
         cases = [
@@ -412,12 +415,16 @@ class TestSidpServerArgs(CustomTestCase):
                 "only applies when.*sidp-dma-slices",
             ),
             (
-                {"sidp_dma_slices": 3, "sidp_slot_sync": "event"},
-                "DMA slicing requires.*compute.*dma.*flag",
+                {
+                    "sidp_dma_slices": 3,
+                    "sidp_prefetch_policy": "static_peak",
+                    "sidp_slot_sync": "event",
+                },
+                "DMA slicing requires.*compute.*dma",
             ),
             (
                 {"sidp_dma_slices": 3, "sidp_copy_backend": "sm"},
-                "DMA slicing requires.*compute.*dma.*flag",
+                "DMA slicing requires.*compute.*dma",
             ),
             (
                 {"sidp_dma_slices": 3, "sidp_k": 8},

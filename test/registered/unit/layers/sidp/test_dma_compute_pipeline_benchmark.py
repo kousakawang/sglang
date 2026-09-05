@@ -139,6 +139,49 @@ class DmaComputePipelineBenchmarkTest(unittest.TestCase):
         self.assertTrue(args.trace_steps)
         self.assertTrue(args.trace_layers)
 
+    def test_explicit_single_mode_profiler_configuration(self):
+        args = BENCH.parse_args(
+            [
+                "--k-values",
+                "4",
+                "--gemm-repeats-values",
+                "1",
+                "--random-delay-max-us",
+                "1000",
+                "--modes",
+                "compute_dma_flag",
+                "--iterations",
+                "1",
+                "--nsight-annotations",
+                "--nsight-profile-sample",
+                "0",
+            ]
+        )
+        self.assertEqual(args.modes, ["compute_dma_flag"])
+        self.assertEqual(args.nsight_profile_sample, 0)
+        self.assertTrue(args.nsight_annotations)
+
+    def test_profiler_rejects_ambiguous_capture_range(self):
+        invalid = (
+            ["--nsight-profile-sample", "0"],
+            [
+                "--modes",
+                "compute_only,compute_dma_flag",
+                "--nsight-annotations",
+                "--nsight-profile-sample",
+                "0",
+            ],
+            ["--modes", "unknown"],
+            ["--modes", "compute_only", "--slice-study"],
+        )
+        for argv in invalid:
+            with (
+                self.subTest(argv=argv),
+                contextlib.redirect_stderr(io.StringIO()),
+                self.assertRaises(SystemExit),
+            ):
+                BENCH.parse_args(argv)
+
     def test_cuda_graph_dump_configuration(self):
         args = BENCH.parse_args(
             [

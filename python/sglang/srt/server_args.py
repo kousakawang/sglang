@@ -1137,7 +1137,8 @@ class ServerArgs:
         Arg(
             help="Number of contiguous byte slices per encoded component for "
             "fixed compute-order DMA. Any positive integer is accepted; 1 "
-            "keeps whole-component copies. Slicing requires flag slot sync.",
+            "keeps whole-component copies. Event and flag slot sync are "
+            "supported.",
         ),
         NS("parallel"),
     ] = 1
@@ -6692,10 +6693,10 @@ class ServerArgs:
             assert (
                 self.sidp_prefetch_policy == "compute"
                 and self.sidp_copy_backend == "dma"
-                and self.sidp_slot_sync == "flag"
             ), (
                 "SiDP DMA slicing requires --sidp-prefetch-policy compute "
-                "--sidp-copy-backend dma --sidp-slot-sync flag"
+                "and --sidp-copy-backend dma; both Event and flag slot sync "
+                "are supported"
             )
         if (
             self.sidp_prefetch_policy == "dynamic_owner"

@@ -3,9 +3,22 @@
 入口：[bench_dma_compute_pipeline.py](bench_dma_compute_pipeline.py)。它是独立脚本，未修改
 [纯通信 benchmark](bench_dma_cycle.py) 的实现、参数或输出。
 
-生产 runtime 的 fixed DMA + flag、可选 slice，以及本 demo 的无 GUI Nsight Systems/Compute 分析
-工具尚属后续工作；集中 TODO 见
+生产 runtime 已支持 fixed DMA + flag 和可选 slice。本 demo 的无 GUI Nsight Systems/Compute
+分析工具位于 [nsight_pipeline](nsight_pipeline)，集中状态见
 [SIDP_performance_followup_todos.md](../../../../sidp/document/SIDP_performance_followup_todos.md)。
+
+快速运行一次8卡工具 smoke（本地命令中的 `python` 是远程 wrapper）：
+
+```bash
+python sglang/benchmark/kernels/sidp/nsight_pipeline/profile_pipeline.py \
+  sglang/benchmark/kernels/sidp/nsight_pipeline/configs/pipeline_smoke.json
+```
+
+大体积 `.nsys-rep/.ncu-rep/SQLite` 只写到远端配置的 `artifact_dir`；可回传的
+`analysis.json/report.md/manifest.json` 写入 `check_logs`。正式对照配置参考
+[pipeline_example.json](nsight_pipeline/configs/pipeline_example.json)，指标解释和排查顺序见
+[how_to_analyse.md](nsight_pipeline/how_to_analyse.md)。普通 benchmark 不传
+`--nsight-annotations/--nsight-profile-sample` 时不增加 profiler 标记或采样控制。
 
 ## 要回答的问题
 

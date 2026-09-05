@@ -17,6 +17,7 @@ the copied bytes; the Event/flag dependency still gates each remote layer.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import math
@@ -81,6 +82,9 @@ GROUP_STUDY_MODES = (
     "compute_dma_slice4_group4_flag",
 )
 FLAG_MODES = (*FIXED_FLAG_MODES, *DYNAMIC_MODES)
+ALL_MODES = tuple(
+    dict.fromkeys((*MODES, *SLICE_STUDY_MODES, *GROUP_STUDY_MODES))
+)
 CLAIM_ORDER = {
     "dynamic_dma": 0,
     "dynamic_dma_compute_priority": 1,
@@ -170,6 +174,15 @@ def delay_label(scenario):
     return f"independent U[0,{scenario['max_us']}]us/sample"
 
 
+def set_cuda_profiler(torch, enabled):
+    """Start/stop an external profiler capture from the rank-0 controller."""
+    cudart = torch.cuda.cudart()
+    if enabled:
+        cudart.cudaProfilerStart()
+    else:
+        cudart.cudaProfilerStop()
+
+
 def graph_ratios(graph_p50):
     ratios = {}
     if "compute_only" in graph_p50:
@@ -187,26 +200,31 @@ def graph_ratios(graph_p50):
                 ratios[f"{mode}_to_compute_dma_graph"] = (
                     graph_p50[mode] / graph_p50["compute_dma"]
                 )
-    if "compute_dma_flag" in graph_p50:
+    if "compute_dma_flag" in graph_p50 and "compute_dma" in graph_p50:
         ratios["fixed_flag_to_event_graph"] = (
             graph_p50["compute_dma_flag"] / graph_p50["compute_dma"]
         )
-    if "dynamic_dma" in graph_p50:
+    if "dynamic_dma" in graph_p50 and "compute_dma_flag" in graph_p50:
         ratios["dynamic_to_fixed_flag_graph"] = (
             graph_p50["dynamic_dma"] / graph_p50["compute_dma_flag"]
         )
-        ratios["dynamic_to_event_graph"] = (
-            graph_p50["dynamic_dma"] / graph_p50["compute_dma"]
-        )
-    if "dynamic_dma_compute_priority" in graph_p50:
+        if "compute_dma" in graph_p50:
+            ratios["dynamic_to_event_graph"] = (
+                graph_p50["dynamic_dma"] / graph_p50["compute_dma"]
+            )
+    if (
+        "dynamic_dma_compute_priority" in graph_p50
+        and "compute_dma_flag" in graph_p50
+    ):
         ratios["compute_priority_to_fixed_flag_graph"] = (
             graph_p50["dynamic_dma_compute_priority"]
             / graph_p50["compute_dma_flag"]
         )
-        ratios["compute_priority_to_rotating_graph"] = (
-            graph_p50["dynamic_dma_compute_priority"]
-            / graph_p50["dynamic_dma"]
-        )
+        if "dynamic_dma" in graph_p50:
+            ratios["compute_priority_to_rotating_graph"] = (
+                graph_p50["dynamic_dma_compute_priority"]
+                / graph_p50["dynamic_dma"]
+            )
     for reference, modes in (
         (
             "compute_dma_slice4",
@@ -645,6 +663,22 @@ class PipelineGraph:
         for mode in args.modes:
             self._capture(mode)
 
+    def _nvtx(self, role, **fields):
+        """Annotate graph construction without affecting normal benchmark runs.
+
+        Nsight Systems 2026.4 can project these pre-capture ranges onto CUDA
+        Graph nodes with ``--cuda-graph-trace=node::nvtx-precapture``.  Keep
+        this opt-in because the benchmark's ordinary timing path should remain
+        byte-for-byte free of profiler annotations.
+        """
+        if not self.args.nsight_annotations:
+            return contextlib.nullcontext()
+        suffix = "|".join(f"{key}={value}" for key, value in fields.items())
+        message = f"sidp|role={role}"
+        if suffix:
+            message += f"|{suffix}"
+        return self.torch.cuda.nvtx.range(message)
+
     def _initialize_resident_slots(self):
         stream = self.torch.cuda.current_stream()
         for index, owner in enumerate(self.positions):
@@ -714,12 +748,13 @@ class PipelineGraph:
         with torch.cuda.graph(graph, stream=compute_stream):
             start.record(compute_stream)
             if mode in FLAG_MODES:
-                self.reset_forward_state(
-                    self.fill,
-                    self.comp,
-                    self.count,
-                    self.error,
-                )
+                with self._nvtx("control", op="reset_forward"):
+                    self.reset_forward_state(
+                        self.fill,
+                        self.comp,
+                        self.count,
+                        self.error,
+                    )
             if mode != "compute_only":
                 comm_stream.wait_stream(compute_stream)
                 self._enqueue_communication(
@@ -733,70 +768,85 @@ class PipelineGraph:
             for cycle in range(self.args.cycles):
                 cycle_start, cycle_end = compute_cycles[cycle]
                 cycle_start.record(compute_stream)
-                for position in range(self.args.num_gpus):
-                    layer = cycle * self.args.num_gpus + position
-                    row = layer_events[layer] if layer_events else None
-                    if row:
-                        row[0].record(compute_stream)
-                    remote = position in self.position_to_index
-                    if mode != "compute_only" and remote and cycle > 0:
-                        candidate_index = self.position_to_index[position]
-                        slot = slot_for(cycle, candidate_index, self.count)
-                        if mode in FLAG_MODES:
-                            self.wait_generation(
-                                self.fill,
-                                slot,
-                                fill_generation(cycle),
-                                self.args.backoff_ns,
-                                self.timeout_clocks,
-                                self.error,
-                            )
-                        else:
-                            compute_stream.wait_event(self.ready[slot])
-                    if row:
-                        row[1].record(compute_stream)
-                    for _ in range(self.gemm_repeats):
-                        torch.mm(
-                            self.compute_input,
-                            self.compute_weight,
-                            out=self.compute_output,
-                        )
-                    if row:
-                        row[2].record(compute_stream)
-
-                    if mode != "compute_only" and remote:
-                        candidate_index = self.position_to_index[position]
-                        slot = slot_for(cycle, candidate_index, self.count)
-                        if mode in FLAG_MODES:
-                            self.publish_generation(
-                                self.comp, slot, fill_generation(cycle)
-                            )
-                        else:
-                            self.consumed[slot].record(compute_stream)
-
-                        if position == self.positions[-1]:
-                            next_cycle = cycle + CACHE_DEPTH
-                            if next_cycle < self.args.cycles:
-                                self._enqueue_communication(
-                                    mode,
-                                    next_cycle,
-                                    comm_stream,
-                                    comm_cycles[next_cycle],
-                                    step_events.get(next_cycle),
+                with self._nvtx("compute_cycle", cycle=cycle):
+                    for position in range(self.args.num_gpus):
+                        layer = cycle * self.args.num_gpus + position
+                        row = layer_events[layer] if layer_events else None
+                        if row:
+                            row[0].record(compute_stream)
+                        remote = position in self.position_to_index
+                        if mode != "compute_only" and remote and cycle > 0:
+                            candidate_index = self.position_to_index[position]
+                            slot = slot_for(cycle, candidate_index, self.count)
+                            with self._nvtx(
+                                "raw_wait", cycle=cycle, layer=layer, slot=slot
+                            ):
+                                if mode in FLAG_MODES:
+                                    self.wait_generation(
+                                        self.fill,
+                                        slot,
+                                        fill_generation(cycle),
+                                        self.args.backoff_ns,
+                                        self.timeout_clocks,
+                                        self.error,
+                                    )
+                                else:
+                                    compute_stream.wait_event(self.ready[slot])
+                        if row:
+                            row[1].record(compute_stream)
+                        with self._nvtx(
+                            "compute", cycle=cycle, layer=layer, op="gemm"
+                        ):
+                            for _ in range(self.gemm_repeats):
+                                torch.mm(
+                                    self.compute_input,
+                                    self.compute_weight,
+                                    out=self.compute_output,
                                 )
-                            elif cycle == self.args.cycles - CACHE_DEPTH:
-                                self._enqueue_communication(
-                                    mode,
-                                    0,
-                                    comm_stream,
-                                    comm_cycles[0],
-                                    step_events.get(0),
-                                )
+                        if row:
+                            row[2].record(compute_stream)
+
+                        if mode != "compute_only" and remote:
+                            candidate_index = self.position_to_index[position]
+                            slot = slot_for(cycle, candidate_index, self.count)
+                            with self._nvtx(
+                                "control",
+                                cycle=cycle,
+                                layer=layer,
+                                slot=slot,
+                                op="publish_computed",
+                            ):
+                                if mode in FLAG_MODES:
+                                    self.publish_generation(
+                                        self.comp, slot, fill_generation(cycle)
+                                    )
+                                else:
+                                    self.consumed[slot].record(compute_stream)
+
+                            if position == self.positions[-1]:
+                                next_cycle = cycle + CACHE_DEPTH
+                                if next_cycle < self.args.cycles:
+                                    self._enqueue_communication(
+                                        mode,
+                                        next_cycle,
+                                        comm_stream,
+                                        comm_cycles[next_cycle],
+                                        step_events.get(next_cycle),
+                                    )
+                                elif cycle == self.args.cycles - CACHE_DEPTH:
+                                    self._enqueue_communication(
+                                        mode,
+                                        0,
+                                        comm_stream,
+                                        comm_cycles[0],
+                                        step_events.get(0),
+                                    )
                 cycle_end.record(compute_stream)
 
             compute_end.record(compute_stream)
             if mode != "compute_only":
-                compute_stream.wait_stream(comm_stream)
+                with self._nvtx("tail_join"):
+                    compute_stream.wait_stream(comm_stream)
             end.record(compute_stream)
         graph.instantiate()
         self._dump_graph(
@@ -866,7 +916,9 @@ class PipelineGraph:
         # The conditional-DMA builder obtains the current CUDA stream from
         # TVM-FFI.  Merely passing ``comm_stream`` to Event/memcpy calls is not
         # sufficient: make it current while appending the whole cycle.
-        with self.torch.cuda.stream(comm_stream):
+        with self.torch.cuda.stream(comm_stream), self._nvtx(
+            "comm_cycle", cycle=cycle, operation=operation_name(cycle)
+        ):
             self._enqueue_communication_on_current_stream(
                 mode, cycle, comm_stream, comm_cycle_events, step_events
             )
@@ -899,17 +951,20 @@ class PipelineGraph:
                             if row:
                                 row[0].record(comm_stream)
                             if required:
-                                if mode in FIXED_FLAG_MODES:
-                                    self.wait_generation(
-                                        self.comp,
-                                        slot,
-                                        required,
-                                        self.args.backoff_ns,
-                                        self.timeout_clocks,
-                                        self.error,
-                                    )
-                                else:
-                                    comm_stream.wait_event(self.consumed[slot])
+                                with self._nvtx(
+                                    "war_wait", cycle=cycle, owner=owner, slot=slot
+                                ):
+                                    if mode in FIXED_FLAG_MODES:
+                                        self.wait_generation(
+                                            self.comp,
+                                            slot,
+                                            required,
+                                            self.args.backoff_ns,
+                                            self.timeout_clocks,
+                                            self.error,
+                                        )
+                                    else:
+                                        comm_stream.wait_event(self.consumed[slot])
                             if row:
                                 row[1].record(comm_stream)
                         for component, size in enumerate(self.args.component_bytes):
@@ -918,17 +973,34 @@ class PipelineGraph:
                             )
                             if finish == begin:
                                 continue
-                            self.copier.async_copy(
-                                self.destinations[component][slot].data_ptr() + begin,
-                                self.source_ptrs[owner][component] + begin,
-                                finish - begin,
-                                comm_stream.cuda_stream,
-                            )
+                            with self._nvtx(
+                                "communication",
+                                cycle=cycle,
+                                owner=owner,
+                                slot=slot,
+                                component=component,
+                                slice=slice_index,
+                                op="dma_copy",
+                            ):
+                                self.copier.async_copy(
+                                    self.destinations[component][slot].data_ptr()
+                                    + begin,
+                                    self.source_ptrs[owner][component] + begin,
+                                    finish - begin,
+                                    comm_stream.cuda_stream,
+                                )
                         if slice_index + 1 == slice_factor:
-                            if mode in FIXED_FLAG_MODES:
-                                self.publish_generation(self.fill, slot, target)
-                            else:
-                                self.ready[slot].record(comm_stream)
+                            with self._nvtx(
+                                "control",
+                                cycle=cycle,
+                                owner=owner,
+                                slot=slot,
+                                op="publish_filled",
+                            ):
+                                if mode in FIXED_FLAG_MODES:
+                                    self.publish_generation(self.fill, slot, target)
+                                else:
+                                    self.ready[slot].record(comm_stream)
                             if row:
                                 row[2].record(comm_stream)
         elif mode in DYNAMIC_MODES:
@@ -1026,19 +1098,39 @@ class PipelineGraph:
                         f"rank {self.rank}: invalid dynamic coverage at op {op_index}: {values}"
                     )
 
-    def run(self, mode, target_ns, requested_offset_us):
+    def run(
+        self,
+        mode,
+        target_ns,
+        requested_offset_us,
+        profile_sample=None,
+        on_profile_graph_complete=None,
+    ):
         deadline = target_ns + round(requested_offset_us * 1000)
         remaining = (deadline - time.monotonic_ns()) / 1e9
         if remaining > 0:
             time.sleep(remaining)
         launched = time.monotonic_ns()
         compute_stream, _ = self.streams[mode]
-        with self.torch.cuda.stream(compute_stream):
-            self.graphs[mode].replay()
-        submitted = time.monotonic_ns()
-        start, compute_end, end = self.graph_events[mode]
-        end.synchronize()
-        completed = time.monotonic_ns()
+        message = (
+            "sidp|role=graph_replay|"
+            f"mode={mode}|rank={self.rank}|k={self.k}|"
+            f"gemm_repeats={self.gemm_repeats}|sample={profile_sample}"
+        )
+        replay_range = (
+            self.torch.cuda.nvtx.range(message)
+            if profile_sample is not None
+            else contextlib.nullcontext()
+        )
+        with replay_range:
+            with self.torch.cuda.stream(compute_stream):
+                self.graphs[mode].replay()
+            submitted = time.monotonic_ns()
+            start, compute_end, end = self.graph_events[mode]
+            end.synchronize()
+            completed = time.monotonic_ns()
+        if on_profile_graph_complete is not None:
+            on_profile_graph_complete()
         compute_boundaries = compute_boundary_metrics(
             start,
             compute_end,
@@ -1224,12 +1316,32 @@ def worker(rank, args, port):
             Path(args.output).with_suffix(".samples.jsonl").open("x", encoding="utf-8")
         )
 
-    def launch_round(graph, mode, offsets):
+    def launch_round(graph, mode, offsets, profile_sample=None):
         deadline = [
             time.monotonic_ns() + round(args.lead_ms * 1e6) if rank == 0 else None
         ]
         dist.broadcast_object_list(deadline, src=0)
-        local = graph.run(mode, deadline[0], offsets[rank])
+        if profile_sample is not None:
+            # One process controls the global Nsight Systems capture.  Every
+            # rank is already past graph construction/validation and reaches
+            # this barrier before rank 0 opens the range.
+            dist.barrier()
+            if rank == 0:
+                set_cuda_profiler(torch, True)
+            dist.barrier()
+        def finish_profile_range():
+            dist.barrier()
+            if rank == 0:
+                set_cuda_profiler(torch, False)
+            dist.barrier()
+
+        local = graph.run(
+            mode,
+            deadline[0],
+            offsets[rank],
+            profile_sample,
+            finish_profile_range if profile_sample is not None else None,
+        )
         results = [None] * args.num_gpus
         dist.all_gather_object(results, local)
         return results
@@ -1279,7 +1391,12 @@ def worker(rank, args, port):
                     )
                     order = args.modes if sample % 2 == 0 else args.modes[::-1]
                     for mode in order:
-                        ranks = launch_round(graph, mode, offsets)
+                        profile_sample = (
+                            sample
+                            if sample == args.nsight_profile_sample
+                            else None
+                        )
+                        ranks = launch_round(graph, mode, offsets, profile_sample)
                         record = {
                             "k": k,
                             "gemm_repeats": repeats,
@@ -1365,6 +1482,13 @@ def parse_args(argv=None):
     )
     parser.add_argument("--iterations", type=int, default=20)
     parser.add_argument("--warmup", type=int, default=3)
+    parser.add_argument(
+        "--modes",
+        help=(
+            "Comma-separated explicit mode subset. Profiler tooling uses this "
+            "to capture one case without tracing the full comparison matrix."
+        ),
+    )
     study = parser.add_mutually_exclusive_group()
     study.add_argument(
         "--slice-study",
@@ -1396,6 +1520,23 @@ def parse_args(argv=None):
     parser.add_argument("--lead-ms", type=float, default=20)
     parser.add_argument("--trace-steps", action="store_true")
     parser.add_argument("--trace-layers", action="store_true")
+    parser.add_argument(
+        "--nsight-annotations",
+        action="store_true",
+        help=(
+            "Add stable SiDP NVTX roles during graph construction and replay; "
+            "disabled on the ordinary benchmark path"
+        ),
+    )
+    parser.add_argument(
+        "--nsight-profile-sample",
+        type=int,
+        default=-1,
+        help=(
+            "Measured sample index controlled by rank 0 with cudaProfilerApi; "
+            "requires exactly one K/repeat/delay/mode case"
+        ),
+    )
     parser.add_argument(
         "--dump-graph-dir",
         help=(
@@ -1430,7 +1571,24 @@ def parse_args(argv=None):
                 )
             )
         )
-        if args.group_study:
+        explicit_modes = args.modes
+        if explicit_modes is not None and (args.group_study or args.slice_study):
+            raise argparse.ArgumentTypeError(
+                "--modes cannot be combined with --slice-study/--group-study"
+            )
+        if explicit_modes is not None:
+            args.modes = list(
+                dict.fromkeys(
+                    item.strip() for item in explicit_modes.split(",") if item.strip()
+                )
+            )
+            invalid_modes = set(args.modes) - set(ALL_MODES)
+            if not args.modes or invalid_modes:
+                raise argparse.ArgumentTypeError(
+                    "--modes must be a non-empty subset of supported modes; "
+                    f"invalid={sorted(invalid_modes)}"
+                )
+        elif args.group_study:
             args.modes = list(GROUP_STUDY_MODES)
         elif args.slice_study:
             args.modes = list(SLICE_STUDY_MODES)
@@ -1472,6 +1630,22 @@ def parse_args(argv=None):
         parser.error("GEMM dimensions must be positive")
     if args.iterations < 1 or args.warmup < 0 or args.backoff_ns < 0:
         parser.error("iterations must be positive; warmup/backoff must be non-negative")
+    if args.nsight_profile_sample < -1 or args.nsight_profile_sample >= args.iterations:
+        parser.error("--nsight-profile-sample must be -1 or a measured sample index")
+    if args.nsight_profile_sample >= 0:
+        profiler_dimensions = (
+            len(args.k_values),
+            len(args.gemm_repeats_values),
+            len(args.delay_scenarios),
+            len(args.modes),
+        )
+        if profiler_dimensions != (1, 1, 1, 1):
+            parser.error(
+                "--nsight-profile-sample requires exactly one K, repeat, delay, "
+                "and mode so one cudaProfilerApi range identifies one case"
+            )
+        if not args.nsight_annotations:
+            parser.error("--nsight-profile-sample requires --nsight-annotations")
     if (
         not all(
             math.isfinite(value)
