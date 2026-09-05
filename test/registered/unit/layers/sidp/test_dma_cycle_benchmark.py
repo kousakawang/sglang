@@ -24,6 +24,20 @@ class DmaCycleBenchmarkTest(unittest.TestCase):
         self.assertEqual(args.offset_scenarios[0], [0] * 8)
         self.assertEqual(args.offset_scenarios[1][-1], 1750)
         self.assertFalse(args.trace_steps)
+        self.assertEqual(
+            BENCH.MODES,
+            ("compute_dma", "compute_dma_flag", "dynamic_dma"),
+        )
+        self.assertEqual(
+            BENCH.FLAG_MODES,
+            ("compute_dma_flag", "dynamic_dma"),
+        )
+        self.assertEqual(len(BENCH.MODE_ORDERS), 6)
+        for position in range(3):
+            self.assertEqual(
+                sorted(order[position] for order in BENCH.MODE_ORDERS),
+                sorted(BENCH.MODES * 2),
+            )
 
     def test_candidate_coverage_and_compute_order(self):
         for k in (1, 2, 4):
@@ -78,6 +92,14 @@ class DmaCycleBenchmarkTest(unittest.TestCase):
         self.assertNotEqual(first, BENCH.planned_offsets(base, 100, 11, 6))
         self.assertTrue(all(b <= x <= b + 100 for b, x in zip(base, first)))
         self.assertEqual(base, BENCH.planned_offsets(base, 0, 11, 5))
+        self.assertEqual(
+            BENCH.delay_scenario_label([0, 0, 0], 1000),
+            "independent U[0,1000] us/rank/sample",
+        )
+        self.assertEqual(
+            BENCH.delay_scenario_label([0, 250, 500], 0),
+            "fixed offsets [0, 250, 500] us",
+        )
 
     def test_wall_makespan_includes_skew_not_just_max_local_duration(self):
         ranks = [

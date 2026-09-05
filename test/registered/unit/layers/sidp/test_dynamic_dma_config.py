@@ -34,11 +34,14 @@ def make_args(**kwargs):
 
 
 @pytest.mark.parametrize("k", [1, 2, 4])
-def test_dynamic_dma_full_decode(k):
-    args = make_args(sidp_k=k)
+@pytest.mark.parametrize("claim_order", ["rotating", "compute_priority"])
+def test_dynamic_dma_full_decode(k, claim_order):
+    args = make_args(sidp_k=k, sidp_dynamic_claim_order=claim_order)
     assert args.cuda_graph_config.decode.backend == "full"
     assert args.cuda_graph_config.prefill.backend == "disabled"
     assert args.sidp_peak_sync_strategy == "none"
+    assert args.sidp_dynamic_claim_order == claim_order
+    assert args.sidp_slot_sync == "flag"
 
 
 def test_dynamic_dma_eager_and_explicit_graph_override():
@@ -73,6 +76,7 @@ def test_reject_unsupported_capture_backend(phase, backend):
         {"sidp_peak_sync_strategy": "force_sync"},
         {"sidp_sm_use_event_sync": True},
         {"sidp_sm_copy_ctas": 10},
+        {"sidp_dma_slices": 3},
         {"enable_memory_saver": True},
         {"enable_pdmux": True},
         {"sidp_k": 8},
@@ -109,10 +113,14 @@ def test_auto_mapping_unchanged(policy, peak, expected):
         sidp_enable_peak_shifting=peak,
     )
     assert (args.sidp_prefetch_policy, args.sidp_copy_backend) == expected
+    assert args.sidp_slot_sync == (
+        "event" if expected == ("static_peak", "dma") else "flag"
+    )
 
 
 def test_sidp_disabled_ignores_new_gate():
     args = ServerArgs(model_path="dummy", sidp_size=0)
+    assert args.sidp_slot_sync == "auto"
     # Even unresolved Graph config is not inspected when SiDP is disabled.
     args._validate_sidp_graph_config()
 

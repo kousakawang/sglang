@@ -15,9 +15,12 @@ import torch.distributed
 from sglang.srt.layers.sidp.config import (
     SidpConfig,
     SidpCopyBackend,
+    SidpDynamicClaimOrder,
     SidpPrefetchPolicy,
+    SidpSlotSync,
 )
 from sglang.srt.layers.sidp.cuda_memcpy import SidpCudaMemcpy
+from sglang.srt.layers.sidp.fixed_dma_flag_backend import SidpFixedDmaFlagBackend
 from sglang.srt.layers.sidp.graph_profiler import SidpGraphProfiler
 from sglang.srt.layers.sidp.scheduler import (
     is_local_layer,
@@ -73,7 +76,48 @@ class SidpManager:
         ):
             self.prefetch_policy = SidpPrefetchPolicy.STATIC_PEAK.value
         self.copy_backend = config.copy_backend
-        self.sm_use_event_sync = config.sm_use_event_sync
+        self.slot_sync = config.slot_sync
+        if self.slot_sync not in {mode.value for mode in SidpSlotSync}:
+            raise ValueError(f"invalid SiDP slot_sync: {self.slot_sync}")
+        self.dynamic_claim_order = config.dynamic_claim_order
+        if self.dynamic_claim_order not in {
+            order.value for order in SidpDynamicClaimOrder
+        }:
+            raise ValueError(
+                f"invalid SiDP dynamic_claim_order: {self.dynamic_claim_order}"
+            )
+        if (
+            self.dynamic_claim_order != SidpDynamicClaimOrder.ROTATING.value
+            and self.prefetch_policy != SidpPrefetchPolicy.DYNAMIC_OWNER.value
+        ):
+            raise ValueError("SiDP compute_priority claim order requires dynamic_owner")
+        if config.sm_use_event_sync and self.slot_sync != SidpSlotSync.EVENT.value:
+            raise ValueError(
+                "SiDP sm_use_event_sync compatibility input requires slot_sync=event"
+            )
+        self.sm_use_event_sync = (
+            self.copy_backend == SidpCopyBackend.SM.value
+            and self.slot_sync == SidpSlotSync.EVENT.value
+        )
+        self.dma_slices = config.dma_slices
+        self.dma_slice_groups = config.dma_slice_groups
+        if self.dma_slices < 1:
+            raise ValueError("SiDP dma_slices must be positive")
+        if self.dma_slice_groups < 1:
+            raise ValueError("SiDP dma_slice_groups must be positive")
+        if self.dma_slices == 1 and self.dma_slice_groups != 1:
+            raise ValueError("SiDP dma_slice_groups only applies when dma_slices > 1")
+        if self.dma_slices > 1 and not (
+            self.prefetch_policy == SidpPrefetchPolicy.COMPUTE.value
+            and self.copy_backend == SidpCopyBackend.DMA.value
+            and self.slot_sync == SidpSlotSync.FLAG.value
+            and self.enable_cycle_overlap
+            and self.k < self.dp_size
+        ):
+            raise ValueError(
+                "SiDP DMA slicing requires compute + dma + flag, cycle overlap, "
+                "and remote weights"
+            )
         self.sm_copy_ctas = config.sm_copy_ctas
         if self.sm_copy_ctas < 0:
             raise ValueError("SiDP sm_copy_ctas must be non-negative")
@@ -91,14 +135,23 @@ class SidpManager:
             self.prefetch_policy == SidpPrefetchPolicy.DYNAMIC_OWNER.value
             and self.copy_backend == SidpCopyBackend.DMA.value
         )
-        if self.prefetch_policy == SidpPrefetchPolicy.DYNAMIC_OWNER.value and config.peak_sync_strategy != "none":
+        if (
+            self.prefetch_policy == SidpPrefetchPolicy.DYNAMIC_OWNER.value
+            and self.slot_sync != SidpSlotSync.FLAG.value
+        ):
+            raise ValueError("SiDP dynamic_owner requires flag slot synchronization")
+        if (
+            self.prefetch_policy == SidpPrefetchPolicy.DYNAMIC_OWNER.value
+            and config.peak_sync_strategy != "none"
+        ):
             raise ValueError("SiDP dynamic_owner does not allow DP rank synchronization")
         self._needs_raw_peer_ipc = (
             self.copy_backend == SidpCopyBackend.SM.value or self._uses_conditional_dma
         )
-        self._uses_flag_sync = self._uses_conditional_dma or (
-            self.copy_backend == SidpCopyBackend.SM.value
-            and not self.sm_use_event_sync
+        # K==D has no remote slots and therefore needs neither Event nor flag
+        # state even if the resolved configuration says flag.
+        self._uses_flag_sync = (
+            self.slot_sync == SidpSlotSync.FLAG.value and self.k < self.dp_size
         )
         self.enable_peak_shifting = (
             self.prefetch_policy == SidpPrefetchPolicy.STATIC_PEAK.value
@@ -154,7 +207,7 @@ class SidpManager:
         self._local_encoded_weights: Dict[int, Dict[str, EncodedWeight]] = {}
         self._local_encoded_refs: List[torch.Tensor] = []
         self._graph_profiler: SidpGraphProfiler | None = None
-        self._cycle_backend: SidpCycleBackend | None = None
+        self._cycle_backend: SidpCycleBackend | SidpFixedDmaFlagBackend | None = None
         self._launch_sync_strategy = NoSyncStrategy()
 
     def setup(self, model, model_runner=None):
@@ -263,7 +316,10 @@ class SidpManager:
                 f"non_local={len(non_local_layers)}, "
                 f"mode={mode}, policy={self.prefetch_policy}, "
                 f"copy_backend={self.copy_backend}, "
-                f"slot_sync={'flag' if self._uses_flag_sync else 'event'}"
+                f"claim_order={self.dynamic_claim_order}, "
+                f"slot_sync={self.slot_sync}, "
+                f"dma_slices={self.dma_slices}, "
+                f"dma_slice_groups={self.dma_slice_groups}"
             )
 
         # D3/D10: Materialize every locally retained weight representation;
@@ -508,6 +564,8 @@ class SidpManager:
             self._cycle_backend = SidpDmaGraphBackend(self)
         elif self.copy_backend == SidpCopyBackend.SM.value:
             self._cycle_backend = SidpSmBackend(self)
+        elif self._uses_flag_sync:
+            self._cycle_backend = SidpFixedDmaFlagBackend(self)
 
         # Initial WAR state: every slot is safe to write before its first use.
         if not self._uses_flag_sync:

@@ -136,6 +136,7 @@ def test_sidp_dynamic_claim_and_release_protocol():
         done,
         comp_gen,
         0,
+        0,
         cursor,
         selected,
         spins,
@@ -151,4 +152,54 @@ def test_sidp_dynamic_claim_and_release_protocol():
     assert selected.item() == 0
     assert done.item() == 1
     assert owner_states[1].item() == -1
+    assert error.item() == 0
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA is required")
+def test_sidp_dynamic_claim_compute_priority_ignores_rotating_cursor():
+    device = torch.cuda.current_device()
+    owner_states = [
+        torch.full((1,), -1, dtype=torch.int32, device=device) for _ in range(2)
+    ]
+    owner_ptrs = torch.tensor(
+        [state.data_ptr() for state in owner_states],
+        dtype=torch.uint64,
+        device=device,
+    )
+    owners = torch.tensor([0, 1], dtype=torch.int32, device=device)
+    slots = torch.tensor([0, 1], dtype=torch.int32, device=device)
+    done = torch.empty(2, dtype=torch.uint8, device=device)
+    selected = torch.empty(1, dtype=torch.int32, device=device)
+    cursor = torch.ones(1, dtype=torch.int32, device=device)
+    spins = torch.empty(1, dtype=torch.int64, device=device)
+    collisions = torch.empty(1, dtype=torch.int64, device=device)
+    fill_gen = torch.empty(2, dtype=torch.int32, device=device)
+    comp_gen = torch.empty(2, dtype=torch.int32, device=device)
+    error = torch.empty(1, dtype=torch.int32, device=device)
+
+    reset_forward_state(fill_gen, comp_gen, 0, error)
+    reset_cycle_state(done, selected, spins, collisions)
+    claim_owner(
+        owner_ptrs,
+        owners,
+        slots,
+        done,
+        comp_gen,
+        0,
+        1,
+        cursor,
+        selected,
+        spins,
+        collisions,
+        0,
+        100,
+        10**12,
+        error,
+    )
+    release_owner(owner_ptrs, owners, selected, 0, error)
+    torch.cuda.synchronize()
+
+    assert selected.item() == 0
+    assert cursor.item() == 1
+    assert owner_states[0].item() == -1
     assert error.item() == 0

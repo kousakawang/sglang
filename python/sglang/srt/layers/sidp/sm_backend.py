@@ -159,6 +159,7 @@ class SidpSmBackend(SidpCycleBackend):
                         plan.done,
                         self.comp_gen,
                         required_comp_gen,
+                        self.claim_order,
                         self.probe_cursor,
                         self.selected,
                         self.claim_spins,

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """One-cycle, multi-process SiDP DMA Graph benchmark, without model compute.
 
-Compare production compute-order cudaMemcpyAsync capture against production
-dynamic-owner conditional DMA capture. All local slots are already writable.
-No GEMM, compute-side RAW/WAR waits, cross-forward refill, or in-Graph barrier.
+Compare production compute-order cudaMemcpyAsync capture with Event or
+generation-flag publication against production dynamic-owner conditional DMA
+capture. All local slots are already writable. No GEMM, compute-side RAW/WAR
+waits, cross-forward refill, or in-Graph barrier.
 Host launch offsets simulate independently launched DP graphs. They are NOT
 included in the CUDA-Event cycle duration; actual host launch skew is reported.
 
@@ -16,6 +17,7 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timedelta
 import hashlib
+from itertools import permutations
 import json
 import math
 from pathlib import Path
@@ -29,7 +31,9 @@ import time
 
 SGLANG_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(SGLANG_ROOT / "python"))
-MODES = ("compute_dma", "dynamic_dma")
+MODES = ("compute_dma", "compute_dma_flag", "dynamic_dma")
+FLAG_MODES = ("compute_dma_flag", "dynamic_dma")
+MODE_ORDERS = tuple(permutations(MODES))
 
 
 def csv_numbers(raw, cast, minimum, option):
@@ -48,9 +52,18 @@ def candidates(rank, world_size, k):
 
 
 def planned_offsets(base_us, jitter_us, seed, sample):
-    # Recreated for each mode: both modes receive identical intended offsets.
+    # Recreated for each mode: all modes receive identical intended offsets.
     rng = random.Random(seed + sample)
     return [offset + rng.uniform(0, jitter_us) for offset in base_us]
+
+
+def delay_scenario_label(base_us, jitter_us):
+    if jitter_us == 0:
+        return f"fixed offsets {base_us} us"
+    random_part = f"independent U[0,{jitter_us:g}] us/rank/sample"
+    if all(offset == 0 for offset in base_us):
+        return random_part
+    return f"base offsets {base_us} us + {random_part}"
 
 
 def percentile(values, q):
@@ -106,9 +119,9 @@ def write_report(path, payload):
         f"- 状态：{payload['status']}；GPU：{payload['device']} × {payload['num_gpus']}",
         f"- PyTorch/CUDA：{payload.get('torch', '-')}/{payload.get('cuda', '-')}；commit：{payload.get('git_commit', '-')}（源码 hash 见 JSON）。",
         f"- 每层 component bytes：{payload['component_bytes']}；K：{payload['k_values']}",
-        f"- 每设置采样 {payload['iterations']} 对，warmup {payload['warmup']} 对；逐对交替 A/B 顺序。",
+        f"- 每设置采样 {payload['iterations']} 组，warmup {payload['warmup']} 组；六种排列轮转，平衡三种模式的执行位置。",
         f"- step trace：{payload['trace_steps']}；额外随机启动 jitter：[0, {payload['jitter_us']}] us。",
-        "- 默认 DMA 使用逐层 ready Event；动态 DMA 使用生产 claim/SWITCH/DMA/release/publish。",
+        "- compute_dma 使用逐层 ready Event；compute_dma_flag 使用同顺序 DMA + publish flag；动态 DMA 使用生产 claim/SWITCH/DMA/release/publish。",
         "- 无计算：所有 slot 始终可写，无计算侧 wait kernel/Event wait，无 next-c0 refill。",
         "- owner 仅 setup 初始化为 FREE；测量期间不 reset owner，也没有 Graph 内 rank barrier。",
         "- 每轮完成后做 host 协调，下一轮使用统一 host deadline；这是隔离单 cycle，不是 serving 持续漂移。",
@@ -120,7 +133,7 @@ def write_report(path, payload):
         payload["command"],
         "```",
         "",
-        "| K | 请求的 rank 偏移(us) | 模式 | cycle max-rank p50/p95(ms) | 最慢rank有效GB/s p50 | 实际host launch span p50(us) | all-rank host wall p50(ms) | host wall聚合GB/s p50 |",
+        "| K | rank启动场景 | 模式 | cycle max-rank p50/p95(ms) | 最慢rank有效GB/s p50 | 实际host launch span p50(us) | all-rank host wall p50(ms) | host wall聚合GB/s p50 |",
         "|---|---|---|---:|---:|---:|---:|---:|",
     ]
     for case in payload["cases"]:
@@ -128,7 +141,7 @@ def write_report(path, payload):
             summary = case["modes"][mode]
             cycle = summary["max_rank_cycle_ms"]
             lines.append(
-                f"| {case['k']} | {case['base_offsets_us']} | {mode} | "
+                f"| {case['k']} | {case['delay_scenario']} | {mode} | "
                 f"{cycle['p50']:.4f}/{cycle['p95']:.4f} | "
                 f"{summary['slowest_rank_cycle_gbps']['p50']:.2f} | "
                 f"{summary['actual_host_launch_span_us']['p50']:.1f} | "
@@ -139,9 +152,12 @@ def write_report(path, payload):
     for case in payload["cases"]:
         lines += [
             "",
-            f"K={case['k']}, offset={case['base_offsets_us']}：dynamic / compute "
-            f"cycle p50 比值 **{case['dynamic_to_compute_cycle_ratio']:.4f}**（<1 更快）。",
+            f"K={case['k']}, delay={case['delay_scenario']}：flag / Event "
+            f"cycle p50 比值 **{case['flag_to_event_cycle_ratio']:.4f}**；dynamic / flag "
+            f"比值 **{case['dynamic_to_flag_cycle_ratio']:.4f}**；dynamic / Event "
+            f"比值 **{case['dynamic_to_compute_cycle_ratio']:.4f}**（均为 <1 更快）。",
             f"逐 rank cycle p50(ms)：compute={[round(x, 4) for x in case['modes']['compute_dma']['rank_cycle_ms_p50']]}；"
+            f"flag={[round(x, 4) for x in case['modes']['compute_dma_flag']['rank_cycle_ms_p50']]}；"
             f"dynamic={[round(x, 4) for x in case['modes']['dynamic_dma']['rank_cycle_ms_p50']]}。",
             "",
         ]
@@ -161,6 +177,7 @@ def write_report(path, payload):
 class CycleGraph:
     def __init__(self, rank, k, args, copier, source_ptrs, destinations, owner_ptrs):
         import torch
+        from sglang.kernels.ops.sidp import publish_generation
         from sglang.kernels.ops.sidp.dma_graph import load_sidp_dma_graph_module
         from sglang.srt.layers.sidp.scheduler import remote_positions
 
@@ -206,6 +223,7 @@ class CycleGraph:
         self.trace_tensors = {}
         self.event_handles = {}
         module = load_sidp_dma_graph_module()
+        self.publish_generation = publish_generation
         timeout = int(
             torch.cuda.get_device_properties(rank).clock_rate
             * 1000
@@ -258,7 +276,7 @@ class CycleGraph:
             graph = torch.cuda.CUDAGraph(keep_graph=True)
             with torch.cuda.graph(graph, stream=self.stream):
                 start.record(self.stream)
-                if mode == "compute_dma":
+                if mode in ("compute_dma", "compute_dma_flag"):
                     for slot, owner in enumerate(self.layers):
                         if steps:
                             steps[slot][0].record(self.stream)
@@ -270,7 +288,10 @@ class CycleGraph:
                                 size,
                                 self.stream.cuda_stream,
                             )
-                        self.ready[slot].record(self.stream)
+                        if mode == "compute_dma_flag":
+                            self.publish_generation(self.fill, slot, 1)
+                        else:
+                            self.ready[slot].record(self.stream)
                         if steps:
                             steps[slot][2].record(self.stream)
                 else:
@@ -289,6 +310,7 @@ class CycleGraph:
                         self.copies,
                         0,
                         1,
+                        0,  # Preserve the benchmark's original rotating claim order.
                         rank,
                         args.backoff_ns,
                         timeout,
@@ -309,7 +331,7 @@ class CycleGraph:
     def validate(self, mode):
         if self.error.item() != 0:
             raise RuntimeError(f"rank {self.rank}: device error {self.error.item()}")
-        if mode == "dynamic_dma" and self.fill.tolist() != [1] * len(self.layers):
+        if mode in FLAG_MODES and self.fill.tolist() != [1] * len(self.layers):
             raise RuntimeError(f"rank {self.rank}: unpublished destination")
         for component, buffers in enumerate(self.destinations):
             for slot, owner in enumerate(self.layers):
@@ -497,7 +519,7 @@ def worker(rank, args, port):
                 offsets = planned_offsets(
                     base_offsets, args.jitter_us, args.seed, sample
                 )
-                order = MODES if sample % 2 == 0 else MODES[::-1]
+                order = MODE_ORDERS[sample % len(MODE_ORDERS)]
                 for mode in order:
                     ranks = launch_round(graph, mode, offsets)
                     record = {
@@ -505,6 +527,7 @@ def worker(rank, args, port):
                         "mode": mode,
                         "sample": sample,
                         "base_offsets_us": base_offsets,
+                        "jitter_us": args.jitter_us,
                         "requested_offsets_us": offsets,
                         "ranks": ranks,
                         "metrics": trial_metrics(
@@ -530,18 +553,38 @@ def worker(rank, args, port):
                     summaries["dynamic_dma"]["max_rank_cycle_ms"]["p50"]
                     / summaries["compute_dma"]["max_rank_cycle_ms"]["p50"]
                 )
+                flag_to_event = (
+                    summaries["compute_dma_flag"]["max_rank_cycle_ms"]["p50"]
+                    / summaries["compute_dma"]["max_rank_cycle_ms"]["p50"]
+                )
+                dynamic_to_flag = (
+                    summaries["dynamic_dma"]["max_rank_cycle_ms"]["p50"]
+                    / summaries["compute_dma_flag"]["max_rank_cycle_ms"]["p50"]
+                )
                 payload["cases"].append(
                     {
                         "k": k,
                         "base_offsets_us": base_offsets,
+                        "jitter_us": args.jitter_us,
+                        "delay_scenario": delay_scenario_label(
+                            base_offsets, args.jitter_us
+                        ),
                         "modes": summaries,
+                        "flag_to_event_cycle_ratio": flag_to_event,
+                        "dynamic_to_flag_cycle_ratio": dynamic_to_flag,
                         "dynamic_to_compute_cycle_ratio": ratio,
                         "validation": "all payload bytes matched; all owner slots FREE",
                     }
                 )
                 write_report(args.output, payload)
                 print(
-                    f"K={k} offsets_us={base_offsets}: compute={summaries['compute_dma']['max_rank_cycle_ms']['p50']:.4f} ms, dynamic={summaries['dynamic_dma']['max_rank_cycle_ms']['p50']:.4f} ms, ratio={ratio:.4f}",
+                    f"K={k} delay={delay_scenario_label(base_offsets, args.jitter_us)}: "
+                    f"event={summaries['compute_dma']['max_rank_cycle_ms']['p50']:.4f} ms, "
+                    f"flag={summaries['compute_dma_flag']['max_rank_cycle_ms']['p50']:.4f} ms, "
+                    f"dynamic={summaries['dynamic_dma']['max_rank_cycle_ms']['p50']:.4f} ms, "
+                    f"flag/event={flag_to_event:.4f}, "
+                    f"dynamic/flag={dynamic_to_flag:.4f}, "
+                    f"dynamic/event={ratio:.4f}",
                     flush=True,
                 )
             dist.barrier()

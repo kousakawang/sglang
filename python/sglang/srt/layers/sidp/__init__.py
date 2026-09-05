@@ -3,7 +3,9 @@
 from sglang.srt.layers.sidp.config import (
     SidpConfig,
     SidpCopyBackend,
+    SidpDynamicClaimOrder,
     SidpPrefetchPolicy,
+    SidpSlotSync,
 )
 from sglang.srt.layers.sidp.sidp_manager import SidpManager
 from sglang.srt.layers.sidp.weight_codec import (
@@ -29,7 +31,9 @@ __all__ = [
     "SidpManager",
     "SidpConfig",
     "SidpCopyBackend",
+    "SidpDynamicClaimOrder",
     "SidpPrefetchPolicy",
+    "SidpSlotSync",
     "SidpWeightCodec",
     "EncodedWeight",
     "MaterializationSpec",

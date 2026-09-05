@@ -1,6 +1,9 @@
 """Owner assignment + peak-shifting schedule (D4)."""
 
-from typing import List, Tuple
+from typing import List, Sequence, Tuple, TypeVar
+
+
+T = TypeVar("T")
 
 
 def cycle_fill_generation(cycle: int, cache_depth: int = 2) -> int:
@@ -25,6 +28,42 @@ def next_forward_cycle_zero_generations(
         raise ValueError("num_cycles must be positive and divisible by cache_depth")
     required = num_cycles // cache_depth
     return required, required + 1
+
+
+def dma_slice_ranges(nbytes: int, slice_count: int) -> List[Tuple[int, int]]:
+    """Split one contiguous component into exact, gap-free byte ranges."""
+    if nbytes < 0:
+        raise ValueError("nbytes must be non-negative")
+    if slice_count < 1:
+        raise ValueError("slice_count must be positive")
+    return [
+        (nbytes * index // slice_count, nbytes * (index + 1) // slice_count)
+        for index in range(slice_count)
+    ]
+
+
+def contiguous_slice_groups(
+    items: Sequence[T], group_count: int
+) -> List[Tuple[T, ...]]:
+    """Partition ordered items into at most ``group_count`` contiguous groups.
+
+    The first groups may contain one more item. For seven layers this yields
+    ``[4, 3]`` at G=2 and ``[2, 2, 2, 1]`` at G=4, matching the benchmark's
+    group semantics.
+    """
+    if group_count < 1:
+        raise ValueError("group_count must be positive")
+    if not items:
+        return []
+    effective_groups = min(group_count, len(items))
+    base_size, larger_groups = divmod(len(items), effective_groups)
+    groups: List[Tuple[T, ...]] = []
+    start = 0
+    for group_index in range(effective_groups):
+        size = base_size + (group_index < larger_groups)
+        groups.append(tuple(items[start : start + size]))
+        start += size
+    return groups
 
 
 def owner_of(layer_idx: int, dp_size: int) -> int:

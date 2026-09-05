@@ -1,4 +1,4 @@
-# 单 cycle：compute-order DMA vs dynamic-owner DMA Graph
+# 单 cycle：fixed DMA Event/flag vs dynamic-owner DMA Graph
 
 入口：[bench_dma_cycle.py](bench_dma_cycle.py)。用于定位方向 C 的通信成本，不启动模型服务。
 
@@ -10,11 +10,19 @@
 | 模式 | 实际调用 | cycle 内操作 |
 |---|---|---|
 | `compute_dma` | 生产 `SidpCudaMemcpy.async_copy`，由 torch capture 入图 | 按模型层顺序拉取，跳过本地 K 层，逐层 record ready Event |
+| `compute_dma_flag` | 与 `compute_dma` 完全相同的固定顺序和 DMA | 每层 copy 后用 production `publish_generation_kernel` 发布 fill，不做 Event record |
 | `dynamic_dma` | 生产 `SidpDmaGraphKernels::build<true>` / `append_cycle_to_capture` | reset done → claim owner → setter/SWITCH → 全部 component DMA → release owner → publish fill，再进入下一步 |
 
 不是重新写一套 demo 仲裁 kernel，也不是 SM copy 或静态 peak-shifting。
-两种模式都 `CUDAGraph(keep_graph=True)` + 显式 `instantiate()`，在同一个通信 stream 上 replay。
+三种模式都 `CUDAGraph(keep_graph=True)` + 显式 `instantiate()`，在同一个通信 stream 上 replay。
 保留实际通信路径的控制成本，包括动态路径的 flag publish；不强求将它伪装成“只换 memcpy API”的消融。
+
+`compute_dma` 与 `compute_dma_flag` 的 copy 地址、顺序和 payload 完全一致；纯通信场景中没有 consumer，
+所以这里比较的是 ready Event record 与 fill publish kernel 本身，不包含 Event wait 或
+`wait_generation_kernel`。`compute_dma_flag` 与 `dynamic_dma` 都 publish fill，但后者额外包含
+claim、SWITCH、release 和运行时动态顺序。
+每个 sample 的三种模式使用完全相同的 rank delay，并在六种执行排列间轮转，避免某个模式长期固定
+处于第一、第二或第三个测试位置。
 
 为了单独测通信：
 
@@ -61,10 +69,18 @@ python sglang/benchmark/kernels/sidp/bench_dma_cycle.py \
   --output check_logs/sidp_dma_cycle_straggler.json
 
 # 在相邻rank固定偏移之外，再添加每rank/每轮随机[0,500]us抖动。
-# 同一个sample的两种模式使用相同seed生成相同目标偏移。
+# 同一个sample的三种模式使用相同seed生成相同目标偏移。
 python sglang/benchmark/kernels/sidp/bench_dma_cycle.py \
   --k-values 1,4 --stagger-us 0,250 --jitter-us 500 --seed 20260903 \
   --output check_logs/sidp_dma_cycle_jitter.json
+
+# 纯随机到达主对照：没有固定rank顺序，每个rank/每个sample独立抽 U[0,10ms]。
+# 三种模式复用完全相同的随机offset；K=1/4各采样30组。
+python sglang/benchmark/kernels/sidp/bench_dma_cycle.py \
+  --k-values 1,4 --stagger-us 0 \
+  --jitter-us 10000 --seed 20260904 \
+  --iterations 30 --warmup 3 \
+  --output check_logs/sidp_dma_cycle_random_10ms.json
 
 # 独立诊断运行：增加每一步的claim/transfer Event和selected trace。
 # 不把这一组的绝对耗时混进默认低扰动结果。
@@ -88,12 +104,12 @@ python sglang/benchmark/kernels/sidp/bench_dma_cycle.py \
 输出三种文件：
 
 - `.json`：环境、命令、生产源码 hash、各配置统计、完整 native peer atomic 能力矩阵。
-- `.md`：两种模式的 cycle p50/p95、有效带宽、实际 host 启动跨度、all-rank host wall 时间。
+- `.md`：三种模式的 cycle p50/p95、有效带宽、实际 host 启动跨度、all-rank host wall 时间。
 - `.samples.jsonl`：每次采样的每 rank 明细；打开 trace 后包含逐 step 的 owner、slot、claim spins/collisions 和时间窗口。
 
 主要比较 **同 K、同启动偏移下 `max_rank_cycle_ms` 的分布**。这是各 rank 从 cycle 第一个计时节点
 到最后一个计时节点的耗时，再取 rank 最大值；包含 DMA 路径的控制开销，不含 host sleep。
-`dynamic_to_compute_cycle_ratio < 1` 表示动态路径在这个指标上更快。
+报告同时给出 `flag/Event`、`dynamic/flag` 和 `dynamic/Event` 三个 ratio；小于 1 表示分子更快。
 同时看逐rank分布，避免均值掩盖某个rank的尾延迟。
 
 启动偏移在 host 层实现：所有 rank 先拿到未来的 `monotonic_ns` deadline，分别等待自己的 offset，

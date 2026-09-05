@@ -239,6 +239,10 @@ class TestSidpServerArgs(CustomTestCase):
             args._handle_sidp()
         self.assertEqual(args.sidp_prefetch_policy, "compute")
         self.assertEqual(args.sidp_copy_backend, "dma")
+        self.assertEqual(args.sidp_slot_sync, "flag")
+        self.assertEqual(args.sidp_dma_slices, 1)
+        self.assertEqual(args.sidp_dma_slice_groups, 1)
+        self.assertEqual(args.sidp_dynamic_claim_order, "rotating")
         self.assertFalse(args.sidp_sm_use_event_sync)
         self.assertEqual(args.sidp_sm_copy_ctas, 0)
         self.assertFalse(args.sidp_enable_peak_shifting)
@@ -252,10 +256,14 @@ class TestSidpServerArgs(CustomTestCase):
             args._handle_sidp()
         self.assertEqual(args.sidp_prefetch_policy, "static_peak")
         self.assertEqual(args.sidp_copy_backend, "dma")
+        self.assertEqual(args.sidp_slot_sync, "event")
         self.assertTrue(args.sidp_enable_peak_shifting)
 
     def test_sidp_dynamic_auto_selects_sm(self):
-        args = self._make_sidp_args(sidp_prefetch_policy="dynamic_owner")
+        args = self._make_sidp_args(
+            sidp_prefetch_policy="dynamic_owner",
+            sidp_dynamic_claim_order="compute_priority",
+        )
         with (
             patch.dict(
                 os.environ,
@@ -266,6 +274,8 @@ class TestSidpServerArgs(CustomTestCase):
             args._handle_sidp()
         self.assertEqual(args.sidp_prefetch_policy, "dynamic_owner")
         self.assertEqual(args.sidp_copy_backend, "sm")
+        self.assertEqual(args.sidp_slot_sync, "flag")
+        self.assertEqual(args.sidp_dynamic_claim_order, "compute_priority")
         self.assertIn("experimental", "\n".join(logs.output))
 
     def test_sidp_compute_sm_control_mode(self):
@@ -284,6 +294,7 @@ class TestSidpServerArgs(CustomTestCase):
             args._handle_sidp()
         self.assertEqual(args.sidp_prefetch_policy, "compute")
         self.assertEqual(args.sidp_copy_backend, "sm")
+        self.assertEqual(args.sidp_slot_sync, "flag")
         self.assertEqual(args.sidp_sm_copy_ctas, 32)
 
     def test_sidp_compute_sm_event_validation_mode(self):
@@ -301,7 +312,37 @@ class TestSidpServerArgs(CustomTestCase):
         ):
             args._handle_sidp()
         self.assertTrue(args.sidp_sm_use_event_sync)
+        self.assertEqual(args.sidp_slot_sync, "event")
         self.assertIn("validation-only", "\n".join(logs.output))
+
+    def test_sidp_explicit_slot_sync_modes(self):
+        for slot_sync in ("event", "flag"):
+            with self.subTest(slot_sync=slot_sync):
+                args = self._make_sidp_args(sidp_slot_sync=slot_sync)
+                with patch.dict(
+                    os.environ,
+                    {"PYTORCH_CUDA_ALLOC_CONF": "", "PYTORCH_ALLOC_CONF": ""},
+                ):
+                    args._handle_sidp()
+                self.assertEqual(args.sidp_prefetch_policy, "compute")
+                self.assertEqual(args.sidp_copy_backend, "dma")
+                self.assertEqual(args.sidp_slot_sync, slot_sync)
+
+    def test_sidp_fixed_dma_arbitrary_slice_count(self):
+        args = self._make_sidp_args(
+            sidp_dma_slices=3,
+            sidp_dma_slice_groups=2,
+        )
+        with patch.dict(
+            os.environ,
+            {"PYTORCH_CUDA_ALLOC_CONF": "", "PYTORCH_ALLOC_CONF": ""},
+        ):
+            args._handle_sidp()
+        self.assertEqual(args.sidp_prefetch_policy, "compute")
+        self.assertEqual(args.sidp_copy_backend, "dma")
+        self.assertEqual(args.sidp_slot_sync, "flag")
+        self.assertEqual(args.sidp_dma_slices, 3)
+        self.assertEqual(args.sidp_dma_slice_groups, 2)
 
     def test_sidp_invalid_policy_backend_combinations(self):
         cases = [
@@ -309,8 +350,9 @@ class TestSidpServerArgs(CustomTestCase):
                 {
                     "sidp_prefetch_policy": "dynamic_owner",
                     "sidp_copy_backend": "dma",
+                    "sidp_slot_sync": "event",
                 },
-                r"dynamic_owner \+ dma requires --disable-cuda-graph",
+                "dynamic_owner requires --sidp-slot-sync flag",
             ),
             (
                 {
@@ -339,7 +381,7 @@ class TestSidpServerArgs(CustomTestCase):
                     "sidp_prefetch_policy": "dynamic_owner",
                     "sidp_sm_use_event_sync": True,
                 },
-                r"validation-only mode.*requires compute \+ sm",
+                r"dynamic_owner requires --sidp-slot-sync flag",
             ),
             (
                 {
@@ -356,6 +398,37 @@ class TestSidpServerArgs(CustomTestCase):
             (
                 {"sidp_sm_copy_ctas": 32},
                 "only valid with.*sidp-copy-backend sm",
+            ),
+            (
+                {"sidp_slot_sync": "invalid"},
+                "sidp_slot_sync must be one of",
+            ),
+            (
+                {"sidp_dma_slices": 0},
+                "sidp_dma_slices must be positive",
+            ),
+            (
+                {"sidp_dma_slice_groups": 2},
+                "only applies when.*sidp-dma-slices",
+            ),
+            (
+                {"sidp_dma_slices": 3, "sidp_slot_sync": "event"},
+                "DMA slicing requires.*compute.*dma.*flag",
+            ),
+            (
+                {"sidp_dma_slices": 3, "sidp_copy_backend": "sm"},
+                "DMA slicing requires.*compute.*dma.*flag",
+            ),
+            (
+                {"sidp_dma_slices": 3, "sidp_k": 8},
+                "DMA slicing requires remote weights",
+            ),
+            (
+                {
+                    "sidp_prefetch_policy": "compute",
+                    "sidp_dynamic_claim_order": "compute_priority",
+                },
+                "only valid with.*dynamic_owner",
             ),
             (
                 {
@@ -392,7 +465,6 @@ class TestSidpServerArgs(CustomTestCase):
 
     def test_invalid_graph_profiling_parameters(self):
         cases = [
-            ({"disable_cuda_graph": True}, "requires CUDA Graph"),
             ({"sidp_profile_sample_interval": 0}, "must be at least 1"),
             ({"sidp_profile_warmup_replays": -1}, "cannot be negative"),
             ({"sidp_profile_output_dir": ""}, "cannot be empty"),
@@ -410,6 +482,21 @@ class TestSidpServerArgs(CustomTestCase):
                     self.assertRaisesRegex(AssertionError, message),
                 ):
                     args._handle_sidp()
+
+        # Effective per-phase Graph mode is resolved after _handle_sidp, so
+        # this gate belongs to the final graph-config validation stage.
+        args = self._make_sidp_args(
+            sidp_enable_graph_profiling=True,
+            disable_cuda_graph=True,
+        )
+        with patch.dict(
+            os.environ,
+            {"PYTORCH_CUDA_ALLOC_CONF": "", "PYTORCH_ALLOC_CONF": ""},
+        ):
+            args._handle_sidp()
+        args._parse_cuda_graph_config()
+        with self.assertRaisesRegex(ValueError, "profiling requires"):
+            args._validate_sidp_graph_config()
 
     def test_dummy_compute_requires_profiling_and_remote_weights(self):
         cases = [

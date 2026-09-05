@@ -68,6 +68,9 @@ __global__ void select_fixed_kernel(int32_t* selected, int32_t index) {
   if (blockIdx.x == 0 && threadIdx.x == 0) selected[0] = index;
 }
 
+constexpr int32_t kClaimOrderRotating = 0;
+constexpr int32_t kClaimOrderComputePriority = 1;
+
 __global__ void claim_owner_kernel(
     const uint64_t* owner_state_ptrs,
     int32_t owner_count,
@@ -77,6 +80,7 @@ __global__ void claim_owner_kernel(
     int32_t candidate_count,
     int32_t* comp_gen,
     int32_t required_comp_gen,
+    int32_t claim_order,
     int32_t* probe_cursor,
     int32_t* selected,
     int64_t* claim_spins,
@@ -90,9 +94,14 @@ __global__ void claim_owner_kernel(
   const uint64_t started = clock64();
   int64_t spins = 0;
   int64_t collisions = 0;
-  int32_t start = probe_cursor[0];
-  if (start < 0) start = 0;
-  start %= candidate_count;
+  int32_t start = 0;
+  if (claim_order == kClaimOrderRotating) {
+    start = probe_cursor[0];
+    if (start < 0) start = 0;
+    start %= candidate_count;
+  } else if (claim_order != kClaimOrderComputePriority) {
+    fail_stop(error_state, kErrorInvalidSelection);
+  }
 
   while (true) {
     for (int32_t offset = 0; offset < candidate_count; ++offset) {
@@ -117,7 +126,9 @@ __global__ void claim_owner_kernel(
               cuda::memory_order_relaxed)) {
         done[index] = 1;
         selected[0] = index;
-        probe_cursor[0] = (index + 1) % candidate_count;
+        if (claim_order == kClaimOrderRotating) {
+          probe_cursor[0] = (index + 1) % candidate_count;
+        }
         claim_spins[0] = spins;
         claim_collisions[0] = collisions;
         return;
@@ -327,6 +338,7 @@ struct SidpSmCopyKernels {
       tvm::ffi::TensorView done,
       tvm::ffi::TensorView comp_gen,
       int64_t required_comp_gen,
+      int64_t claim_order,
       tvm::ffi::TensorView probe_cursor,
       tvm::ffi::TensorView selected,
       tvm::ffi::TensorView claim_spins,
@@ -347,6 +359,9 @@ struct SidpSmCopyKernels {
     TensorMatcher({1}).with_dtype<int32_t>().with_device<kDLGPU>(device).verify(probe_cursor).verify(selected).verify(error_state);
     TensorMatcher({1}).with_dtype<int64_t>().with_device<kDLGPU>(device).verify(claim_spins).verify(claim_collisions);
     RuntimeCheck(D.unwrap() > 1 && C.unwrap() > 0 && S.unwrap() > 0, "invalid SiDP claim dimensions");
+    RuntimeCheck(
+        claim_order == kClaimOrderRotating || claim_order == kClaimOrderComputePriority,
+        "invalid SiDP dynamic claim order");
     LaunchKernel(1, 1, device.unwrap())(
         claim_owner_kernel,
         static_cast<const uint64_t*>(owner_state_ptrs.data_ptr()),
@@ -357,6 +372,7 @@ struct SidpSmCopyKernels {
         static_cast<int32_t>(C.unwrap()),
         static_cast<int32_t*>(comp_gen.data_ptr()),
         static_cast<int32_t>(required_comp_gen),
+        static_cast<int32_t>(claim_order),
         static_cast<int32_t*>(probe_cursor.data_ptr()),
         static_cast<int32_t*>(selected.data_ptr()),
         static_cast<int64_t*>(claim_spins.data_ptr()),

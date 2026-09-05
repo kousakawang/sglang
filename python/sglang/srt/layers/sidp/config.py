@@ -17,6 +17,20 @@ class SidpCopyBackend(str, Enum):
     SM = "sm"
 
 
+class SidpSlotSync(str, Enum):
+    """RAW/WAR protocol for the two-cycle receive slots."""
+
+    EVENT = "event"
+    FLAG = "flag"
+
+
+class SidpDynamicClaimOrder(str, Enum):
+    """Priority used while dynamic_owner scans currently eligible owners."""
+
+    ROTATING = "rotating"
+    COMPUTE_PRIORITY = "compute_priority"
+
+
 @dataclass
 class SidpConfig:
     dp_size: int
@@ -30,6 +44,19 @@ class SidpConfig:
     enable_cycle_overlap: bool = False
     prefetch_policy: str = SidpPrefetchPolicy.COMPUTE.value
     copy_backend: str = SidpCopyBackend.DMA.value
+    # ServerArgs resolves ``auto`` before constructing SidpConfig. The default
+    # fixed compute-order DMA path uses generation flags; Event remains an
+    # explicit compatibility/diagnostic mode.
+    slot_sync: str = SidpSlotSync.FLAG.value
+    # Fixed DMA can split every encoded component into an arbitrary positive
+    # number of graph-stable byte ranges. Groups partition the cycle's ordered
+    # remote layers before applying slice-major submission.
+    dma_slices: int = 1
+    dma_slice_groups: int = 1
+    # ``rotating`` preserves the original fairness-oriented probe cursor.
+    # ``compute_priority`` retries the earliest not-yet-filled layer first,
+    # then falls through to later free owners rather than waiting in place.
+    dynamic_claim_order: str = SidpDynamicClaimOrder.ROTATING.value
     # Effective decode mode after per-phase Graph resolution, not the legacy
     # CLI bool. Dynamic DMA supports Full decode Graph and eager prefill/fallback.
     disable_cuda_graph: bool = False

@@ -116,6 +116,7 @@ def _distributed_owner_worker(rank: int, world_size: int, port: int) -> None:
         done,
         comp_gen,
         0,
+        0,
         cursor,
         selected,
         spins,

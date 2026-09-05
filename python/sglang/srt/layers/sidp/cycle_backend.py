@@ -16,6 +16,7 @@ from sglang.kernels.ops.sidp import (
     reset_forward_state,
     wait_generation,
 )
+from sglang.srt.layers.sidp.config import SidpDynamicClaimOrder
 from sglang.srt.layers.sidp.scheduler import (
     cycle_fill_generation,
     owner_of,
@@ -64,6 +65,12 @@ class SidpCycleBackend:
     def __init__(self, manager: SidpManager):
         self.manager = manager
         self.dynamic = manager.prefetch_policy == "dynamic_owner"
+        self.claim_order = (
+            1
+            if manager.dynamic_claim_order
+            == SidpDynamicClaimOrder.COMPUTE_PRIORITY.value
+            else 0
+        )
         self.device = torch.cuda.current_device()
         properties = torch.cuda.get_device_properties(self.device)
         # torch reports clock_rate in kHz, i.e. cycles per millisecond.

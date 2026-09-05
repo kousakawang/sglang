@@ -66,7 +66,7 @@ class SidpDmaGraphBackend(SidpCycleBackend):
         logger.warning(
             "[SiDP rank%d] experimental dynamic_owner + DMA ready: %d eager "
             "cycle graphs (including c0 init/refill), model=%s, transport=%s, "
-            "slot_sync=flag, dp_sync=none",
+            "slot_sync=flag, claim_order=%s, dp_sync=none",
             manager.dp_rank,
             len(self._graphs),
             "eager" if manager.config.disable_cuda_graph else "full_graph",
@@ -75,6 +75,7 @@ class SidpDmaGraphBackend(SidpCycleBackend):
                 if manager.config.disable_cuda_graph
                 else "inline_conditional_dma (eager prefill/fallback: standalone)"
             ),
+            manager.dynamic_claim_order,
         )
 
     def _build_graph(self, cycle: int, required: int, target: int) -> None:
@@ -123,6 +124,7 @@ class SidpDmaGraphBackend(SidpCycleBackend):
             copies,
             required,
             target,
+            self.claim_order,
             self.manager.dp_rank,
             self.BACKOFF_NS,
             self.timeout_clocks,

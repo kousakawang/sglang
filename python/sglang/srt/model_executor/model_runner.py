@@ -1198,6 +1198,10 @@ class ModelRunner:
             enable_cycle_overlap=True,
             prefetch_policy=self.server_args.sidp_prefetch_policy,
             copy_backend=self.server_args.sidp_copy_backend,
+            slot_sync=self.server_args.sidp_slot_sync,
+            dma_slices=self.server_args.sidp_dma_slices,
+            dma_slice_groups=self.server_args.sidp_dma_slice_groups,
+            dynamic_claim_order=self.server_args.sidp_dynamic_claim_order,
             disable_cuda_graph=(
                 self.server_args.cuda_graph_config.decode.backend == "disabled"
             ),

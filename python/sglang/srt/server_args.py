@@ -1121,6 +1121,45 @@ class ServerArgs:
         ),
         NS("parallel"),
     ] = "auto"
+    sidp_slot_sync: A[
+        str,
+        Arg(
+            help="SiDP two-cycle slot RAW/WAR protocol. 'flag' uses device "
+            "generation wait/publish kernels; 'event' retains the legacy "
+            "per-slot CUDA Event path. 'auto' selects flag for the default "
+            "compute + DMA path and preserves Event for static_peak + DMA.",
+            choices=["auto", "event", "flag"],
+        ),
+        NS("parallel"),
+    ] = "auto"
+    sidp_dma_slices: A[
+        int,
+        Arg(
+            help="Number of contiguous byte slices per encoded component for "
+            "fixed compute-order DMA. Any positive integer is accepted; 1 "
+            "keeps whole-component copies. Slicing requires flag slot sync.",
+        ),
+        NS("parallel"),
+    ] = 1
+    sidp_dma_slice_groups: A[
+        int,
+        Arg(
+            help="Number of contiguous owner groups per cycle for fixed DMA "
+            "slice-major submission. Only applies when --sidp-dma-slices > 1.",
+        ),
+        NS("parallel"),
+    ] = 1
+    sidp_dynamic_claim_order: A[
+        str,
+        Arg(
+            help="Candidate priority for SiDP dynamic_owner. 'rotating' keeps "
+            "the original cross-cycle probe cursor; 'compute_priority' starts "
+            "each claim from the earliest unfinished layer and then scans "
+            "later eligible owners. Only valid with dynamic_owner.",
+            choices=["rotating", "compute_priority"],
+        ),
+        NS("parallel"),
+    ] = "rotating"
     sidp_sm_use_event_sync: A[
         bool,
         "Validation-only: use fixed-order SM copies while retaining the "
@@ -6602,6 +6641,15 @@ class ServerArgs:
             "dma",
             "sm",
         ), "sidp_copy_backend must be one of: auto, dma, sm"
+        assert self.sidp_slot_sync in (
+            "auto",
+            "event",
+            "flag",
+        ), "sidp_slot_sync must be one of: auto, event, flag"
+        assert self.sidp_dynamic_claim_order in (
+            "rotating",
+            "compute_priority",
+        ), "sidp_dynamic_claim_order must be one of: rotating, compute_priority"
 
         if self.sidp_prefetch_policy == "auto":
             self.sidp_prefetch_policy = (
@@ -6617,6 +6665,38 @@ class ServerArgs:
             self.sidp_copy_backend = (
                 "sm" if self.sidp_prefetch_policy == "dynamic_owner" else "dma"
             )
+        if self.sidp_sm_use_event_sync:
+            assert self.sidp_slot_sync in ("auto", "event"), (
+                "--sidp-sm-use-event-sync conflicts with --sidp-slot-sync flag"
+            )
+            self.sidp_slot_sync = "event"
+        elif self.sidp_slot_sync == "auto":
+            # Keep the old static-peak DMA behavior while switching the normal
+            # fixed compute-order DMA path to the validated generation protocol.
+            self.sidp_slot_sync = (
+                "event"
+                if self.sidp_prefetch_policy == "static_peak"
+                and self.sidp_copy_backend == "dma"
+                else "flag"
+            )
+        assert self.sidp_dma_slices >= 1, "sidp_dma_slices must be positive"
+        assert self.sidp_dma_slice_groups >= 1, (
+            "sidp_dma_slice_groups must be positive"
+        )
+        if self.sidp_dma_slices == 1:
+            assert self.sidp_dma_slice_groups == 1, (
+                "--sidp-dma-slice-groups only applies when "
+                "--sidp-dma-slices > 1"
+            )
+        else:
+            assert (
+                self.sidp_prefetch_policy == "compute"
+                and self.sidp_copy_backend == "dma"
+                and self.sidp_slot_sync == "flag"
+            ), (
+                "SiDP DMA slicing requires --sidp-prefetch-policy compute "
+                "--sidp-copy-backend dma --sidp-slot-sync flag"
+            )
         if (
             self.sidp_prefetch_policy == "dynamic_owner"
             and self.sidp_copy_backend == "dma"
@@ -6628,6 +6708,20 @@ class ServerArgs:
                 "SiDP dynamic_owner + DMA is experimental: eager or full "
                 "decode Graph, conditional DMA per cycle, flag RAW/WAR, "
                 "no DP barriers. Requires CUDA Toolkit/driver 12.8+ for SWITCH."
+            )
+        if self.sidp_prefetch_policy == "dynamic_owner":
+            assert self.sidp_slot_sync == "flag", (
+                "SiDP dynamic_owner requires --sidp-slot-sync flag"
+            )
+        if self.sidp_copy_backend == "sm" and self.sidp_slot_sync == "event":
+            assert self.sidp_prefetch_policy == "compute", (
+                "SiDP SM + Event synchronization is only valid with "
+                "--sidp-prefetch-policy compute"
+            )
+        if self.sidp_dynamic_claim_order != "rotating":
+            assert self.sidp_prefetch_policy == "dynamic_owner", (
+                "--sidp-dynamic-claim-order compute_priority is only valid with "
+                "--sidp-prefetch-policy dynamic_owner"
             )
         if self.sidp_sm_use_event_sync:
             assert (
@@ -6698,6 +6792,10 @@ class ServerArgs:
             assert self.sidp_k < self.sidp_size, (
                 "SiDP dummy compute requires remote weight communication "
                 "(sidp_k < sidp_size)"
+            )
+        if self.sidp_dma_slices > 1:
+            assert self.sidp_k < self.sidp_size, (
+                "SiDP DMA slicing requires remote weights (sidp_k < sidp_size)"
             )
         assert self.sidp_peak_sync_strategy in ("none", "force_sync"), (
             "sidp_peak_sync_strategy must be one of: none, force_sync"
@@ -6798,6 +6896,9 @@ class ServerArgs:
                 f"cache_cycles={self.sidp_cache_cycles}, "
                 f"prefetch_policy={self.sidp_prefetch_policy}, "
                 f"copy_backend={self.sidp_copy_backend}, "
+                f"slot_sync={self.sidp_slot_sync}, "
+                f"dma_slices={self.sidp_dma_slices}, "
+                f"dma_slice_groups={self.sidp_dma_slice_groups}, "
                 f"peak_sync_strategy={self.sidp_peak_sync_strategy}, "
                 f"graph_profiling={self.sidp_enable_graph_profiling}, "
                 f"rdzv_port={self.sidp_rdzv_port}"

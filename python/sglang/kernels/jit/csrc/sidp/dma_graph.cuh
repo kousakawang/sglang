@@ -81,6 +81,7 @@ struct SidpDmaGraphKernels {
       tvm::ffi::TensorView copies,
       int64_t required_comp_gen,
       int64_t target_fill_gen,
+      int64_t claim_order,
       int64_t requester_rank,
       int64_t backoff_ns,
       int64_t timeout_clocks,
@@ -107,6 +108,9 @@ struct SidpDmaGraphKernels {
     RuntimeCheck(C.unwrap() > 0 && C.unwrap() <= 256 && P.unwrap() > 0, "invalid DMA cycle shape");
     RuntimeCheck(requester_rank >= 0 && requester_rank < D.unwrap(), "invalid requester rank");
     RuntimeCheck(required_comp_gen >= 0 && target_fill_gen > required_comp_gen, "invalid DMA generations");
+    RuntimeCheck(
+        claim_order == kClaimOrderRotating || claim_order == kClaimOrderComputePriority,
+        "invalid SiDP dynamic claim order");
     const bool profiling = trace_offset >= 0;
     if (profiling) {
       auto T = SymbolicSize{"trace_size"};
@@ -194,7 +198,8 @@ struct SidpDmaGraphKernels {
       tail = record_event(tail, step, 0);
       tail = add_dma_kernel(graph, tail, 1, claim_owner_kernel,
           owner_ptrs, owner_count, owners, slots, done_ptr, count, comp_ptr,
-          static_cast<int32_t>(required_comp_gen), cursor, selection, spins, collisions,
+          static_cast<int32_t>(required_comp_gen), static_cast<int32_t>(claim_order),
+          cursor, selection, spins, collisions,
           requester, static_cast<int32_t>(backoff_ns), static_cast<uint64_t>(timeout_clocks), error);
 
       tail = record_event(tail, step, 1);
