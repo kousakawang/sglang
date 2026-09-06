@@ -4,10 +4,12 @@ import torch
 from sglang.kernels.ops.sidp import (
     claim_owner,
     copy_selected,
+    copy_selected_traced,
     publish_generation,
     publish_selected_fill,
     reset_cycle_state,
     reset_forward_state,
+    reset_sm_trace,
     release_owner,
     select_fixed,
     wait_generation,
@@ -203,3 +205,47 @@ def test_sidp_dynamic_claim_compute_priority_ignores_rotating_cursor():
     assert cursor.item() == 1
     assert owner_states[0].item() == -1
     assert error.item() == 0
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA is required")
+def test_sidp_sm_copy_execution_trace_records_real_cta_smids():
+    device = torch.cuda.current_device()
+    source = torch.arange(4096, dtype=torch.uint8, device=device)
+    destination = torch.zeros_like(source)
+    src_ptrs = torch.tensor([source.data_ptr()], dtype=torch.uint64, device=device)
+    dst_ptrs = torch.tensor(
+        [destination.data_ptr()], dtype=torch.uint64, device=device
+    )
+    sizes = torch.tensor([source.nbytes], dtype=torch.int64, device=device)
+    selected = torch.zeros(1, dtype=torch.int32, device=device)
+    error = torch.zeros(1, dtype=torch.int32, device=device)
+    rows = torch.full((16, 6), -1, dtype=torch.int64, device=device)
+    count = torch.zeros(1, dtype=torch.int32, device=device)
+    overflow = torch.zeros_like(count)
+
+    reset_sm_trace(count, overflow)
+    copy_selected_traced(
+        src_ptrs,
+        dst_ptrs,
+        sizes,
+        selected,
+        4,
+        128,
+        error,
+        rows,
+        count,
+        overflow,
+        17,
+    )
+    torch.cuda.synchronize()
+
+    assert torch.equal(source, destination)
+    assert count.item() == 4
+    assert overflow.item() == 0
+    actual = rows[:4].cpu()
+    assert torch.all(actual[:, 0] == 17)
+    assert sorted(actual[:, 1].tolist()) == [0, 1, 2, 3]
+    assert torch.all(actual[:, 2] >= 0)
+    assert torch.all(actual[:, 3] >= 0)
+    assert torch.all(actual[:, 4] > 0)
+    assert torch.all(actual[:, 5] >= actual[:, 4])

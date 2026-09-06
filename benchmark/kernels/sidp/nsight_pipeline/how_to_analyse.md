@@ -13,6 +13,14 @@ python sglang/benchmark/kernels/sidp/nsight_pipeline/profile_pipeline.py \
   sglang/benchmark/kernels/sidp/nsight_pipeline/configs/pipeline_example.json
 ```
 
+要专门验证SM-copy与GEMM的SM侧争用，可使用包含`compute_only`和`compute_sm_flag`的最小完整配置：
+
+```bash
+python sglang/benchmark/kernels/sidp/nsight_pipeline/profile_pipeline.py \
+  sglang/benchmark/kernels/sidp/nsight_pipeline/configs/pipeline_sm_trace_smoke.json \
+  --force
+```
+
 本地 `python` 是远程 wrapper；它会同步 `sglang`，在容器执行并只回传 `check_logs`。重复使用同一目录时，
 显式加 `--force`；只做低扰动时间线分析时加 `--no-ncu`。推荐为正式实验修改配置里的
 `output_dir/artifact_dir`，每次使用新目录，保留可追溯证据。
@@ -21,10 +29,18 @@ python sglang/benchmark/kernels/sidp/nsight_pipeline/profile_pipeline.py \
 
 - Nsight Systems 保留多 rank、多 stream、CUDA Graph 和 DMA 的真实并行关系，用来回答端到端时间、
   overlap、bubble、等待和跨 rank skew。
-- Nsight Compute 会 replay 或 serialize 被选中的 kernel。它适合解释某个 GEMM 为什么变慢，不适合
-  计量 pipeline 总时间，也看不到 Copy Engine memcpy 的真实并行吞吐。
-- 工具先用 Systems 选择热点，再用 NCU 复跑 baseline/variant 的同名且同 grid/block/shared-memory
-  kernel。默认关闭 NCU，确认 Systems case 合理后再打开，可显著减少采集时间。
+- NCU node profiling会单独replay被选中的kernel：适合看GEMM自身的Tensor Core、LSU、cache、stall等
+  指标，但不保留它与通信的runtime并行关系。
+- NCU whole-Graph profiling将整张CUDA Graph作为一个workload做kernel replay，保留图内stream和节点
+  并行；它能观测compute+communication range的总体计数，但指标包含GEMM、wait/control、SM-copy及
+  DMA图节点，不能直接归属于GEMM。
+- 工具先用Systems选择热点，再分别执行node profile和whole-Graph profile。默认关闭NCU，确认
+  Systems case合理后再打开；可用`collection.ncu.node_enabled/workload_enabled`分别控制两类采集。
+
+Systems case还会自动开启profiler-only SM execution trace：被插桩的通信/控制kernel每个CTA记录入口/
+出口`%smid + %globaltimer`，随后在rank内聚合。DMA memcpy由Copy Engine执行，没有SMID；SM-copy、
+wait、claim、release、publish等kernel有实际SMID。这个trace不插桩黑盒GEMM，因此只能证明通信用了
+哪些SM，不能直接给出“同一时刻GEMM也在同一SM”的严格映射。
 
 ## 3. 指标阅读顺序
 
@@ -81,7 +97,7 @@ Event span 可能包含 wait；不要把 `comm_cycle_ms` 直接解释成纯 DMA 
 4. **算子自身变慢**：matched operator 的 mean ratio 上升，`count × Δmean` 可以解释大部分 window 差，
    同时 compute overlap 高。此时才进入 NCU，检查 SM/HBM/L2/occupancy/stall。
 
-### 3.5 NCU 如何判断 GEMM 变慢原因
+### 3.5 NCU 与 SMID trace 如何判断 GEMM 变慢原因
 
 NCU 对同一 operator key（kernel name + grid + block + dynamic shared memory）比较：
 
@@ -99,6 +115,19 @@ NCU 对同一 operator key（kernel name + grid + block + dynamic shared memory�
 工具输出的是带证据的 `hypotheses`，不会仅凭 duration 自动断言根因。若 NCU 报 counter permission、
 Graph/filter 不支持或没有匹配 launch，报告会保留 Systems 结果并把 NCU 标为 limitation。
 
+推荐按三层证据交叉判断：
+
+1. Systems中同一GEMM的mean/p95是否只在pipeline里变长，以及变长期间分别与DMA、SM-copy、wait/
+   claim、control重叠多少；
+2. node replay中该GEMM是否恢复到compute-only水平。若runtime变慢而node replay基本持平，支持
+   concurrency-specific contention，而不是kernel binary/grid发生变化；
+3. whole-Graph workload的SM/Tensor/LSU/L2/DRAM指标如何变化，通信kernel实际覆盖多少SMID。SM-copy
+   与GEMM重叠、SM覆盖非零、runtime GEMM变慢共同支持SM资源争用；L2/DRAM压力上升支持共享存储层级
+   压力。但whole-Graph指标包含通信自身流量，因此结论只标为`plausible`，不能把增量全部归因给GEMM。
+
+报告中的`min/avg/max`是PerfWorks跨hardware-unit instance的rollup离散度，并非逐物理SM原始数组；
+精确SMID只来自我们插桩的通信CTA。
+
 ## 4. JSON 事实源
 
 `analysis.json` 包含：
@@ -109,6 +138,8 @@ Graph/filter 不支持或没有匹配 launch，报告会保留 Systems 结果并
 - 跨 GPU launch skew、duration min/max/CV 和最慢 device；
 - benchmark 的 cycle、layer RAW/GEMM window、tail；
 - baseline/variant 的 operator delta、热点选择和 NCU 指标差。
+- 通信/控制CTA的实际SMID覆盖、entry→exit SMID变化，以及compute与各通信role的Systems重叠比例；
+- NCU node-level isolated compute、whole-Graph runtime workload及跨证据`contention_analyses`。
 
 自动 agent 应引用 `analysis.json` 的具体字段，并用 `manifest.json` 的命令复现。不要解析 Markdown 数字作为
 二次分析输入。
@@ -122,4 +153,3 @@ Graph/filter 不支持或没有匹配 launch，报告会保留 Systems 结果并
   的物理线速；单 copy `effective_gbps` 是 bytes/service time。
 - kernel 参数只有 Nsight 可见的 grid/block/shared-memory；看不到的指针、shape或模板实参不能猜。
 - 原始 rep 可能很大并保留在 `/tmp`。需要长期保留时在远端另行归档；不要放入 `check_logs` 触发回传。
-

@@ -85,6 +85,10 @@ def test_conditional_dma_eager_capture_fixed_slots_extras_and_reuse():
             collisions,
             copies,
             -1,
+            copies,
+            selected,
+            selected,
+            -1,
         )
 
     main = torch.cuda.Stream()

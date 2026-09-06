@@ -129,6 +129,13 @@ class SidpDmaGraphBackend(SidpCycleBackend):
             self.BACKOFF_NS,
             self.timeout_clocks,
             *profile_args,
+            # SMID/globaltimer tracing is owned by the standalone Nsight
+            # pipeline tool.  These aliases are ignored while tag_base=-1,
+            # preserving the production graph exactly.
+            copies,
+            self.selected,
+            self.selected,
+            -1,
         )
         self._graphs[key] = self._module.create(*self._build_args[key])
 

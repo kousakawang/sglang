@@ -23,6 +23,9 @@ DEFAULT_COMMON = {
     "iterations": 1,
     "seed": 20260904,
     "lead_ms": 20,
+    "sm_copy_ctas": 0,
+    "sm_copy_block": 512,
+    "sm_trace_capacity": 131072,
 }
 
 DEFAULT_COLLECTION = {
@@ -42,6 +45,8 @@ DEFAULT_COLLECTION = {
         "min_kernel_num": 1,
         "max_kernel_num": 3,
         "launch_count": 1,
+        "node_enabled": True,
+        "workload_enabled": True,
         "sections": [
             "SpeedOfLight",
             "SpeedOfLight_RooflineChart",
@@ -144,7 +149,9 @@ def case_settings(config, case):
     return settings
 
 
-def benchmark_command(config, case, output_path, *, profile_sample=True):
+def benchmark_command(
+    config, case, output_path, *, profile_sample=True, sm_execution_trace=False
+):
     settings = case_settings(config, case)
     command = [
         settings.get("python", "python3"),
@@ -177,6 +184,12 @@ def benchmark_command(config, case, output_path, *, profile_sample=True):
         str(settings["seed"]),
         "--lead-ms",
         str(settings["lead_ms"]),
+        "--sm-copy-ctas",
+        str(settings["sm_copy_ctas"]),
+        "--sm-copy-block",
+        str(settings["sm_copy_block"]),
+        "--sm-trace-capacity",
+        str(settings["sm_trace_capacity"]),
         "--trace-layers",
         "--trace-steps",
         "--nsight-annotations",
@@ -185,6 +198,8 @@ def benchmark_command(config, case, output_path, *, profile_sample=True):
     ]
     if profile_sample:
         command.extend(["--nsight-profile-sample", "0"])
+    if sm_execution_trace:
+        command.append("--sm-execution-trace")
     for value in settings.get("extra_args", []):
         command.append(str(value))
     return command

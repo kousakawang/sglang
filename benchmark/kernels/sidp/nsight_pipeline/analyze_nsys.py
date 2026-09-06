@@ -74,9 +74,13 @@ def classify_kernel(name):
         for token in (
             "release_owner",
             "publish_generation",
+            "publish_selected_fill",
             "reset_forward",
             "reset_cycle",
+            "reset_sm_trace",
             "select_candidate",
+            "select_fixed",
+            "set_dma_condition",
             "memset",
         )
     ):
@@ -290,6 +294,22 @@ def _device_metrics(device, activities):
     overlap_ns = interval_total(intersect_intervals(compute, communication))
     all_active_ns = interval_total(intervals)
     useful_ns = interval_total([*compute, *communication])
+    role_overlap_ns = {
+        role: interval_total(intersect_intervals(compute, role_intervals))
+        for role, role_intervals in by_role.items()
+        if role != "compute"
+    }
+    # These roles execute CUDA kernels on SMs.  Take their interval union before
+    # intersecting with compute: simply summing per-role overlap can double-count
+    # time when control/wait/SM-copy kernels overlap one another.
+    sm_side = [
+        *by_role["communication_sm"],
+        *by_role["wait_or_claim"],
+        *by_role["control"],
+    ]
+    compute_sm_side_overlap_ns = interval_total(
+        intersect_intervals(compute, sm_side)
+    )
     bubbles = bubbles_with_neighbors(intervals, start, end)
     effective_gaps = bubbles_with_neighbors([*compute, *communication], start, end)
     return {
@@ -310,6 +330,17 @@ def _device_metrics(device, activities):
         "wait_or_claim_union_ms": interval_total(by_role["wait_or_claim"]) / 1e6,
         "control_union_ms": interval_total(by_role["control"]) / 1e6,
         "other_kernel_union_ms": interval_total(by_role["other_kernel"]) / 1e6,
+        "compute_overlap_by_role_ms": {
+            role: value / 1e6 for role, value in sorted(role_overlap_ns.items())
+        },
+        "compute_overlap_by_role_ratio": {
+            role: value / compute_ns if compute_ns else 0.0
+            for role, value in sorted(role_overlap_ns.items())
+        },
+        "compute_sm_side_overlap_ms": compute_sm_side_overlap_ns / 1e6,
+        "compute_sm_side_overlap_ratio": (
+            compute_sm_side_overlap_ns / compute_ns if compute_ns else 0.0
+        ),
         "idle_bubbles": {
             **describe_ns(round(item["duration_ms"] * 1e6) for item in bubbles),
             "largest": sorted(bubbles, key=lambda item: item["duration_ms"], reverse=True)[:10],
@@ -447,6 +478,58 @@ def _benchmark_semantics(path):
                 ),
             }
         )
+    sm_trace_by_rank = []
+    role_values = defaultdict(
+        lambda: {
+            "unique_sm_count": [],
+            "device_sm_coverage": [],
+            "cta_records": 0,
+            "kernel_launches": 0,
+            "smid_migrations": 0,
+        }
+    )
+    for rank in ranks:
+        trace = rank.get("sm_execution_trace")
+        if not trace:
+            continue
+        sm_trace_by_rank.append(
+            {
+                "rank": rank.get("rank"),
+                "record_count": trace.get("record_count", 0),
+                "capacity": trace.get("capacity", 0),
+                "overflow": trace.get("overflow", False),
+                "roles": trace.get("roles", []),
+            }
+        )
+        for role in trace.get("roles", []):
+            values = role_values[role["role"]]
+            values["unique_sm_count"].append(role.get("unique_sm_count", 0))
+            values["device_sm_coverage"].append(
+                role.get("device_sm_coverage", 0.0)
+            )
+            for field in ("cta_records", "kernel_launches", "smid_migrations"):
+                values[field] += role.get(field, 0)
+    sm_trace_roles = []
+    for role, values in sorted(role_values.items()):
+        sm_trace_roles.append(
+            {
+                "role": role,
+                "rank_count": len(values["unique_sm_count"]),
+                "unique_sm_count_median": statistics.median(
+                    values["unique_sm_count"]
+                ),
+                "unique_sm_count_max": max(values["unique_sm_count"], default=0),
+                "device_sm_coverage_median": statistics.median(
+                    values["device_sm_coverage"]
+                ),
+                "device_sm_coverage_max": max(
+                    values["device_sm_coverage"], default=0.0
+                ),
+                "cta_records": values["cta_records"],
+                "kernel_launches": values["kernel_launches"],
+                "smid_migrations": values["smid_migrations"],
+            }
+        )
     return {
         "sample": record.get("sample"),
         "mode": mode,
@@ -458,6 +541,17 @@ def _benchmark_semantics(path):
         "comm_cycle_ms": describe_ns(round(value * 1e6) for value in comm_cycles),
         "rank_compute_boundaries": boundaries,
         "cycles": per_cycle,
+        "sm_execution_trace": {
+            "enabled": bool(sm_trace_by_rank),
+            "ranks": sm_trace_by_rank,
+            "roles": sm_trace_roles,
+            "limitation": (
+                "Exact SMIDs cover instrumented communication/control CTAs only; "
+                "opaque GEMM placement is not observed."
+                if sm_trace_by_rank
+                else "SM execution tracing was not enabled for this sample."
+            ),
+        },
         "max_rank_pre_cycle0_gap_ms": max(
             (item["pre_cycle0_gap_ms"] for item in boundaries), default=0.0
         ),
@@ -495,8 +589,21 @@ def analyze_sqlite(sqlite_path, benchmark_samples=None):
     devices = [_device_metrics(device, items) for device, items in sorted(by_device.items())]
     starts = [item["window_start_ns"] for item in devices]
     durations = [item["window_ms"] for item in devices]
+    benchmark_semantics = _benchmark_semantics(benchmark_samples)
+    mode = (benchmark_semantics or {}).get("mode")
+    memcpy_expected = mode not in {
+        "compute_only",
+        "compute_sm_flag",
+        "dynamic_sm",
+        "dynamic_sm_compute_priority",
+    }
     limitations = [
-        value for value in (kernel_limitation, memcpy_limitation) if value is not None
+        value
+        for value in (
+            kernel_limitation,
+            memcpy_limitation if memcpy_expected else None,
+        )
+        if value is not None
     ]
     if not activities:
         limitations.append("no CUDA kernel or memcpy activities were exported")
@@ -526,7 +633,7 @@ def analyze_sqlite(sqlite_path, benchmark_samples=None):
         },
         "dma": _aggregate_dma(memcopies, windows),
         "operators": aggregate_operators(kernels, windows),
-        "benchmark_semantics": _benchmark_semantics(benchmark_samples),
+        "benchmark_semantics": benchmark_semantics,
     }
 
 

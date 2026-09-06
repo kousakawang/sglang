@@ -62,6 +62,11 @@ def _find_metric(metrics, token):
     return min(choices, key=lambda item: len(item[0])) if choices else None
 
 
+def _find_metric_delta(rows, token):
+    choices = [row for row in rows if token.lower() in row["metric"].lower()]
+    return min(choices, key=lambda item: len(item["metric"])) if choices else None
+
+
 def render_report(analysis, output_path):
     output_path = Path(output_path)
     lines = [
@@ -70,7 +75,7 @@ def render_report(analysis, output_path):
         f"- schema：`{analysis['schema_version']}`；状态：`{analysis['status']}`。",
         f"- Systems：`{analysis['manifest']['tools']['nsys']['version']}`；Compute：`{analysis['manifest']['tools']['ncu']['version']}`。",
         f"- 原始大型 profiler 文件仅保留在远端：`{analysis['artifact_dir']}`。",
-        "- 这里的 Systems 时间来自真实并行执行；NCU 会 replay/serialize kernel，只用于微架构归因，不能作为端到端时间。",
+        "- Systems 时间来自真实并行执行；NCU node replay 用于隔离单 kernel，NCU graph workload 保留图内并行但指标属于整图。两种 NCU 时间都不替代 Systems 端到端时间。",
         "",
         "## 核心时间线",
         "",
@@ -145,7 +150,73 @@ def render_report(analysis, output_path):
                     f"{dma['service_time_ms']:.4f} | {dma['mean_ms']:.5f}/{dma['p95_ms']:.5f} | "
                     f"{dma['effective_gbps']:.2f} |"
                 )
+        devices = nsys.get("devices", [])
+        overlap_roles = (
+            "communication_dma",
+            "communication_sm",
+            "wait_or_claim",
+            "control",
+        )
+        role_rows = []
+        for role in overlap_roles:
+            overlap_ms = [
+                device.get("compute_overlap_by_role_ms", {}).get(role, 0.0)
+                for device in devices
+            ]
+            overlap_ratio = [
+                device.get("compute_overlap_by_role_ratio", {}).get(role, 0.0)
+                for device in devices
+            ]
+            if any(overlap_ms) or any(overlap_ratio):
+                role_rows.append(
+                    (
+                        role,
+                        statistics.median(overlap_ms),
+                        statistics.median(overlap_ratio),
+                    )
+                )
+        if role_rows:
+            lines.extend(
+                [
+                    "",
+                    "Systems真实时间线中，各通信角色与compute的重叠（各GPU中位数）：",
+                    "",
+                    "| role | overlap(ms) | compute overlap ratio |",
+                    "|---|---:|---:|",
+                ]
+            )
+            for role, overlap_ms, overlap_ratio in role_rows:
+                lines.append(
+                    f"| `{role}` | {overlap_ms:.4f} | {_ratio(overlap_ratio)} |"
+                )
+            lines.append(
+                "\n- SM-side通信/control区间先取并集后的compute overlap："
+                f"{_median(devices, 'compute_sm_side_overlap_ms'):.4f} ms / "
+                f"{_ratio(_median(devices, 'compute_sm_side_overlap_ratio'))}。"
+            )
         semantic = nsys.get("benchmark_semantics") or {}
+        sm_trace = semantic.get("sm_execution_trace") or {}
+        if sm_trace.get("enabled"):
+            lines.extend(
+                [
+                    "",
+                    "通信/控制 kernel 的 CTA SMID trace（跨 rank 聚合）：",
+                    "",
+                    "| role | ranks | kernel launches | CTA records | median/max unique SM | median/max device SM coverage | SMID entry→exit changes |",
+                    "|---|---:|---:|---:|---:|---:|---:|",
+                ]
+            )
+            for role in sm_trace.get("roles", []):
+                lines.append(
+                    f"| `{role['role']}` | {role['rank_count']} | "
+                    f"{role['kernel_launches']} | {role['cta_records']} | "
+                    f"{role['unique_sm_count_median']:.1f}/{role['unique_sm_count_max']} | "
+                    f"{_ratio(role['device_sm_coverage_median'])}/{_ratio(role['device_sm_coverage_max'])} | "
+                    f"{role['smid_migrations']} |"
+                )
+            lines.append(
+                "\n> SMID 对被插桩的通信/控制 CTA 是精确值；它不提供黑盒 GEMM 的 SMID。entry/exit 不同用于标记可能的抢占迁移。"
+            )
         if semantic.get("cycles"):
             lines.extend(
                 [
@@ -236,17 +307,21 @@ def render_report(analysis, output_path):
             ]
         )
 
-    ncu_runs = analysis.get("ncu", {}).get("runs", [])
-    lines.extend(["", "## Nsight Compute 定向归因", ""])
+    ncu_runs = analysis.get("ncu", {}).get(
+        "node_runs", analysis.get("ncu", {}).get("runs", [])
+    )
+    lines.extend(["", "## Nsight Compute：隔离 kernel 与实际 Graph workload", ""])
     if not ncu_runs:
         lines.append(
-            "本次未采集 NCU（或没有可用 compute 热点）。可在配置中启用 `collection.ncu.enabled` 后复跑；Systems 结论仍有效。"
+            "本次未采集 NCU node profile（或没有可用 compute 热点）。可在配置中启用 `collection.ncu.enabled/node_enabled` 后复跑；Systems 结论仍有效。"
         )
     else:
         for run in ncu_runs:
             lines.extend(
                 [
                     f"### `{run['variant']}` vs `{run['baseline']}` — `{_short(run['kernel_name'])}`",
+                    "",
+                    "该表是 node replay：目标 GEMM 被隔离采集，不保留原 pipeline 的并行资源争用。",
                     "",
                 ]
             )
@@ -260,18 +335,22 @@ def render_report(analysis, output_path):
                 if observation.get("interpretation"):
                     text += "；" + observation["interpretation"]
                 lines.append(f"- `{observation['kind']}`：{text}")
+            base_derived = run.get("baseline_derived") or {}
             derived = run.get("variant_derived") or {}
-            if derived:
+            if derived and base_derived:
                 lines.append(
                     "- GEMM派生：algorithmic FLOPs="
                     f"{derived.get('algorithmic_flops', 0):.4g}，achieved="
+                    f"{base_derived.get('achieved_tflops') if base_derived.get('achieved_tflops') is not None else '-'}→"
                     f"{derived.get('achieved_tflops') if derived.get('achieved_tflops') is not None else '-'} TFLOP/s，"
-                    "DRAM="
+                    "DRAM baseline→variant="
+                    f"{base_derived.get('ncu_dram_bandwidth_gbps') if base_derived.get('ncu_dram_bandwidth_gbps') is not None else '-'}→"
                     f"{derived.get('ncu_dram_bandwidth_gbps') if derived.get('ncu_dram_bandwidth_gbps') is not None else '-'} GB/s，"
                     "FLOP/NCU-DRAM-byte="
+                    f"{base_derived.get('algorithmic_flops_per_ncu_dram_byte') if base_derived.get('algorithmic_flops_per_ncu_dram_byte') is not None else '-'}→"
                     f"{derived.get('algorithmic_flops_per_ncu_dram_byte') if derived.get('algorithmic_flops_per_ncu_dram_byte') is not None else '-'}。"
                 )
-            metrics = run.get("variant_metrics", {})
+            metric_deltas = run.get("metric_deltas", [])
             selected = []
             for token in (
                 "gpu__time_duration",
@@ -284,15 +363,120 @@ def render_report(analysis, output_path):
                 "waves_per_multiprocessor",
                 "roofline",
             ):
-                item = _find_metric(metrics, token)
-                if item and item[0] not in {name for name, _ in selected}:
+                item = _find_metric_delta(metric_deltas, token)
+                if item and item["metric"] not in {
+                    row["metric"] for row in selected
+                }:
                     selected.append(item)
             if selected:
-                lines.extend(["", "| variant核心指标 | mean | unit |", "|---|---:|---|"])
-                for metric_name, metric in selected:
+                lines.extend(
+                    [
+                        "",
+                        "| isolated GEMM核心指标 | baseline→variant | ratio | unit |",
+                        "|---|---:|---:|---|",
+                    ]
+                )
+                for row in selected:
+                    ratio = row.get("ratio")
                     lines.append(
-                        f"| `{metric_name}` | {metric['mean']:.5g} | {metric['unit']} |"
+                        f"| `{row['metric']}` | {row['baseline']:.5g}→{row['variant']:.5g} | "
+                        f"{ratio:.3f} | {row['unit']} |"
+                        if ratio is not None
+                        else f"| `{row['metric']}` | {row['baseline']:.5g}→{row['variant']:.5g} | - | {row['unit']} |"
                     )
+
+    workload_runs = analysis.get("ncu", {}).get("workload_runs", [])
+    if workload_runs:
+        lines.extend(
+            [
+                "",
+                "### Whole-Graph workload counters",
+                "",
+                "> 这里把整张 CUDA Graph 作为一个 workload replay，保留图内 stream/节点并行；指标包含 GEMM、wait/control、SM-copy 与 DMA 图节点，不能直接归属于某个 GEMM。",
+            ]
+        )
+        for run in workload_runs:
+            lines.extend(
+                [
+                    "",
+                    f"#### `{run['variant']}` vs `{run['baseline']}`",
+                    "",
+                    f"- Graph workload launch 数 baseline/variant：{run['baseline_launch_count']}/{run['variant_launch_count']}。",
+                ]
+            )
+            if run.get("limitations"):
+                lines.append("- 限制：" + "; ".join(run["limitations"]))
+            interesting = []
+            for row in run.get("metric_deltas", []):
+                lower = row["metric"].lower()
+                if any(
+                    token in lower
+                    for token in (
+                        "gpu__time_duration",
+                        "sm__throughput",
+                        "dram__throughput",
+                        "lts__throughput",
+                        "pipe_tensor",
+                        "pipe_lsu",
+                        "warps_active",
+                        "stall",
+                    )
+                ):
+                    interesting.append(row)
+            if interesting:
+                lines.extend(
+                    [
+                        "",
+                        "| Whole-Graph metric | baseline→variant | ratio | unit |",
+                        "|---|---:|---:|---|",
+                    ]
+                )
+                for row in interesting[:16]:
+                    ratio = row["ratio"]
+                    lines.append(
+                        f"| `{row['metric']}` | {row['baseline']:.5g}→{row['variant']:.5g} | "
+                        f"{ratio:.3f} | {row['unit']} |"
+                        if ratio is not None
+                        else f"| `{row['metric']}` | {row['baseline']:.5g}→{row['variant']:.5g} | - | {row['unit']} |"
+                    )
+            rollups = run.get("variant_unit_rollups", [])
+            if rollups:
+                lines.extend(
+                    [
+                        "",
+                        "硬件 unit rollup 离散度（不是逐物理 SM 原始数组）：",
+                        "",
+                        "| metric family | min/avg/max | range/avg | unit |",
+                        "|---|---:|---:|---|",
+                    ]
+                )
+                for item in rollups[:10]:
+                    spread = item.get("range_over_avg")
+                    lines.append(
+                        f"| `{item['metric_family']}` | {item['min']:.5g}/{item['avg']:.5g}/{item['max']:.5g} | "
+                        f"{spread:.3f} | {item['unit']} |"
+                        if spread is not None
+                        else f"| `{item['metric_family']}` | {item['min']:.5g}/{item['avg']:.5g}/{item['max']:.5g} | - | {item['unit']} |"
+                    )
+
+    contention = analysis.get("ncu", {}).get("contention_analyses", [])
+    if contention:
+        lines.extend(["", "## 跨证据推断：通信与计算重叠", ""])
+        for item in contention:
+            lines.extend(
+                [
+                    f"### `{item['variant']}` vs `{item['baseline']}`",
+                    "",
+                    f"热点：`{_short(item['kernel_name'])}`。",
+                ]
+            )
+            for finding in item.get("findings", []):
+                text = finding["evidence"]
+                if finding.get("interpretation"):
+                    text += "；" + finding["interpretation"]
+                lines.append(
+                    f"- `{finding['confidence']}/{finding['kind']}`：{text}"
+                )
 
     limitations = list(analysis.get("limitations", []))
     for case in analysis["cases"].values():

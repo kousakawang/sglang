@@ -34,7 +34,11 @@ from pathlib import Path
 SGLANG_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(SGLANG_ROOT / "python"))
 
-DYNAMIC_MODES = ("dynamic_dma", "dynamic_dma_compute_priority")
+DYNAMIC_DMA_MODES = ("dynamic_dma", "dynamic_dma_compute_priority")
+DYNAMIC_SM_MODES = ("dynamic_sm", "dynamic_sm_compute_priority")
+DYNAMIC_MODES = (*DYNAMIC_DMA_MODES, *DYNAMIC_SM_MODES)
+FIXED_SM_MODES = ("compute_sm_flag",)
+SM_MODES = (*FIXED_SM_MODES, *DYNAMIC_SM_MODES)
 SLICE_MODE_FACTORS = {
     "compute_dma_slice2": 2,
     "compute_dma_slice4": 4,
@@ -64,7 +68,7 @@ FIXED_FLAG_MODES = (
     "compute_dma_slice4_group4_flag",
 )
 FIXED_MODES = (*EVENT_MODES, *FIXED_FLAG_MODES)
-MODES = ("compute_only", "compute_dma", "compute_dma_flag", *DYNAMIC_MODES)
+MODES = ("compute_only", "compute_dma", "compute_dma_flag", *DYNAMIC_DMA_MODES)
 SLICE_STUDY_MODES = (
     "compute_only",
     "compute_dma",
@@ -81,15 +85,18 @@ GROUP_STUDY_MODES = (
     "compute_dma_slice4_group2_flag",
     "compute_dma_slice4_group4_flag",
 )
-FLAG_MODES = (*FIXED_FLAG_MODES, *DYNAMIC_MODES)
+FLAG_MODES = (*FIXED_FLAG_MODES, *SM_MODES, *DYNAMIC_DMA_MODES)
 ALL_MODES = tuple(
-    dict.fromkeys((*MODES, *SLICE_STUDY_MODES, *GROUP_STUDY_MODES))
+    dict.fromkeys((*MODES, *SM_MODES, *SLICE_STUDY_MODES, *GROUP_STUDY_MODES))
 )
 CLAIM_ORDER = {
     "dynamic_dma": 0,
     "dynamic_dma_compute_priority": 1,
+    "dynamic_sm": 0,
+    "dynamic_sm_compute_priority": 1,
 }
 CACHE_DEPTH = 2
+SM_TRACE_FIELDS = 6
 
 
 def csv_numbers(raw, cast, minimum, option):
@@ -172,6 +179,112 @@ def planned_offsets(scenario, seed, sample, world_size):
 
 def delay_label(scenario):
     return f"independent U[0,{scenario['max_us']}]us/sample"
+
+
+def _percentile(values, fraction):
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    return ordered[round((len(ordered) - 1) * fraction)]
+
+
+def summarize_sm_execution_trace(
+    rows, count, overflow, metadata, device_sm_count, capacity
+):
+    """Compact CTA-level `%smid/globaltimer` rows for JSON transport.
+
+    The raw tensor stays on the worker and is never put in the benchmark JSON.
+    Exact physical SM association is available for these instrumented kernels;
+    opaque GEMM kernels remain intentionally uninstrumented.
+    """
+    if overflow:
+        raise RuntimeError(
+            f"SM execution trace overflowed: count={count}, capacity={capacity}"
+        )
+    valid_count = min(int(count), int(capacity))
+    by_tag = {}
+    for row in rows[:valid_count]:
+        if len(row) != SM_TRACE_FIELDS:
+            continue
+        tag, block, entry_smid, exit_smid, begin_ns, end_ns = map(int, row)
+        if tag < 0 or begin_ns <= 0 or end_ns < begin_ns:
+            continue
+        by_tag.setdefault(tag, []).append(
+            {
+                "block": block,
+                "entry_smid": entry_smid,
+                "exit_smid": exit_smid,
+                "begin_ns": begin_ns,
+                "end_ns": end_ns,
+            }
+        )
+    metadata_by_tag = {int(item["tag"]): item for item in metadata}
+    launches = []
+    role_rows = {}
+    for tag, records in sorted(by_tag.items()):
+        meta = metadata_by_tag.get(
+            tag, {"tag": tag, "role": "unknown", "kernel": "unknown"}
+        )
+        entry_smids = sorted({item["entry_smid"] for item in records})
+        exit_smids = sorted({item["exit_smid"] for item in records})
+        durations = [item["end_ns"] - item["begin_ns"] for item in records]
+        launch = {
+            **meta,
+            "cta_records": len(records),
+            "entry_smids": entry_smids,
+            "exit_smids": exit_smids,
+            "smid_migrations": sum(
+                item["entry_smid"] != item["exit_smid"] for item in records
+            ),
+            "first_entry_globaltimer_ns": min(item["begin_ns"] for item in records),
+            "last_exit_globaltimer_ns": max(item["end_ns"] for item in records),
+            "cta_duration_mean_ns": statistics.mean(durations),
+            "cta_duration_p95_ns": _percentile(durations, 0.95),
+        }
+        launches.append(launch)
+        role = str(meta.get("role", "unknown"))
+        aggregate = role_rows.setdefault(
+            role,
+            {
+                "role": role,
+                "kernel_launches": 0,
+                "cta_records": 0,
+                "smids": set(),
+                "smid_migrations": 0,
+            },
+        )
+        aggregate["kernel_launches"] += 1
+        aggregate["cta_records"] += len(records)
+        aggregate["smids"].update(entry_smids)
+        aggregate["smids"].update(exit_smids)
+        aggregate["smid_migrations"] += launch["smid_migrations"]
+    roles = []
+    for aggregate in role_rows.values():
+        smids = sorted(aggregate.pop("smids"))
+        roles.append(
+            {
+                **aggregate,
+                "smids": smids,
+                "unique_sm_count": len(smids),
+                "device_sm_coverage": (
+                    len(smids) / device_sm_count if device_sm_count else 0.0
+                ),
+            }
+        )
+    return {
+        "schema": "tag,block,entry_smid,exit_smid,entry_globaltimer_ns,exit_globaltimer_ns",
+        "record_count": valid_count,
+        "capacity": int(capacity),
+        "overflow": bool(overflow),
+        "device_sm_count": int(device_sm_count),
+        "roles": sorted(roles, key=lambda item: item["role"]),
+        "launches": launches,
+        "limitation": (
+            "SMIDs are exact for instrumented communication/control CTAs. "
+            "They do not reveal which SMs executed the opaque GEMM; correlate "
+            "with Nsight Systems overlap and NCU unit rollups."
+        ),
+    }
 
 
 def set_cuda_profiler(torch, enabled):
@@ -551,10 +664,27 @@ class PipelineGraph:
     ):
         import torch
         from sglang.kernels.ops.sidp import (
+            claim_owner,
+            claim_owner_traced,
+            copy_selected,
+            copy_selected_traced,
             load_sidp_sm_copy_module,
             publish_generation,
+            publish_generation_traced,
+            publish_selected_fill,
+            publish_selected_fill_traced,
+            record_trace,
+            release_owner,
+            release_owner_traced,
+            reset_cycle_state,
+            reset_cycle_state_traced,
             reset_forward_state,
+            reset_forward_state_traced,
+            reset_sm_trace,
+            select_fixed,
+            select_fixed_traced,
             wait_generation,
+            wait_generation_traced,
         )
         from sglang.kernels.ops.sidp.dma_graph import load_sidp_dma_graph_module
 
@@ -615,6 +745,35 @@ class PipelineGraph:
             )
             for cycle in range(args.cycles)
         }
+        self.sm_copy_descriptors = {
+            cycle: [
+                (
+                    torch.tensor(
+                        [source_ptrs[owner][component] for owner in self.positions],
+                        dtype=torch.uint64,
+                        device=rank,
+                    ),
+                    torch.tensor(
+                        [
+                            destinations[component][
+                                slot_for(cycle, index, self.count)
+                            ].data_ptr()
+                            for index in range(self.count)
+                        ],
+                        dtype=torch.uint64,
+                        device=rank,
+                    ),
+                    torch.full(
+                        (self.count,),
+                        size,
+                        dtype=torch.int64,
+                        device=rank,
+                    ),
+                )
+                for component, size in enumerate(args.component_bytes)
+            ]
+            for cycle in range(args.cycles)
+        }
         self.ready = [torch.cuda.Event() for _ in range(self.slot_count)]
         self.consumed = [torch.cuda.Event() for _ in range(self.slot_count)]
         self.compute_input = torch.randn(
@@ -636,11 +795,34 @@ class PipelineGraph:
         self.selected_trace = {}
         self.spins_trace = {}
         self.collisions_trace = {}
+        self.sm_trace_rows = {}
+        self.sm_trace_count = {}
+        self.sm_trace_overflow = {}
+        self.sm_trace_metadata = {}
         self.dma_module = load_sidp_dma_graph_module()
+        self.claim_owner = claim_owner
+        self.claim_owner_traced = claim_owner_traced
+        self.copy_selected = copy_selected
+        self.copy_selected_traced = copy_selected_traced
+        self.publish_selected_fill = publish_selected_fill
+        self.publish_selected_fill_traced = publish_selected_fill_traced
+        self.record_trace = record_trace
+        self.release_owner = release_owner
+        self.release_owner_traced = release_owner_traced
+        self.reset_cycle_state = reset_cycle_state
+        self.reset_cycle_state_traced = reset_cycle_state_traced
         self.reset_forward_state = reset_forward_state
+        self.reset_forward_state_traced = reset_forward_state_traced
+        self.reset_sm_trace = reset_sm_trace
+        self.select_fixed = select_fixed
+        self.select_fixed_traced = select_fixed_traced
         self.wait_generation = wait_generation
+        self.wait_generation_traced = wait_generation_traced
         self.publish_generation = publish_generation
+        self.publish_generation_traced = publish_generation_traced
         properties = torch.cuda.get_device_properties(rank)
+        self.device_sm_count = int(properties.multi_processor_count)
+        self.sm_copy_ctas = args.sm_copy_ctas or self.device_sm_count * 4
         self.timeout_clocks = int(properties.clock_rate * 1000 * args.device_timeout_s)
         load_sidp_sm_copy_module()
 
@@ -679,6 +861,38 @@ class PipelineGraph:
             message += f"|{suffix}"
         return self.torch.cuda.nvtx.range(message)
 
+    def _prepare_sm_trace(self, mode):
+        if not self.args.sm_execution_trace:
+            return
+        self.sm_trace_rows[mode] = self.torch.full(
+            (self.args.sm_trace_capacity, SM_TRACE_FIELDS),
+            -1,
+            dtype=self.torch.int64,
+            device=self.rank,
+        )
+        self.sm_trace_count[mode] = self.torch.zeros(
+            1, dtype=self.torch.int32, device=self.rank
+        )
+        self.sm_trace_overflow[mode] = self.torch.zeros_like(
+            self.sm_trace_count[mode]
+        )
+        self.sm_trace_metadata[mode] = []
+
+    def _new_sm_trace_tag(self, mode, role, kernel, **fields):
+        tag = len(self.sm_trace_metadata[mode])
+        self.sm_trace_metadata[mode].append(
+            {"tag": tag, "role": role, "kernel": kernel, **fields}
+        )
+        return tag
+
+    def _sm_trace_args(self, mode, tag):
+        return (
+            self.sm_trace_rows[mode],
+            self.sm_trace_count[mode],
+            self.sm_trace_overflow[mode],
+            tag,
+        )
+
     def _initialize_resident_slots(self):
         stream = self.torch.cuda.current_stream()
         for index, owner in enumerate(self.positions):
@@ -702,6 +916,7 @@ class PipelineGraph:
 
     def _capture(self, mode):
         torch = self.torch
+        self._prepare_sm_trace(mode)
         compute_stream = torch.cuda.Stream()
         comm_stream = torch.cuda.Stream() if mode != "compute_only" else None
         start, compute_end, end = (
@@ -747,14 +962,33 @@ class PipelineGraph:
         torch.cuda.synchronize()
         with torch.cuda.graph(graph, stream=compute_stream):
             start.record(compute_stream)
+            if self.args.sm_execution_trace:
+                self.reset_sm_trace(
+                    self.sm_trace_count[mode], self.sm_trace_overflow[mode]
+                )
             if mode in FLAG_MODES:
                 with self._nvtx("control", op="reset_forward"):
-                    self.reset_forward_state(
-                        self.fill,
-                        self.comp,
-                        self.count,
-                        self.error,
-                    )
+                    if self.args.sm_execution_trace:
+                        tag = self._new_sm_trace_tag(
+                            mode,
+                            "control",
+                            "reset_forward_state_traced_kernel",
+                            op="reset_forward",
+                        )
+                        self.reset_forward_state_traced(
+                            self.fill,
+                            self.comp,
+                            self.count,
+                            self.error,
+                            *self._sm_trace_args(mode, tag),
+                        )
+                    else:
+                        self.reset_forward_state(
+                            self.fill,
+                            self.comp,
+                            self.count,
+                            self.error,
+                        )
             if mode != "compute_only":
                 comm_stream.wait_stream(compute_stream)
                 self._enqueue_communication(
@@ -782,14 +1016,33 @@ class PipelineGraph:
                                 "raw_wait", cycle=cycle, layer=layer, slot=slot
                             ):
                                 if mode in FLAG_MODES:
-                                    self.wait_generation(
-                                        self.fill,
-                                        slot,
-                                        fill_generation(cycle),
-                                        self.args.backoff_ns,
-                                        self.timeout_clocks,
-                                        self.error,
-                                    )
+                                    if self.args.sm_execution_trace:
+                                        tag = self._new_sm_trace_tag(
+                                            mode,
+                                            "raw_wait",
+                                            "wait_generation_traced_kernel",
+                                            cycle=cycle,
+                                            layer=layer,
+                                            slot=slot,
+                                        )
+                                        self.wait_generation_traced(
+                                            self.fill,
+                                            slot,
+                                            fill_generation(cycle),
+                                            self.args.backoff_ns,
+                                            self.timeout_clocks,
+                                            self.error,
+                                            *self._sm_trace_args(mode, tag),
+                                        )
+                                    else:
+                                        self.wait_generation(
+                                            self.fill,
+                                            slot,
+                                            fill_generation(cycle),
+                                            self.args.backoff_ns,
+                                            self.timeout_clocks,
+                                            self.error,
+                                        )
                                 else:
                                     compute_stream.wait_event(self.ready[slot])
                         if row:
@@ -817,9 +1070,26 @@ class PipelineGraph:
                                 op="publish_computed",
                             ):
                                 if mode in FLAG_MODES:
-                                    self.publish_generation(
-                                        self.comp, slot, fill_generation(cycle)
-                                    )
+                                    if self.args.sm_execution_trace:
+                                        tag = self._new_sm_trace_tag(
+                                            mode,
+                                            "control",
+                                            "publish_generation_traced_kernel",
+                                            op="publish_computed",
+                                            cycle=cycle,
+                                            layer=layer,
+                                            slot=slot,
+                                        )
+                                        self.publish_generation_traced(
+                                            self.comp,
+                                            slot,
+                                            fill_generation(cycle),
+                                            *self._sm_trace_args(mode, tag),
+                                        )
+                                    else:
+                                        self.publish_generation(
+                                            self.comp, slot, fill_generation(cycle)
+                                        )
                                 else:
                                     self.consumed[slot].record(compute_stream)
 
@@ -955,14 +1225,33 @@ class PipelineGraph:
                                     "war_wait", cycle=cycle, owner=owner, slot=slot
                                 ):
                                     if mode in FIXED_FLAG_MODES:
-                                        self.wait_generation(
-                                            self.comp,
-                                            slot,
-                                            required,
-                                            self.args.backoff_ns,
-                                            self.timeout_clocks,
-                                            self.error,
-                                        )
+                                        if self.args.sm_execution_trace:
+                                            tag = self._new_sm_trace_tag(
+                                                mode,
+                                                "war_wait",
+                                                "wait_generation_traced_kernel",
+                                                cycle=cycle,
+                                                owner=owner,
+                                                slot=slot,
+                                            )
+                                            self.wait_generation_traced(
+                                                self.comp,
+                                                slot,
+                                                required,
+                                                self.args.backoff_ns,
+                                                self.timeout_clocks,
+                                                self.error,
+                                                *self._sm_trace_args(mode, tag),
+                                            )
+                                        else:
+                                            self.wait_generation(
+                                                self.comp,
+                                                slot,
+                                                required,
+                                                self.args.backoff_ns,
+                                                self.timeout_clocks,
+                                                self.error,
+                                            )
                                     else:
                                         comm_stream.wait_event(self.consumed[slot])
                             if row:
@@ -998,12 +1287,149 @@ class PipelineGraph:
                                 op="publish_filled",
                             ):
                                 if mode in FIXED_FLAG_MODES:
-                                    self.publish_generation(self.fill, slot, target)
+                                    if self.args.sm_execution_trace:
+                                        tag = self._new_sm_trace_tag(
+                                            mode,
+                                            "control",
+                                            "publish_generation_traced_kernel",
+                                            op="publish_filled",
+                                            cycle=cycle,
+                                            owner=owner,
+                                            slot=slot,
+                                        )
+                                        self.publish_generation_traced(
+                                            self.fill,
+                                            slot,
+                                            target,
+                                            *self._sm_trace_args(mode, tag),
+                                        )
+                                    else:
+                                        self.publish_generation(
+                                            self.fill, slot, target
+                                        )
                                 else:
                                     self.ready[slot].record(comm_stream)
                             if row:
                                 row[2].record(comm_stream)
-        elif mode in DYNAMIC_MODES:
+        elif mode in FIXED_SM_MODES:
+            for index, owner in enumerate(self.positions):
+                slot = slot_for(cycle, index, self.count)
+                row = step_events[index] if step_events else None
+                if row:
+                    row[0].record(comm_stream)
+                if required:
+                    with self._nvtx(
+                        "war_wait", cycle=cycle, owner=owner, slot=slot
+                    ):
+                        if self.args.sm_execution_trace:
+                            tag = self._new_sm_trace_tag(
+                                mode,
+                                "war_wait",
+                                "wait_generation_traced_kernel",
+                                cycle=cycle,
+                                owner=owner,
+                                slot=slot,
+                            )
+                            self.wait_generation_traced(
+                                self.comp,
+                                slot,
+                                required,
+                                self.args.backoff_ns,
+                                self.timeout_clocks,
+                                self.error,
+                                *self._sm_trace_args(mode, tag),
+                            )
+                        else:
+                            self.wait_generation(
+                                self.comp,
+                                slot,
+                                required,
+                                self.args.backoff_ns,
+                                self.timeout_clocks,
+                                self.error,
+                            )
+                if row:
+                    row[1].record(comm_stream)
+                if self.args.sm_execution_trace:
+                    tag = self._new_sm_trace_tag(
+                        mode,
+                        "control",
+                        "select_fixed_traced_kernel",
+                        cycle=cycle,
+                        owner=owner,
+                        slot=slot,
+                    )
+                    self.select_fixed_traced(
+                        self.selected, index, *self._sm_trace_args(mode, tag)
+                    )
+                else:
+                    self.select_fixed(self.selected, index)
+                for component, descriptors in enumerate(
+                    self.sm_copy_descriptors[cycle]
+                ):
+                    with self._nvtx(
+                        "communication",
+                        cycle=cycle,
+                        owner=owner,
+                        slot=slot,
+                        component=component,
+                        op="sm_copy",
+                    ):
+                        if self.args.sm_execution_trace:
+                            tag = self._new_sm_trace_tag(
+                                mode,
+                                "communication_sm",
+                                "copy_selected_traced_kernel",
+                                cycle=cycle,
+                                owner=owner,
+                                slot=slot,
+                                component=component,
+                            )
+                            self.copy_selected_traced(
+                                *descriptors,
+                                self.selected,
+                                self.sm_copy_ctas,
+                                self.args.sm_copy_block,
+                                self.error,
+                                *self._sm_trace_args(mode, tag),
+                            )
+                        else:
+                            self.copy_selected(
+                                *descriptors,
+                                self.selected,
+                                self.sm_copy_ctas,
+                                self.args.sm_copy_block,
+                                self.error,
+                            )
+                if self.args.sm_execution_trace:
+                    tag = self._new_sm_trace_tag(
+                        mode,
+                        "control",
+                        "publish_selected_fill_traced_kernel",
+                        op="publish_filled",
+                        cycle=cycle,
+                        owner=owner,
+                        slot=slot,
+                    )
+                    self.publish_selected_fill_traced(
+                        self.fill,
+                        self.candidate_slots[cycle],
+                        self.selected,
+                        target,
+                        self.error,
+                        *self._sm_trace_args(mode, tag),
+                    )
+                else:
+                    self.publish_selected_fill(
+                        self.fill,
+                        self.candidate_slots[cycle],
+                        self.selected,
+                        target,
+                        self.error,
+                    )
+                if row:
+                    row[2].record(comm_stream)
+        elif mode in DYNAMIC_DMA_MODES:
             trace_offset = (
                 communication_sequence(self.args.cycles).index(cycle) * self.count
             )
@@ -1047,10 +1473,238 @@ class PipelineGraph:
                 self.args.backoff_ns,
                 self.timeout_clocks,
                 *profile_args,
+                *self._dynamic_dma_sm_trace_args(mode, cycle),
+            )
+        elif mode in DYNAMIC_SM_MODES:
+            self._enqueue_dynamic_sm(
+                mode,
+                cycle,
+                required,
+                target,
+                comm_stream,
+                step_events,
             )
         else:
             raise AssertionError(mode)
         end.record(comm_stream)
+
+    def _dynamic_dma_sm_trace_args(self, mode, cycle):
+        if not self.args.sm_execution_trace:
+            return (self.copies[cycle], self.selected, self.selected, -1)
+        base = self._new_sm_trace_tag(
+            mode,
+            "control",
+            "reset_cycle_state_traced_kernel",
+            cycle=cycle,
+            op="reset_cycle",
+        )
+        for step in range(self.count):
+            expected = base + 1 + step * 4
+            tag = self._new_sm_trace_tag(
+                mode,
+                "wait_or_claim",
+                "claim_owner_traced_kernel",
+                cycle=cycle,
+                step=step,
+            )
+            if tag != expected:
+                raise AssertionError("dynamic DMA SM trace tags lost contiguity")
+            self._new_sm_trace_tag(
+                mode,
+                "control",
+                "set_dma_condition_traced_kernel",
+                cycle=cycle,
+                step=step,
+            )
+            self._new_sm_trace_tag(
+                mode,
+                "control",
+                "release_owner_traced_kernel",
+                cycle=cycle,
+                step=step,
+            )
+            self._new_sm_trace_tag(
+                mode,
+                "control",
+                "publish_selected_fill_traced_kernel",
+                cycle=cycle,
+                step=step,
+            )
+        return (
+            self.sm_trace_rows[mode],
+            self.sm_trace_count[mode],
+            self.sm_trace_overflow[mode],
+            base,
+        )
+
+    def _enqueue_dynamic_sm(
+        self, mode, cycle, required, target, comm_stream, step_events
+    ):
+        trace_offset = (
+            communication_sequence(self.args.cycles).index(cycle) * self.count
+        )
+        if self.args.sm_execution_trace:
+            tag = self._new_sm_trace_tag(
+                mode,
+                "control",
+                "reset_cycle_state_traced_kernel",
+                cycle=cycle,
+                op="reset_cycle",
+            )
+            self.reset_cycle_state_traced(
+                self.done[cycle],
+                self.selected,
+                self.spins,
+                self.collisions,
+                *self._sm_trace_args(mode, tag),
+            )
+        else:
+            self.reset_cycle_state(
+                self.done[cycle], self.selected, self.spins, self.collisions
+            )
+        for step in range(self.count):
+            row = step_events[step] if step_events else None
+            if row:
+                row[0].record(comm_stream)
+            if self.args.sm_execution_trace:
+                tag = self._new_sm_trace_tag(
+                    mode,
+                    "wait_or_claim",
+                    "claim_owner_traced_kernel",
+                    cycle=cycle,
+                    step=step,
+                )
+                self.claim_owner_traced(
+                    self.owner_ptrs,
+                    self.owner_candidates,
+                    self.candidate_slots[cycle],
+                    self.done[cycle],
+                    self.comp,
+                    required,
+                    CLAIM_ORDER[mode],
+                    self.cursor,
+                    self.selected,
+                    self.spins,
+                    self.collisions,
+                    self.rank,
+                    self.args.backoff_ns,
+                    self.timeout_clocks,
+                    self.error,
+                    *self._sm_trace_args(mode, tag),
+                )
+            else:
+                self.claim_owner(
+                    self.owner_ptrs,
+                    self.owner_candidates,
+                    self.candidate_slots[cycle],
+                    self.done[cycle],
+                    self.comp,
+                    required,
+                    CLAIM_ORDER[mode],
+                    self.cursor,
+                    self.selected,
+                    self.spins,
+                    self.collisions,
+                    self.rank,
+                    self.args.backoff_ns,
+                    self.timeout_clocks,
+                    self.error,
+                )
+            if row:
+                row[1].record(comm_stream)
+            if step_events:
+                self.record_trace(
+                    self.selected,
+                    self.spins,
+                    self.collisions,
+                    self.selected_trace[mode],
+                    self.spins_trace[mode],
+                    self.collisions_trace[mode],
+                    trace_offset + step,
+                )
+            for component, descriptors in enumerate(
+                self.sm_copy_descriptors[cycle]
+            ):
+                with self._nvtx(
+                    "communication",
+                    cycle=cycle,
+                    step=step,
+                    component=component,
+                    op="sm_copy",
+                ):
+                    if self.args.sm_execution_trace:
+                        tag = self._new_sm_trace_tag(
+                            mode,
+                            "communication_sm",
+                            "copy_selected_traced_kernel",
+                            cycle=cycle,
+                            step=step,
+                            component=component,
+                        )
+                        self.copy_selected_traced(
+                            *descriptors,
+                            self.selected,
+                            self.sm_copy_ctas,
+                            self.args.sm_copy_block,
+                            self.error,
+                            *self._sm_trace_args(mode, tag),
+                        )
+                    else:
+                        self.copy_selected(
+                            *descriptors,
+                            self.selected,
+                            self.sm_copy_ctas,
+                            self.args.sm_copy_block,
+                            self.error,
+                        )
+            if self.args.sm_execution_trace:
+                tag = self._new_sm_trace_tag(
+                    mode,
+                    "control",
+                    "release_owner_traced_kernel",
+                    cycle=cycle,
+                    step=step,
+                )
+                self.release_owner_traced(
+                    self.owner_ptrs,
+                    self.owner_candidates,
+                    self.selected,
+                    self.rank,
+                    self.error,
+                    *self._sm_trace_args(mode, tag),
+                )
+                tag = self._new_sm_trace_tag(
+                    mode,
+                    "control",
+                    "publish_selected_fill_traced_kernel",
+                    cycle=cycle,
+                    step=step,
+                )
+                self.publish_selected_fill_traced(
+                    self.fill,
+                    self.candidate_slots[cycle],
+                    self.selected,
+                    target,
+                    self.error,
+                    *self._sm_trace_args(mode, tag),
+                )
+            else:
+                self.release_owner(
+                    self.owner_ptrs,
+                    self.owner_candidates,
+                    self.selected,
+                    self.rank,
+                    self.error,
+                )
+                self.publish_selected_fill(
+                    self.fill,
+                    self.candidate_slots[cycle],
+                    self.selected,
+                    target,
+                    self.error,
+                )
+            if row:
+                row[2].record(comm_stream)
 
     def validate(self, mode):
         torch = self.torch
@@ -1157,6 +1811,20 @@ class PipelineGraph:
             ],
             "comm_cycles": [],
         }
+        if self.args.sm_execution_trace:
+            count = int(self.sm_trace_count[mode].item())
+            overflow = int(self.sm_trace_overflow[mode].item())
+            rows = self.sm_trace_rows[mode][
+                : min(count, self.args.sm_trace_capacity)
+            ].cpu().tolist()
+            result["sm_execution_trace"] = summarize_sm_execution_trace(
+                rows,
+                count,
+                overflow,
+                self.sm_trace_metadata[mode],
+                self.device_sm_count,
+                self.args.sm_trace_capacity,
+            )
         for cycle in communication_sequence(self.args.cycles):
             if mode == "compute_only":
                 break
@@ -1538,6 +2206,33 @@ def parse_args(argv=None):
         ),
     )
     parser.add_argument(
+        "--sm-execution-trace",
+        action="store_true",
+        help=(
+            "Use profiler-only communication/control kernels that record "
+            "CTA entry/exit %smid and %globaltimer; requires one Nsight sample"
+        ),
+    )
+    parser.add_argument(
+        "--sm-trace-capacity",
+        type=int,
+        default=131072,
+        help="Maximum CTA trace rows per rank; overflow is a hard profiling error",
+    )
+    parser.add_argument(
+        "--sm-copy-ctas",
+        type=int,
+        default=0,
+        help="Explicit SM-copy CTA count; 0 means 4x device SM count",
+    )
+    parser.add_argument(
+        "--sm-copy-block",
+        type=int,
+        choices=(128, 256, 512),
+        default=512,
+        help="SM-copy threads per CTA for explicit compute_sm/dynamic_sm modes",
+    )
+    parser.add_argument(
         "--dump-graph-dir",
         help=(
             "Dump rank-0 retained CUDA Graphs as slim/verbose DOT plus an "
@@ -1630,6 +2325,8 @@ def parse_args(argv=None):
         parser.error("GEMM dimensions must be positive")
     if args.iterations < 1 or args.warmup < 0 or args.backoff_ns < 0:
         parser.error("iterations must be positive; warmup/backoff must be non-negative")
+    if args.sm_trace_capacity < 1 or args.sm_copy_ctas < 0:
+        parser.error("SM trace capacity must be positive; SM-copy CTAs must be non-negative")
     if args.nsight_profile_sample < -1 or args.nsight_profile_sample >= args.iterations:
         parser.error("--nsight-profile-sample must be -1 or a measured sample index")
     if args.nsight_profile_sample >= 0:
@@ -1646,6 +2343,8 @@ def parse_args(argv=None):
             )
         if not args.nsight_annotations:
             parser.error("--nsight-profile-sample requires --nsight-annotations")
+    if args.sm_execution_trace and args.nsight_profile_sample < 0:
+        parser.error("--sm-execution-trace requires --nsight-profile-sample")
     if (
         not all(
             math.isfinite(value)

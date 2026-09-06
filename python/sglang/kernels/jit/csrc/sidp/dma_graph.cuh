@@ -26,6 +26,19 @@ __global__ void set_dma_condition_kernel(
   cudaGraphSetConditional(handle, static_cast<unsigned>(index));
 }
 
+__global__ void set_dma_condition_traced_kernel(
+    cudaGraphConditionalHandle handle,
+    const int32_t* selected,
+    int32_t count,
+    int32_t* error_state,
+    SmExecutionTrace trace) {
+  const int32_t trace_index = begin_sm_trace(trace);
+  const int32_t index = selected[0];
+  if (index < 0 || index >= count) fail_stop(error_state, kErrorInvalidSelection);
+  cudaGraphSetConditional(handle, static_cast<unsigned>(index));
+  end_sm_trace(trace, trace_index);
+}
+
 // Each call adds nodes directly to the parent/body graph. Conditional graphs
 // must not be cloned as reusable child graphs. CUDA copies kernel arguments
 // during construction, so these temporary host argument addresses are safe.
@@ -89,7 +102,11 @@ struct SidpDmaGraphKernels {
       tvm::ffi::TensorView spins_trace,
       tvm::ffi::TensorView collisions_trace,
       tvm::ffi::TensorView timing_events,
-      int64_t trace_offset) {
+      int64_t trace_offset,
+      tvm::ffi::TensorView sm_trace_rows,
+      tvm::ffi::TensorView sm_trace_count,
+      tvm::ffi::TensorView sm_trace_overflow,
+      int64_t sm_trace_tag_base) {
     using namespace host;
     auto D = SymbolicSize{"owners"};
     auto C = SymbolicSize{"candidates"};
@@ -119,6 +136,21 @@ struct SidpDmaGraphKernels {
       TensorMatcher({C, 3}).with_dtype<uint64_t>().with_device<kDLCPU>().verify(timing_events);
       RuntimeCheck(trace_offset + C.unwrap() <= T.unwrap(), "invalid DMA trace range");
     }
+    const bool sm_profiling = sm_trace_tag_base >= 0;
+    SmExecutionTrace sm_trace{};
+    if (sm_profiling) {
+      sm_trace = SidpSmCopyKernels::validate_sm_trace(
+          sm_trace_rows,
+          sm_trace_count,
+          sm_trace_overflow,
+          sm_trace_tag_base,
+          device);
+    }
+    auto tagged_trace = [&](int64_t tag) {
+      auto result = sm_trace;
+      result.tag = static_cast<int32_t>(tag);
+      return result;
+    };
 
     const auto stream = LaunchKernel::resolve_device(device.unwrap());
     cudaStreamCaptureStatus capture_status;
@@ -168,8 +200,23 @@ struct SidpDmaGraphKernels {
     const int32_t requester = static_cast<int32_t>(requester_rank);
     const auto descriptors = static_cast<const uint64_t*>(copies.data_ptr());
 
-    auto tail = add_dma_kernel(graph, nullptr, 256, reset_cycle_state_kernel,
-                               done_ptr, count, selection, spins, collisions);
+    cudaGraphNode_t tail;
+    if (sm_profiling) {
+      tail = add_dma_kernel(
+          graph,
+          nullptr,
+          256,
+          reset_cycle_state_traced_kernel,
+          done_ptr,
+          count,
+          selection,
+          spins,
+          collisions,
+          tagged_trace(sm_trace_tag_base));
+    } else {
+      tail = add_dma_kernel(graph, nullptr, 256, reset_cycle_state_kernel,
+                            done_ptr, count, selection, spins, collisions);
+    }
     if (num_dependencies) {
       // Preserve every incoming edge, including non-default edge metadata.
       // The single-dependency helper remains sufficient for the chain itself.
@@ -196,11 +243,21 @@ struct SidpDmaGraphKernels {
     // claim; no whole-cycle owner lock or whole-cycle RAW/WAR barrier is added.
     for (int32_t step = 0; step < count; ++step) {
       tail = record_event(tail, step, 0);
-      tail = add_dma_kernel(graph, tail, 1, claim_owner_kernel,
-          owner_ptrs, owner_count, owners, slots, done_ptr, count, comp_ptr,
-          static_cast<int32_t>(required_comp_gen), static_cast<int32_t>(claim_order),
-          cursor, selection, spins, collisions,
-          requester, static_cast<int32_t>(backoff_ns), static_cast<uint64_t>(timeout_clocks), error);
+      const int64_t step_tag = sm_trace_tag_base + 1 + step * 4;
+      if (sm_profiling) {
+        tail = add_dma_kernel(graph, tail, 1, claim_owner_traced_kernel,
+            owner_ptrs, owner_count, owners, slots, done_ptr, count, comp_ptr,
+            static_cast<int32_t>(required_comp_gen), static_cast<int32_t>(claim_order),
+            cursor, selection, spins, collisions,
+            requester, static_cast<int32_t>(backoff_ns), static_cast<uint64_t>(timeout_clocks), error,
+            tagged_trace(step_tag));
+      } else {
+        tail = add_dma_kernel(graph, tail, 1, claim_owner_kernel,
+            owner_ptrs, owner_count, owners, slots, done_ptr, count, comp_ptr,
+            static_cast<int32_t>(required_comp_gen), static_cast<int32_t>(claim_order),
+            cursor, selection, spins, collisions,
+            requester, static_cast<int32_t>(backoff_ns), static_cast<uint64_t>(timeout_clocks), error);
+      }
 
       tail = record_event(tail, step, 1);
       if (profiling) {
@@ -211,7 +268,20 @@ struct SidpDmaGraphKernels {
       }
       cudaGraphConditionalHandle condition;
       dma_graph_check(cudaGraphConditionalHandleCreate(&condition, graph, count, cudaGraphCondAssignDefault));
-      tail = add_dma_kernel(graph, tail, 1, set_dma_condition_kernel, condition, selection, count, error);
+      if (sm_profiling) {
+        tail = add_dma_kernel(
+            graph,
+            tail,
+            1,
+            set_dma_condition_traced_kernel,
+            condition,
+            selection,
+            count,
+            error,
+            tagged_trace(step_tag + 1));
+      } else {
+        tail = add_dma_kernel(graph, tail, 1, set_dma_condition_kernel, condition, selection, count, error);
+      }
       cudaGraphNodeParams params{};
       params.type = cudaGraphNodeTypeConditional;
       params.conditional.handle = condition;
@@ -240,10 +310,19 @@ struct SidpDmaGraphKernels {
               dst, src, nbytes, cudaMemcpyDefault));
           copy_tail = copy;
         }
-        copy_tail = add_dma_kernel(body, copy_tail, 1, release_owner_kernel,
-            owner_ptrs, owner_count, owners, count, selection, requester, error);
-        add_dma_kernel(body, copy_tail, 1, publish_selected_fill_kernel,
-            fill_ptr, slots, count, selection, static_cast<int32_t>(target_fill_gen), error);
+        if (sm_profiling) {
+          copy_tail = add_dma_kernel(body, copy_tail, 1, release_owner_traced_kernel,
+              owner_ptrs, owner_count, owners, count, selection, requester, error,
+              tagged_trace(step_tag + 2));
+          add_dma_kernel(body, copy_tail, 1, publish_selected_fill_traced_kernel,
+              fill_ptr, slots, count, selection, static_cast<int32_t>(target_fill_gen), error,
+              tagged_trace(step_tag + 3));
+        } else {
+          copy_tail = add_dma_kernel(body, copy_tail, 1, release_owner_kernel,
+              owner_ptrs, owner_count, owners, count, selection, requester, error);
+          add_dma_kernel(body, copy_tail, 1, publish_selected_fill_kernel,
+              fill_ptr, slots, count, selection, static_cast<int32_t>(target_fill_gen), error);
+        }
       }
       tail = record_event(branch, step, 2);
     }

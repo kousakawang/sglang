@@ -20,6 +20,17 @@ python sglang/benchmark/kernels/sidp/nsight_pipeline/profile_pipeline.py \
 [how_to_analyse.md](nsight_pipeline/how_to_analyse.md)。普通 benchmark 不传
 `--nsight-annotations/--nsight-profile-sample` 时不增加 profiler 标记或采样控制。
 
+专门检查SM-copy CTA落在哪些SM，以及GEMM在独立/并行Graph中的指标差异时，改用
+[`pipeline_sm_trace_smoke.json`](nsight_pipeline/configs/pipeline_sm_trace_smoke.json)；该配置会同时采集
+Systems、isolated node NCU和whole-Graph NCU。
+
+Nsight工具的Systems阶段会额外传`--sm-execution-trace`，让通信/控制kernel的每个CTA记录入口/出口
+`%smid`与`%globaltimer`；原始记录在每个rank内聚合后才写入小型JSON。该开关要求单一case和单一
+profile sample，普通benchmark与服务runtime不会执行trace分支。DMA memcpy由Copy Engine执行，
+本身没有SMID；fixed DMA路径只会记录flag wait/publish等控制kernel。显式选择`compute_sm_flag`或
+`dynamic_sm*`时，`copy_selected`的每个CTA也会记录实际SMID。`--sm-copy-ctas 0`表示`4×设备SM数`，
+也可以显式设CTA数；`--sm-copy-block`支持128/256/512。
+
 ## 要回答的问题
 
 纯通信结果说明：没有计算时，dynamic-owner DMA 在 rank 同相启动时可以避开 incast；相邻 rank
@@ -63,6 +74,9 @@ compute stream                         comm stream
 | `compute_dma_slice4_group4_flag` | 固定顺序、DMA、generation flag；S=4、G=4 | 分片分组下 Event→flag 同步消融 |
 | `dynamic_dma` | rotating owner claim、conditional DMA、fill/comp generation flag | 方向 C 原有动态路径 |
 | `dynamic_dma_compute_priority` | 每次从最靠前的未完成layer扫描owner，其余同上 | 动态顺序关键路径消融 |
+| `compute_sm_flag` | 固定 compute order、SM copy、generation flag | 显式模式；隔离 DMA→SM-copy 成本 |
+| `dynamic_sm` | rotating owner claim、SM copy、generation flag | 显式模式；观测动态仲裁与SM-copy争用 |
+| `dynamic_sm_compute_priority` | compute-priority owner claim、SM copy、generation flag | 显式模式；动态SM关键路径消融 |
 
 因此 `compute_dma` vs `compute_dma_flag` 只改变同步协议；`compute_dma_flag` vs
 两条 dynamic 路径保持 DMA 和 flag 不变，只增加动态 owner 仲裁、动态 copy 顺序和 conditional

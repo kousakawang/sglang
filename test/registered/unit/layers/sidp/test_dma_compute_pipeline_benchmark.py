@@ -72,13 +72,21 @@ class DmaComputePipelineBenchmarkTest(unittest.TestCase):
                 "compute_dma_slice4_flag",
                 "compute_dma_slice4_group2_flag",
                 "compute_dma_slice4_group4_flag",
+                "compute_sm_flag",
+                "dynamic_sm",
+                "dynamic_sm_compute_priority",
                 "dynamic_dma",
                 "dynamic_dma_compute_priority",
             ),
         )
         self.assertEqual(
             BENCH.CLAIM_ORDER,
-            {"dynamic_dma": 0, "dynamic_dma_compute_priority": 1},
+            {
+                "dynamic_dma": 0,
+                "dynamic_dma_compute_priority": 1,
+                "dynamic_sm": 0,
+                "dynamic_sm_compute_priority": 1,
+            },
         )
         self.assertEqual(
             BENCH.SLICE_MODE_FACTORS,
@@ -161,6 +169,51 @@ class DmaComputePipelineBenchmarkTest(unittest.TestCase):
         self.assertEqual(args.nsight_profile_sample, 0)
         self.assertTrue(args.nsight_annotations)
 
+    def test_sm_execution_trace_is_profiler_only_and_compacts_ctas(self):
+        args = BENCH.parse_args(
+            [
+                "--k-values",
+                "4",
+                "--gemm-repeats-values",
+                "1",
+                "--random-delay-max-us",
+                "1000",
+                "--modes",
+                "compute_sm_flag",
+                "--iterations",
+                "1",
+                "--nsight-annotations",
+                "--nsight-profile-sample",
+                "0",
+                "--sm-execution-trace",
+                "--sm-copy-ctas",
+                "10",
+            ]
+        )
+        self.assertTrue(args.sm_execution_trace)
+        self.assertEqual(args.sm_copy_ctas, 10)
+        summary = BENCH.summarize_sm_execution_trace(
+            [
+                [0, 0, 3, 3, 100, 140],
+                [0, 1, 7, 7, 105, 150],
+                [1, 0, 2, 4, 200, 230],
+            ],
+            3,
+            0,
+            [
+                {"tag": 0, "role": "communication_sm", "kernel": "copy"},
+                {"tag": 1, "role": "control", "kernel": "publish"},
+            ],
+            10,
+            8,
+        )
+        copy = next(
+            row for row in summary["roles"] if row["role"] == "communication_sm"
+        )
+        self.assertEqual(copy["smids"], [3, 7])
+        self.assertEqual(copy["unique_sm_count"], 2)
+        self.assertEqual(summary["launches"][1]["smid_migrations"], 1)
+
     def test_profiler_rejects_ambiguous_capture_range(self):
         invalid = (
             ["--nsight-profile-sample", "0"],
@@ -173,6 +226,7 @@ class DmaComputePipelineBenchmarkTest(unittest.TestCase):
             ],
             ["--modes", "unknown"],
             ["--modes", "compute_only", "--slice-study"],
+            ["--sm-execution-trace"],
         )
         for argv in invalid:
             with (

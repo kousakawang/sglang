@@ -315,6 +315,10 @@ class CycleGraph:
                         args.backoff_ns,
                         timeout,
                         *trace_args,
+                        self.copies,
+                        self.selected,
+                        self.selected,
+                        -1,
                     )
                 end.record(self.stream)
             graph.instantiate()

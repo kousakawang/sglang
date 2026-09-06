@@ -49,6 +49,8 @@
       "required": false,
       "path": "/usr/local/cuda/bin/ncu",
       "timeout_s": 1800,
+      "node_enabled": true,
+      "workload_enabled": true,
       "hotspot_time_ratio": 0.05,
       "min_kernel_num": 1,
       "max_kernel_num": 3,

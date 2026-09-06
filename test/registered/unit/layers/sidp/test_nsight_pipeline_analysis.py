@@ -11,8 +11,14 @@ ROOT = Path(__file__).resolve().parents[5]
 SIDP_BENCH = ROOT / "benchmark/kernels/sidp"
 sys.path.insert(0, str(SIDP_BENCH))
 
-from nsight_pipeline.analyze_ncu import derive_gemm_metrics, parse_ncu_csv
+from nsight_pipeline.analyze_ncu import (
+    derive_gemm_metrics,
+    overlap_contention_hypotheses,
+    parse_ncu_csv,
+    unit_rollup_dispersion,
+)
 from nsight_pipeline.analyze_nsys import (
+    _device_metrics,
     analyze_sqlite,
     match_case_operators,
     select_compute_hotspots,
@@ -43,6 +49,30 @@ class IntervalMetricsTest(unittest.TestCase):
 
 
 class NsightSqliteTest(unittest.TestCase):
+    def test_sm_side_overlap_uses_interval_union(self):
+        def activity(start, end, role, stream):
+            return {
+                "start": start,
+                "end": end,
+                "role": role,
+                "name": role,
+                "stream": stream,
+                "pid": 1,
+            }
+
+        metrics = _device_metrics(
+            0,
+            [
+                activity(0, 100, "compute", 1),
+                activity(20, 60, "communication_sm", 2),
+                activity(40, 80, "wait_or_claim", 3),
+                activity(70, 90, "control", 4),
+            ],
+        )
+        # The three per-role overlaps sum to 100ns, but their union is [20, 90].
+        self.assertEqual(metrics["compute_sm_side_overlap_ms"], 70e-6)
+        self.assertEqual(metrics["compute_sm_side_overlap_ratio"], 0.7)
+
     def _fixture(self, path, gemm_end=100):
         with sqlite3.connect(path) as connection:
             connection.executescript(
@@ -215,6 +245,64 @@ class NsightConfigAndNcuTest(unittest.TestCase):
         )
         self.assertEqual(derived["algorithmic_flops"], 128)
         self.assertAlmostEqual(derived["achieved_tflops"], 0.000128)
+
+    def test_unit_rollups_and_cross_evidence_hypothesis(self):
+        profile = {
+            "metrics": {
+                "sm__cycles_active.avg": {"mean": 100, "unit": "cycle"},
+                "sm__cycles_active.min": {"mean": 50, "unit": "cycle"},
+                "sm__cycles_active.max": {"mean": 150, "unit": "cycle"},
+            }
+        }
+        rollups = unit_rollup_dispersion(profile)
+        self.assertEqual(len(rollups), 1)
+        self.assertEqual(rollups[0]["range_over_avg"], 1.0)
+        isolated = {
+            "metrics": {
+                "gpu__time_duration.sum": {"mean": 100, "unit": "ns"}
+            }
+        }
+        variant_node = {
+            "metrics": {
+                "gpu__time_duration.sum": {"mean": 101, "unit": "ns"}
+            }
+        }
+        workload_base = {
+            "metrics": {
+                "lts__throughput.avg.pct_of_peak_sustained_elapsed": {
+                    "mean": 20,
+                    "unit": "%",
+                }
+            }
+        }
+        workload_variant = {
+            "metrics": {
+                "lts__throughput.avg.pct_of_peak_sustained_elapsed": {
+                    "mean": 45,
+                    "unit": "%",
+                }
+            }
+        }
+        findings = overlap_contention_hypotheses(
+            systems_mean_ratio=1.2,
+            compute_overlap_ratio=0.7,
+            overlap_by_role_ratio={"communication_sm": 0.4},
+            compute_sm_side_overlap_ratio=0.4,
+            isolated_node_baseline=isolated,
+            isolated_node_variant=variant_node,
+            workload_baseline=workload_base,
+            workload_variant=workload_variant,
+            sm_trace_roles=[
+                {
+                    "role": "communication_sm",
+                    "device_sm_coverage_median": 0.5,
+                }
+            ],
+        )
+        kinds = {item["kind"] for item in findings}
+        self.assertIn("concurrency_specific_slowdown", kinds)
+        self.assertIn("sm_execution_contention", kinds)
+        self.assertIn("workload_memory_pressure", kinds)
 
 
 if __name__ == "__main__":

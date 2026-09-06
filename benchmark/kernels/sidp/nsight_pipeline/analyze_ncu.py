@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import math
+import re
 import statistics
 from collections import defaultdict
 from pathlib import Path
@@ -18,6 +19,8 @@ CORE_METRIC_TOKENS = (
     "shared memory",
     "waves_per_sm",
     "waves_per_multiprocessor",
+    "cycles_active",
+    "pipe_lsu",
     "dram__",
     "lts__",
     "l1tex__",
@@ -196,6 +199,212 @@ def compare_ncu_metrics(baseline, variant):
             }
         )
     return sorted(result, key=lambda item: item["metric"])
+
+
+def unit_rollup_dispersion(profile):
+    """Summarize hardware-unit rollups without calling them per-SM values."""
+    grouped = defaultdict(dict)
+    for name, metric in profile.get("metrics", {}).items():
+        if not name.startswith(("sm__", "smsp__", "l1tex__", "lts__", "dram__")):
+            continue
+        match = re.match(r"^(.*)\.(avg|min|max|sum)(\..*)?$", name)
+        if not match:
+            continue
+        prefix, rollup, suffix = match.groups()
+        grouped[f"{prefix}{suffix or ''}"][rollup] = {
+            "metric": name,
+            "value": metric["mean"],
+            "unit": metric["unit"],
+        }
+    rows = []
+    for base, values in grouped.items():
+        if not {"avg", "min", "max"}.issubset(values):
+            continue
+        units = {values[key]["unit"] for key in ("avg", "min", "max")}
+        if len(units) != 1:
+            continue
+        average = values["avg"]["value"]
+        minimum = values["min"]["value"]
+        maximum = values["max"]["value"]
+        unit = next(iter(units))
+        rows.append(
+            {
+                "metric_family": base,
+                "unit": unit,
+                "avg": average,
+                "min": minimum,
+                "max": maximum,
+                "max_to_avg": maximum / average if average else None,
+                "range_over_avg": (maximum - minimum) / average if average else None,
+                # Tiny percentage counters can have spectacular ratios while being
+                # operationally irrelevant.  Keep them available in analysis.json,
+                # but rank materially active units first in the human report.
+                "material": not (unit == "%" and abs(average) < 0.1),
+                "source_metrics": {
+                    key: values[key]["metric"] for key in ("avg", "min", "max")
+                },
+            }
+        )
+    return sorted(
+        rows,
+        key=lambda item: (
+            item["material"],
+            item["range_over_avg"]
+            if item["range_over_avg"] is not None
+            else -math.inf,
+        ),
+        reverse=True,
+    )
+
+
+def overlap_contention_hypotheses(
+    *,
+    systems_mean_ratio,
+    compute_overlap_ratio,
+    overlap_by_role_ratio,
+    compute_sm_side_overlap_ratio,
+    isolated_node_baseline,
+    isolated_node_variant,
+    workload_baseline,
+    workload_variant,
+    sm_trace_roles,
+):
+    """Combine orthogonal evidence while preserving attribution boundaries."""
+    findings = []
+    node_base_duration = _metric(
+        isolated_node_baseline.get("metrics", {}), "gpu__time_duration"
+    )
+    node_variant_duration = _metric(
+        isolated_node_variant.get("metrics", {}), "gpu__time_duration"
+    )
+    node_ratio = (
+        node_variant_duration / node_base_duration
+        if node_base_duration and node_variant_duration
+        else None
+    )
+    findings.append(
+        {
+            "kind": "runtime_overlap",
+            "confidence": "fact",
+            "evidence": (
+                f"Systems compute mean ratio={systems_mean_ratio:.3f}, "
+                f"compute-overlap ratio={compute_overlap_ratio:.3f}"
+                if systems_mean_ratio is not None
+                else f"Systems compute-overlap ratio={compute_overlap_ratio:.3f}"
+            ),
+        }
+    )
+    if node_ratio is not None:
+        findings.append(
+            {
+                "kind": "isolated_node_repeatability",
+                "confidence": "fact",
+                "evidence": f"NCU node-replay GEMM duration ratio={node_ratio:.3f}",
+                "interpretation": (
+                    "Node replay isolates the kernel and does not preserve the actual "
+                    "compute/communication overlap."
+                ),
+            }
+        )
+    if (
+        systems_mean_ratio is not None
+        and systems_mean_ratio > 1.03
+        and node_ratio is not None
+        and node_ratio < 1.03
+        and compute_overlap_ratio > 0.1
+    ):
+        findings.append(
+            {
+                "kind": "concurrency_specific_slowdown",
+                "confidence": "supported",
+                "evidence": (
+                    "GEMM slows down in the real Systems timeline but the slowdown "
+                    "largely disappears under isolated NCU node replay."
+                ),
+                "interpretation": (
+                    "This supports overlap-time resource contention or scheduling, "
+                    "rather than a changed GEMM binary or launch shape."
+                ),
+            }
+        )
+
+    sm_role_map = {item["role"]: item for item in sm_trace_roles}
+    sm_copy_coverage = sm_role_map.get("communication_sm", {}).get(
+        "device_sm_coverage_median", 0.0
+    )
+    active_sm_overlap = compute_sm_side_overlap_ratio
+    if active_sm_overlap > 0:
+        findings.append(
+            {
+                "kind": "communication_kernel_residency",
+                "confidence": "fact",
+                "evidence": (
+                    f"Systems compute overlap with the union of SM-side "
+                    f"communication/control kernels="
+                    f"{active_sm_overlap:.3f}; traced SM-copy median SM coverage="
+                    f"{sm_copy_coverage:.3f}."
+                ),
+                "interpretation": (
+                    "Exact SMIDs apply only to instrumented communication CTAs; "
+                    "opaque GEMM SM placement remains unknown."
+                ),
+            }
+        )
+    if (
+        systems_mean_ratio is not None
+        and systems_mean_ratio > 1.03
+        and overlap_by_role_ratio.get("communication_sm", 0.0) > 0.05
+        and sm_copy_coverage > 0.1
+    ):
+        findings.append(
+            {
+                "kind": "sm_execution_contention",
+                "confidence": "plausible",
+                "evidence": (
+                    "Runtime GEMM slowdown coincides with SM-copy execution and "
+                    "SM-copy occupies a non-trivial fraction of device SMIDs."
+                ),
+                "interpretation": (
+                    "SM scheduler/residency, LSU or cache contention is plausible, "
+                    "but same-SM GEMM placement is not directly observed."
+                ),
+            }
+        )
+
+    workload_deltas = compare_ncu_metrics(workload_baseline, workload_variant)
+    pressure = []
+    for row in workload_deltas:
+        name = row["metric"].lower()
+        if not any(token in name for token in ("dram__throughput", "lts__throughput")):
+            continue
+        if "pct" not in name or row["delta"] <= 10:
+            continue
+        pressure.append(row)
+    for row in pressure[:4]:
+        findings.append(
+            {
+                "kind": "workload_memory_pressure",
+                "confidence": "plausible",
+                "evidence": (
+                    f"Whole-Graph {row['metric']} changed "
+                    f"{row['baseline']:.2f}->{row['variant']:.2f} {row['unit']}."
+                ),
+                "interpretation": (
+                    "The counter covers compute plus communication. It supports "
+                    "higher shared-memory-hierarchy pressure, but cannot attribute "
+                    "all added traffic to GEMM degradation."
+                ),
+            }
+        )
+    if not findings:
+        findings.append(
+            {
+                "kind": "insufficient_evidence",
+                "confidence": "unknown",
+                "evidence": "No comparable Systems/NCU/SM-trace evidence was available.",
+            }
+        )
+    return findings
 
 
 def derive_gemm_metrics(profile, settings):

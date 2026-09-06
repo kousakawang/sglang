@@ -10,6 +10,7 @@ import os
 import re
 import shlex
 import shutil
+import statistics
 import subprocess
 import sys
 import time
@@ -24,8 +25,10 @@ from nsight_pipeline import SCHEMA_VERSION  # noqa: E402
 from nsight_pipeline.analyze_ncu import (  # noqa: E402
     compare_ncu_metrics,
     derive_gemm_metrics,
+    overlap_contention_hypotheses,
     parse_ncu_csv,
     regression_hypotheses,
+    unit_rollup_dispersion,
 )
 from nsight_pipeline.analyze_nsys import (  # noqa: E402
     analyze_sqlite,
@@ -215,7 +218,12 @@ def _nsys_command(config, benchmark, trace_prefix, limitations):
 def _collect_nsys_case(config, case, artifact_case, manifest, limitations):
     nsys = config["collection"]["nsys"]
     benchmark_output = artifact_case / "benchmark.json"
-    benchmark = benchmark_command(config, case, benchmark_output)
+    benchmark = benchmark_command(
+        config,
+        case,
+        benchmark_output,
+        sm_execution_trace=case["mode"] != "compute_only",
+    )
     trace_prefix = artifact_case / "trace"
     command = _nsys_command(config, benchmark, trace_prefix, limitations)
     _run(
@@ -361,6 +369,88 @@ def _collect_ncu_kernel(config, case, operator, artifact_path, manifest):
     return parsed
 
 
+def _collect_ncu_workload(config, case, artifact_path, manifest):
+    """Profile the whole CUDA Graph as one concurrent workload.
+
+    Unlike node profiling, graph profiling keeps the graph's internal stream
+    topology for each replay pass.  Metrics are therefore aggregate workload
+    counters, not counters attributable to the GEMM alone.
+    """
+    ncu = config["collection"]["ncu"]
+    benchmark_output = artifact_path / "benchmark.json"
+    benchmark = benchmark_command(
+        config, case, benchmark_output, profile_sample=True, sm_execution_trace=False
+    )
+    prefix = artifact_path / "profile_%p"
+    command = [
+        ncu["path"],
+        "--target-processes",
+        "all",
+        "--graph-profiling",
+        "graph",
+        "--replay-mode",
+        "kernel",
+        "--profile-from-start",
+        "off",
+        "--launch-count",
+        str(ncu["launch_count"]),
+        "--force-overwrite",
+        "--export",
+        str(prefix),
+    ]
+    for section in config["_tool_manifest"]["ncu"]["sections"]:
+        command.extend(["--section", section])
+    command.extend(benchmark)
+    completed = _run(
+        command,
+        cwd=config["working_directory"],
+        timeout=ncu["timeout_s"],
+        log_path=artifact_path / "ncu_profile.log",
+        manifest=manifest,
+        check=False,
+    )
+    reports = sorted(artifact_path.glob("profile_*.ncu-rep"))
+    csv_paths = []
+    for index, report in enumerate(reports):
+        imported = _run(
+            [
+                ncu["path"],
+                "--import",
+                str(report),
+                "--csv",
+                "--page",
+                "raw",
+            ],
+            cwd=config["working_directory"],
+            timeout=ncu["timeout_s"],
+            log_path=artifact_path / f"ncu_import_{index}.csv",
+            manifest=manifest,
+            check=False,
+        )
+        csv_paths.append(artifact_path / f"ncu_import_{index}.csv")
+        if imported.returncode:
+            break
+    parsed = parse_ncu_csv(csv_paths)
+    parsed["profile_scope"] = "whole_cuda_graph_workload"
+    parsed["attribution"] = (
+        "Counters cover compute plus communication/control nodes while the graph "
+        "retains its internal concurrency; they are not GEMM-only metrics."
+    )
+    if completed.returncode:
+        parsed["limitations"].append(
+            f"NCU graph collection exited with {completed.returncode}; see {artifact_path / 'ncu_profile.log'}"
+        )
+    if not reports:
+        parsed["limitations"].append(
+            "ncu produced no graph-level .ncu-rep; target NCU may lack graph workload profiling"
+        )
+    parsed["raw_artifacts"] = {
+        "directory": str(artifact_path),
+        "reports": [str(path) for path in reports],
+    }
+    return parsed
+
+
 def _write_json(path, payload):
     Path(path).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
@@ -464,7 +554,7 @@ def run(config, *, force=False, disable_ncu=False):
         ncu_enabled = False
     case_config = {case["name"]: case for case in config["cases"]}
     ncu_cache = {}
-    if ncu_enabled:
+    if ncu_enabled and ncu_config.get("node_enabled", True):
         for comparison in comparisons:
             for operator_index, operator in enumerate(comparison["hotspots"]):
                 pair = {}
@@ -527,6 +617,120 @@ def run(config, *, force=False, disable_ncu=False):
                     }
                 )
 
+    workload_runs = []
+    workload_cache = {}
+    if ncu_enabled and ncu_config.get("workload_enabled", True):
+        for comparison in comparisons:
+            pair = {}
+            for case_name in (comparison["baseline"], comparison["variant"]):
+                if case_name not in workload_cache:
+                    artifact_path = artifact_dir / case_name / "ncu" / "whole_graph"
+                    artifact_path.mkdir(parents=True, exist_ok=True)
+                    print(
+                        f"[SiDP Nsight] Compute whole-Graph case {case_name} ...",
+                        flush=True,
+                    )
+                    workload_cache[case_name] = _collect_ncu_workload(
+                        config,
+                        case_config[case_name],
+                        artifact_path,
+                        manifest,
+                    )
+                pair[case_name] = workload_cache[case_name]
+            base = pair[comparison["baseline"]]
+            current = pair[comparison["variant"]]
+            workload_runs.append(
+                {
+                    "baseline": comparison["baseline"],
+                    "variant": comparison["variant"],
+                    "baseline_launch_count": base["launch_count"],
+                    "variant_launch_count": current["launch_count"],
+                    "baseline_metrics": base["metrics"],
+                    "variant_metrics": current["metrics"],
+                    "metric_deltas": compare_ncu_metrics(base, current),
+                    "baseline_unit_rollups": unit_rollup_dispersion(base),
+                    "variant_unit_rollups": unit_rollup_dispersion(current),
+                    "limitations": [*base["limitations"], *current["limitations"]],
+                    "attribution": current.get("attribution"),
+                    "raw_artifacts": {
+                        "baseline": base["raw_artifacts"],
+                        "variant": current["raw_artifacts"],
+                    },
+                }
+            )
+
+    node_by_comparison = {}
+    for node_run in ncu_runs:
+        node_by_comparison.setdefault(
+            (node_run["baseline"], node_run["variant"]), node_run
+        )
+    workload_by_comparison = {
+        (run["baseline"], run["variant"]): run for run in workload_runs
+    }
+    contention_analyses = []
+    for comparison in comparisons:
+        key = (comparison["baseline"], comparison["variant"])
+        node = node_by_comparison.get(key)
+        workload = workload_by_comparison.get(key)
+        if node is None or workload is None:
+            continue
+        variant_nsys = cases[comparison["variant"]]["nsys"]
+        devices = variant_nsys.get("devices", [])
+        overlap_ratio = (
+            statistics.median(
+                item.get("compute_overlap_ratio", 0.0) for item in devices
+            )
+            if devices
+            else 0.0
+        )
+        overlap_roles = {}
+        role_names = {
+            role
+            for item in devices
+            for role in item.get("compute_overlap_by_role_ratio", {})
+        }
+        for role in role_names:
+            overlap_roles[role] = statistics.median(
+                item.get("compute_overlap_by_role_ratio", {}).get(role, 0.0)
+                for item in devices
+            )
+        sm_side_overlap_ratio = (
+            statistics.median(
+                item.get("compute_sm_side_overlap_ratio", 0.0)
+                for item in devices
+            )
+            if devices
+            else 0.0
+        )
+        semantics = variant_nsys.get("benchmark_semantics") or {}
+        sm_trace = semantics.get("sm_execution_trace") or {}
+        contention_analyses.append(
+            {
+                "baseline": comparison["baseline"],
+                "variant": comparison["variant"],
+                "kernel_name": node["kernel_name"],
+                "findings": overlap_contention_hypotheses(
+                    systems_mean_ratio=node.get("systems_mean_ratio"),
+                    compute_overlap_ratio=overlap_ratio,
+                    overlap_by_role_ratio=overlap_roles,
+                    compute_sm_side_overlap_ratio=sm_side_overlap_ratio,
+                    isolated_node_baseline={"metrics": node["baseline_metrics"]},
+                    isolated_node_variant={"metrics": node["variant_metrics"]},
+                    workload_baseline={"metrics": workload["baseline_metrics"]},
+                    workload_variant={"metrics": workload["variant_metrics"]},
+                    sm_trace_roles=sm_trace.get("roles", []),
+                ),
+                "evidence": {
+                    "systems_compute_overlap_ratio_median": overlap_ratio,
+                    "systems_compute_overlap_by_role_ratio_median": overlap_roles,
+                    "systems_compute_sm_side_overlap_ratio_median": (
+                        sm_side_overlap_ratio
+                    ),
+                    "sm_execution_trace": sm_trace,
+                },
+            }
+        )
+
     manifest["environment"] = sorted(manifest["environment"])
     _write_json(output_dir / "manifest.json", manifest)
     analysis = {
@@ -537,7 +741,14 @@ def run(config, *, force=False, disable_ncu=False):
         "manifest": manifest,
         "cases": cases,
         "comparisons": comparisons,
-        "ncu": {"enabled": ncu_enabled, "runs": ncu_runs},
+        "ncu": {
+            "enabled": ncu_enabled,
+            "node_runs": ncu_runs,
+            # Backward-compatible alias for the first version of the schema.
+            "runs": ncu_runs,
+            "workload_runs": workload_runs,
+            "contention_analyses": contention_analyses,
+        },
         "limitations": limitations,
     }
     _write_json(output_dir / "analysis.json", analysis)
