@@ -35,6 +35,13 @@ class SidpConfig:
     # per-forward host rendezvous (members vote decode/idle) instead of the fixed
     # barrier_nptr. Lets members exit/join at forward boundaries without deadlock.
     coord_dynamic_nptr: bool = False
+    # Schedule-consistency observability (read-only). When True, each member
+    # appends one jsonl row per rendezvous round recording its scheduling
+    # decision (mode/running/waiting/kv/retract/eos) keyed by the global round id,
+    # so an offline tool can align all members per round and find prefill/decode
+    # divergence. Pure logging: does not change any scheduling or barrier behavior.
+    coord_observe: bool = False
+    coord_observe_dir: str = "check_logs/sidp_sched_trace"
     num_layers: int = 0
     transfer_dtype: str = "same"
     enable_cycle_overlap: bool = False

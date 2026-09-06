@@ -52,6 +52,7 @@ class CoordRendezvous:
         self.timeout = timedelta(seconds=timeout_s)
         # Monotonic round counter, kept aligned across members by wait(all).
         self._round = 0
+        self.last_round = -1  # round used by the most recent rendezvous() call
 
     def _get_int(self, key: str) -> int:
         raw = self.store.get(key)
@@ -69,6 +70,7 @@ class CoordRendezvous:
         coordinated mode is on, so round numbers stay aligned.
         """
         rnd = self._round
+        self.last_round = rnd  # expose the round used (read-only, for observers)
         vote = 1 if wants_forward else 0
         self.store.set(f"sidp/coord/vote/{rnd}/{self.rank}", str(vote))
         keys = [f"sidp/coord/vote/{rnd}/{r}" for r in range(self.world)]

@@ -1693,7 +1693,51 @@ class Scheduler(
         wants_forward = (
             batch is not None and batch.forward_mode.is_decode()
         )
-        mgr.coord_rendezvous_before_forward(wants_forward)
+        participate, live = mgr.coord_rendezvous_before_forward(wants_forward)
+        # Read-only schedule-consistency observation (no behavior change). Records
+        # this member's decision for this globally-aligned round so an offline
+        # tool can find prefill/decode divergence across members.
+        if mgr.observe_enabled:
+            self._sidp_observe_round(mgr, batch, participate, live)
+
+    def _sidp_observe_round(self, mgr, batch, participate: bool, live: int) -> None:
+        """Gather cheap, already-computed scheduling state and hand it to the SiDP
+        observer. Everything here is a read of existing state at the rendezvous
+        point; it never mutates scheduling or barrier behavior."""
+        try:
+            if batch is None:
+                mode = "idle"
+                batch_size = 0
+            elif batch.forward_mode.is_decode():
+                mode = "decode"
+                batch_size = batch.batch_size()
+            else:
+                mode = "prefill"
+                batch_size = batch.batch_size()
+            running = self.running_batch.batch_size() if self.running_batch else 0
+            waiting = len(self.waiting_queue)
+            kv_used_frac = 0.0
+            try:
+                alloc = self.token_to_kv_pool_allocator
+                total = alloc.size
+                if total:
+                    kv_used_frac = 1.0 - (alloc.available_size() / total)
+            except Exception:
+                pass
+            mgr.observe_round(
+                mode=mode,
+                running=running,
+                waiting=waiting,
+                batch_size=batch_size,
+                kv_used_frac=kv_used_frac,
+                retracted=int(getattr(self.metrics_reporter, "num_retracted_reqs", 0) or 0),
+                eos_prev=-1,  # derived offline from running deltas (see tool)
+                participate=participate,
+                live_nptr=live,
+            )
+        except Exception:
+            # Observation must never break the scheduler loop.
+            pass
 
     def _sidp_coord_manager(self):
         """Return the SiDP manager iff coordinated dynamic-nptr rendezvous is on.

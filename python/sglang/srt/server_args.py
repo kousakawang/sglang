@@ -1264,6 +1264,25 @@ class ServerArgs:
         ),
         NS("parallel"),
     ] = False
+    sidp_coord_observe: A[
+        bool,
+        Arg(
+            help="Enable SiDP schedule-consistency observation (read-only). Each "
+            "member appends one jsonl row per rendezvous round recording its "
+            "prefill/decode/idle decision plus running/waiting/kv state, keyed by "
+            "the globally-aligned round id, for offline divergence analysis. Does "
+            "not change scheduling or barrier behavior.",
+        ),
+        NS("parallel"),
+    ] = False
+    sidp_coord_observe_dir: A[
+        str,
+        Arg(
+            help="Directory for SiDP schedule-observation jsonl files (one per "
+            "member rank). Default check_logs/sidp_sched_trace.",
+        ),
+        NS("parallel"),
+    ] = "check_logs/sidp_sched_trace"
     dcp_comm_backend: A[
         str,
         Arg(

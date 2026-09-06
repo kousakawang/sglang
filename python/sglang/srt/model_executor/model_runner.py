@@ -1197,6 +1197,11 @@ class ModelRunner:
             coord_dynamic_nptr=getattr(
                 self.server_args, "sidp_coord_dynamic_nptr", False
             ),
+            coord_observe=getattr(self.server_args, "sidp_coord_observe", False),
+            coord_observe_dir=getattr(
+                self.server_args, "sidp_coord_observe_dir",
+                "check_logs/sidp_sched_trace",
+            ),
             k=self.server_args.sidp_k,
             cache_cycles=self.server_args.sidp_cache_cycles,
             rdzv_port=self.server_args.sidp_rdzv_port,

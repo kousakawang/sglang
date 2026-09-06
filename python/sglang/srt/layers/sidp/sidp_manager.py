@@ -64,6 +64,12 @@ class SidpManager:
         # Dynamic nptr: derive the live participant count from a per-forward
         # host rendezvous instead of the fixed barrier_nptr.
         self.coord_dynamic_nptr = config.coord_dynamic_nptr
+        # Schedule-consistency observability (read-only diagnostics).
+        self.coord_observe = getattr(config, "coord_observe", False)
+        self.coord_observe_dir = getattr(
+            config, "coord_observe_dir", "check_logs/sidp_sched_trace"
+        )
+        self._observer = None
         self.k = config.k
         self.cache_cycles = config.cache_cycles
         self.num_layers = config.num_layers
@@ -577,6 +583,23 @@ class SidpManager:
                     f"[SiDP rank{self.dp_rank}] dynamic nptr rendezvous enabled"
                 )
 
+        # Schedule-consistency observer (read-only). Built once here so the
+        # scheduler hook can record a row per rendezvous round. Independent of
+        # dynamic nptr: useful to observe divergence even in fixed-nptr runs.
+        if self.coord_observe:
+            from sglang.srt.layers.sidp.coord_observer import CoordScheduleObserver
+
+            self._observer = CoordScheduleObserver(
+                member_rank=self.dp_rank,
+                world_size=self.dp_size,
+                out_dir=self.coord_observe_dir,
+            )
+            if self.enable_debug_logging:
+                logger.info(
+                    f"[SiDP rank{self.dp_rank}] schedule observer -> "
+                    f"{self._observer.path}"
+                )
+
     @property
     def coord_rendezvous_enabled(self) -> bool:
         """Whether the scheduler should drive the per-forward nptr rendezvous."""
@@ -608,6 +631,58 @@ class SidpManager:
                 self.set_live_nptr(wave, live)
             self._barrier_round = wave + 1
         return participate, live
+
+    @property
+    def observe_enabled(self) -> bool:
+        """Whether the scheduler should feed per-round observation rows."""
+        return self._observer is not None
+
+    def observe_round(
+        self,
+        *,
+        mode: str,
+        running: int,
+        waiting: int,
+        batch_size: int,
+        kv_used_frac: float,
+        retracted: int,
+        eos_prev: int,
+        participate: bool,
+        live_nptr: int,
+    ) -> None:
+        """Record one round's scheduling decision (read-only diagnostics).
+
+        Keyed by the rendezvous round id, which is aligned across all members, so
+        the offline tool can compare member decisions within the same wave. Called
+        by the scheduler right after coord_rendezvous_before_forward, so the round
+        id is the one that rendezvous just used. No-op unless observing.
+        """
+        if self._observer is None:
+            return
+        # last_round is the aligned wave id; -1 before the first rendezvous (e.g.
+        # a pure-observe run with dynamic nptr off) falls back to a local counter.
+        round_id = getattr(self._rendezvous, "last_round", -1) if self._rendezvous else -1
+        if round_id < 0:
+            round_id = getattr(self, "_observe_local_round", 0)
+            self._observe_local_round = round_id + 1
+        self._observer.record(
+            round_id=round_id,
+            mode=mode,
+            running=running,
+            waiting=waiting,
+            batch_size=batch_size,
+            kv_used_frac=kv_used_frac,
+            retracted=retracted,
+            eos_prev=eos_prev,
+            participate=participate,
+            live_nptr=live_nptr,
+        )
+
+    def close_observer(self) -> None:
+        """Flush and close the schedule observer, if any."""
+        if self._observer is not None:
+            self._observer.close()
+            self._observer = None
 
     def _count_barriers_per_forward(self) -> int:
         """Barriers a single decode forward launches (bpf, a setup constant).
