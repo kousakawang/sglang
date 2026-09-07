@@ -972,7 +972,12 @@ class SidpManager:
         if self._graph_profiler is not None:
             self._graph_profiler.record_cycle_comm_start(cycle, self.comm_stream)
         if self._uses_flag_sync:
-            self._cycle_backend.enqueue_cycle(cycle)
+            if isinstance(self._cycle_backend, SidpFixedDmaFlagBackend):
+                self._cycle_backend.enqueue_cycle(
+                    cycle, wait_for_consume=wait_for_consume
+                )
+            else:
+                self._cycle_backend.enqueue_cycle(cycle)
         elif self.dma_slices > 1:
             self._cycle_backend.enqueue_cycle(
                 cycle, wait_for_consume=wait_for_consume
@@ -1017,7 +1022,9 @@ class SidpManager:
             self._graph_profiler.record_cycle_comm_start(0, self.comm_stream)
         if self._uses_flag_sync:
             self._cycle_backend.enqueue_cycle(
-                0, target_fill_gen=1, required_comp_gen=0
+                0,
+                target_fill_gen=1,
+                required_comp_gen=0,
             )
         elif self.dma_slices > 1:
             self._cycle_backend.enqueue_cycle(0, wait_for_consume=False)

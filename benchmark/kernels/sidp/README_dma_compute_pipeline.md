@@ -139,6 +139,50 @@ python sglang/benchmark/kernels/sidp/bench_dma_compute_pipeline.py \
 所有模式统一使用随机 delay；省略 `--random-delay-max-us` 时默认采用 `1000,5000,10000`。
 固定 `rank×stagger`、显式 rank offsets 和额外 jitter 已移除，避免误将稳定错相当成 serving 到达模型。
 
+### Continuous arrival：连续 decode 稳态对照
+
+默认的 `reset_uniform` 会在每个 sample 前让所有 rank 重新对齐，因此不会保留上一轮执行速度造成的
+rank 相位漂移。`--arrival-model continuous` 改为每个 mode/setting 只在 epoch 开头同步一次；之后每个
+rank 独立连续 replay，上一轮 Graph 完成时刻加一个 `U[0,max]` scheduler gap 后立即发起下一轮，
+epoch 中间没有 barrier 或 all-gather。所有待比较模式复用相同的 per-rank gap 序列。
+benchmark 会在 epoch 前显式回收一次 Python 对象，并在 measured epoch 内关闭 cyclic GC；这是为了避免
+累积逐 replay 诊断字典触发数百毫秒的 Python GC pause，不能把该观测开销误判为某种 CUDA Graph
+模式的 host launch stall。
+
+下面这组正好比较 Event/flag × S=1/S=4；`--continuous-replays 256` 表示每个 rank、每个模式连续
+执行 256 次。报告以整个 epoch 的 aggregate rank-replay/s 为主，并直接输出
+`event_s4_to_s1`、`flag_s4_to_s1`、`s1_flag_to_event` 和 `s4_flag_to_event` 四个吞吐差值：
+
+```bash
+python sglang/benchmark/kernels/sidp/bench_dma_compute_pipeline.py \
+  --arrival-model continuous \
+  --continuous-replays 256 \
+  --modes compute_dma,compute_dma_slice4,compute_dma_flag,compute_dma_slice4_flag \
+  --k-values 1,2,4 \
+  --cycles 6 \
+  --gemm-m 4096 --gemm-n 4096 --gemm-k 4096 \
+  --gemm-repeats-values 1 \
+  --random-delay-max-us 1000 \
+  --warmup 3 \
+  --output check_logs/sidp_dma_sync_slice_continuous.json
+```
+
+这里 `--iterations` 只服务于默认的 `reset_uniform` 路径，在 continuous 模式下不参与测量次数。
+continuous arrival 暂不支持 `--nsight-profile-sample`，因为 profiler 的跨 rank capture collectives 会
+破坏 epoch 内无同步的语义。
+
+2026-09-06 在 H20×8 上按上述 continuous 语义完成 K=1、M=1024、真实 Gemma4 payload、256
+replay/rank 的四模式对照，证据见
+[continuous K1/M1024 报告](../../../../check_logs/sidp_dma_sync_slice_continuous_k1_m1024_gcfix_20260906.md)：
+
+- Event：S4/S1 吞吐 `-1.53%`；flag：S4/S1 吞吐 `-1.35%`。continuous rank phase 会在 epoch
+  内自然漂移，分片在该场景不再保持旧 reset-per-sample 模型中的收益，方向与 serving 结果一致。
+- S1 下 flag/event 为 `+0.35%`，S4 下为 `+0.53%`，都应视为基本持平；demo 仍未复现 serving
+  中 Event 约 2% 的优势，因此 arrival 模型只能解释 slice 反转，不能单独解释全部真实模型差异。
+- S4 的逐 replay `max-rank graph p50` 虽更低，但跨所有 rank/replay 的平均 graph 时间从 S1
+  Event 的约 `71.44ms` 增至 S4 Event 的约 `72.84ms`。continuous workload 应优先看完整 epoch
+  吞吐，不能用逐 ordinal 的 max-rank p50 代替稳态吞吐。
+
 ### S=4 分组测试
 
 `--group-study` 运行不分片 baseline，以及 S=4 的 G=1/2/4；每种调度同时测试 Event 和

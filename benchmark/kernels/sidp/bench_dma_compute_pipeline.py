@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import gc
 import hashlib
 import json
 import math
@@ -177,8 +178,110 @@ def planned_offsets(scenario, seed, sample, world_size):
     return [offset - first for offset in offsets]
 
 
-def delay_label(scenario):
+def planned_continuous_gaps(scenario, seed, replay_count, world_size):
+    """Return paired per-rank launch gaps for one continuous epoch.
+
+    Replay 0 uses a relative initial offset. Every later value is an
+    independent scheduler gap after that rank's preceding replay completes.
+    The complete plan is deterministic and reused by every compared mode.
+    """
+    initial = planned_offsets(scenario, seed, -2_000_000, world_size)
+    gaps = [[initial[rank]] for rank in range(world_size)]
+    for replay in range(1, replay_count):
+        for rank in range(world_size):
+            rng = random.Random(
+                seed
+                + scenario["index"] * 1_000_003
+                + replay * 10_000_019
+                + rank * 1_000_000_007
+            )
+            gaps[rank].append(rng.uniform(0, scenario["max_us"]))
+    return gaps
+
+
+def delay_label(scenario, arrival_model="reset_uniform"):
+    if arrival_model == "continuous":
+        return f"continuous per-rank gap U[0,{scenario['max_us']}]us/replay"
     return f"independent U[0,{scenario['max_us']}]us/sample"
+
+
+def continuous_epoch_metrics(rank_replays):
+    """Summarize one epoch without synchronizing between replays."""
+    replay_count = len(rank_replays[0])
+    rank_count = len(rank_replays)
+    first_launch = min(rows[0]["launch_begin_ns"] for rows in rank_replays)
+    last_done = max(rows[-1]["completion_observed_ns"] for rows in rank_replays)
+    wall_ms = (last_done - first_launch) / 1e6
+    rank_wall_ms = [
+        (rows[-1]["completion_observed_ns"] - rows[0]["launch_begin_ns"]) / 1e6
+        for rows in rank_replays
+    ]
+    rank_rates = [replay_count * 1000 / value for value in rank_wall_ms]
+    launch_spans = [
+        (
+            max(
+                rank_replays[rank][replay]["launch_begin_ns"]
+                for rank in range(rank_count)
+            )
+            - min(
+                rank_replays[rank][replay]["launch_begin_ns"]
+                for rank in range(rank_count)
+            )
+        )
+        / 1e3
+        for replay in range(replay_count)
+    ]
+    scheduler_gaps = [
+        row["requested_offset_us"] for rows in rank_replays for row in rows[1:]
+    ]
+    return {
+        "replays_per_rank": replay_count,
+        "total_rank_replays": replay_count * rank_count,
+        "epoch_wall_ms": wall_ms,
+        "aggregate_rank_replays_per_second": (
+            replay_count * rank_count * 1000 / wall_ms
+        ),
+        "rank_replays_per_second": {
+            "min": min(rank_rates),
+            "median": statistics.median(rank_rates),
+            "max": max(rank_rates),
+        },
+        "launch_span_us": {
+            "initial": launch_spans[0],
+            "final": launch_spans[-1],
+            "p50": statistics.median(launch_spans),
+            "p95": percentile(launch_spans, 0.95),
+            "max": max(launch_spans),
+        },
+        "scheduler_gap_us": {
+            "p50": statistics.median(scheduler_gaps) if scheduler_gaps else 0.0,
+            "p95": percentile(scheduler_gaps, 0.95) if scheduler_gaps else 0.0,
+            "max": max(scheduler_gaps) if scheduler_gaps else 0.0,
+        },
+    }
+
+
+def continuous_throughput_ratios(epoch_metrics):
+    """Report the requested controlled comparisons as throughput ratios."""
+    rates = {
+        mode: values["aggregate_rank_replays_per_second"]
+        for mode, values in epoch_metrics.items()
+    }
+    pairs = (
+        ("compute_dma_slice4", "compute_dma", "event_s4_to_s1"),
+        ("compute_dma_slice4_flag", "compute_dma_flag", "flag_s4_to_s1"),
+        ("compute_dma_flag", "compute_dma", "s1_flag_to_event"),
+        (
+            "compute_dma_slice4_flag",
+            "compute_dma_slice4",
+            "s4_flag_to_event",
+        ),
+    )
+    return {
+        name: rates[candidate] / rates[reference]
+        for candidate, reference, name in pairs
+        if candidate in rates and reference in rates
+    }
 
 
 def _percentile(values, fraction):
@@ -538,7 +641,19 @@ def summarize(records, world_size):
 def write_report(path, payload):
     path = Path(path)
     path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-    random_delay_note = "- 每个 sample 为各 rank 独立生成 U[0,max] 延迟并减去最小值；同一 sample 的全部模式复用同一个 offset 向量，下一 sample 重新抽样。"
+    if payload.get("arrival_model", "reset_uniform") == "continuous":
+        random_delay_note = (
+            "- continuous 模式每个 mode/setting 只在 epoch 开头对齐一次；各 rank 随后独立连续 "
+            f"replay {payload['continuous_replays']} 次。第一次使用共同起点上的随机 offset，后续每次在本 "
+            "rank 上一 replay 完成后等待独立 U[0,max] scheduler gap；中间没有 barrier/all-gather，四个模式复用同一组 gap。"
+        )
+        sample_note = (
+            f"- 每设置、每模式运行 1 个 continuous epoch × {payload['continuous_replays']} replay/rank，"
+            f"warmup {payload['warmup']} 组；step trace={payload['trace_steps']}，layer trace={payload['trace_layers']}。"
+        )
+    else:
+        random_delay_note = "- 每个 sample 为各 rank 独立生成 U[0,max] 延迟并减去最小值；同一 sample 的全部模式复用同一个 offset 向量，下一 sample 重新抽样。"
+        sample_note = f"- 每设置采样 {payload['iterations']} 组，warmup {payload['warmup']} 组；step trace={payload['trace_steps']}，layer trace={payload['trace_layers']}。"
     lines = [
         "# SiDP DMA + 可控 GEMM 多 cycle benchmark",
         "",
@@ -546,7 +661,7 @@ def write_report(path, payload):
         f"- PyTorch/CUDA：{payload.get('torch', '-')}/{payload.get('cuda', '-')}；commit：{payload.get('git_commit', '-')}。",
         f"- cycle/cache：{payload['cycles']}/{CACHE_DEPTH}；K：{payload['k_values']}；每层 component bytes：{payload['component_bytes']}。",
         f"- GEMM：BF16 [{payload['gemm_m']},{payload['gemm_k']}] × [{payload['gemm_k']},{payload['gemm_n']}]；repeat sweep={payload['gemm_repeats_values']}。",
-        f"- 每设置采样 {payload['iterations']} 组，warmup {payload['warmup']} 组；step trace={payload['trace_steps']}，layer trace={payload['trace_layers']}。",
+        sample_note,
         f"- 本次模式：{payload['modes']}。compute_dma 是固定顺序整层 DMA + Event；compute_dma_slice2/4 将每个 component 切为 2/4 片并按 slice→owner 排序；slice4_group2/4 先将连续 owner 分为 2/4 组，再逐组完成四片；名称以 _flag 结尾的固定模式将对应 Event RAW/WAR 改为 fill/comp generation flag；dynamic 两组使用动态 claim。",
         random_delay_note,
         "- graph 模拟 cycle0 resident、c1 首发、c+2 rolling refill、next-forward c0 refill和最终 join。",
@@ -570,6 +685,34 @@ def write_report(path, payload):
                 f"{summary['max_rank_compute_path_ms']['p50']:.4f} | "
                 f"{summary['max_rank_tail_join_ms']['p50']:.4f} | "
                 f"{summary['all_rank_observed_wall_ms']['p50']:.4f} |"
+            )
+    if payload.get("arrival_model", "reset_uniform") == "continuous":
+        lines += [
+            "",
+            "## Continuous epoch 吞吐",
+            "",
+            "| K | GEMM repeats/layer | scheduler gap | 模式 | epoch wall(ms) | aggregate rank-replay/s | per-rank replay/s min/median/max | launch span initial/final/p95(us) |",
+            "|---|---:|---|---|---:|---:|---:|---:|",
+        ]
+        for case in payload["cases"]:
+            for mode in payload["modes"]:
+                epoch = case["continuous_epochs"][mode]
+                rate = epoch["rank_replays_per_second"]
+                span = epoch["launch_span_us"]
+                lines.append(
+                    f"| {case['k']} | {case['gemm_repeats']} | {case['delay_label']} | {mode} | "
+                    f"{epoch['epoch_wall_ms']:.4f} | {epoch['aggregate_rank_replays_per_second']:.4f} | "
+                    f"{rate['min']:.4f}/{rate['median']:.4f}/{rate['max']:.4f} | "
+                    f"{span['initial']:.2f}/{span['final']:.2f}/{span['p95']:.2f} |"
+                )
+        lines += ["", "### S4/S1 与 flag/event 吞吐差值", ""]
+        for case in payload["cases"]:
+            ratio_text = "；".join(
+                f"{name}={(value - 1) * 100:+.2f}%"
+                for name, value in case.get("throughput_ratios", {}).items()
+            )
+            lines.append(
+                f"- K={case['k']}，repeats={case['gemm_repeats']}，delay={case['delay_label']}：{ratio_text}。"
             )
     lines += ["", "## 对照差值", ""]
     for case in payload["cases"]:
@@ -2014,6 +2157,40 @@ def worker(rank, args, port):
         dist.all_gather_object(results, local)
         return results
 
+    def launch_continuous_epoch(graph, mode, gap_plan):
+        """Run locally without inter-replay collectives, then gather once."""
+        # Accumulating the benchmark's nested per-replay result dictionaries can
+        # otherwise trigger a 200-400 ms Python cyclic-GC pause around replay
+        # 70. Collect while ranks are aligned and keep this instrumentation-only
+        # source of jitter out of the measured epoch.
+        dist.barrier()
+        gc.collect()
+        dist.barrier()
+        deadline = [
+            time.monotonic_ns() + round(args.lead_ms * 1e6)
+            if rank == 0
+            else None
+        ]
+        dist.broadcast_object_list(deadline, src=0)
+        local_replays = []
+        target_ns = deadline[0]
+        gc_was_enabled = gc.isenabled()
+        gc.disable()
+        try:
+            for replay in range(args.continuous_replays):
+                local = graph.run(mode, target_ns, gap_plan[rank][replay])
+                local["continuous_replay"] = replay
+                local_replays.append(local)
+                # Model completion and the per-rank scheduler gap both feed the
+                # next launch. There is intentionally no cross-rank rendezvous.
+                target_ns = local["completion_observed_ns"]
+            all_rank_replays = [None] * args.num_gpus
+            dist.all_gather_object(all_rank_replays, local_replays)
+        finally:
+            if gc_was_enabled:
+                gc.enable()
+        return all_rank_replays
+
     for k in args.k_values:
         for repeats in args.gemm_repeats_values:
             graph = PipelineGraph(
@@ -2050,37 +2227,86 @@ def worker(rank, args, port):
                     for mode in args.modes:
                         launch_round(graph, mode, offsets)
                 records = {mode: [] for mode in args.modes}
-                for sample in range(args.iterations):
-                    offsets = planned_offsets(
+                continuous_epochs = {}
+                if args.arrival_model == "continuous":
+                    gap_plan = planned_continuous_gaps(
                         scenario,
                         args.seed,
-                        sample,
+                        args.continuous_replays,
                         args.num_gpus,
                     )
-                    order = args.modes if sample % 2 == 0 else args.modes[::-1]
-                    for mode in order:
-                        profile_sample = (
-                            sample
-                            if sample == args.nsight_profile_sample
-                            else None
+                    for mode in args.modes:
+                        all_rank_replays = launch_continuous_epoch(
+                            graph, mode, gap_plan
                         )
-                        ranks = launch_round(graph, mode, offsets, profile_sample)
-                        record = {
-                            "k": k,
-                            "gemm_repeats": repeats,
-                            "mode": mode,
-                            "sample": sample,
-                            "delay_scenario": scenario,
-                            "delay_label": delay_label(scenario),
-                            "base_offsets_us": scenario.get("offsets_us"),
-                            "requested_offsets_us": offsets,
-                            "ranks": ranks,
-                            "metrics": trial_metrics(ranks),
-                        }
-                        records[mode].append(record)
+                        for replay in range(args.continuous_replays):
+                            ranks = [
+                                all_rank_replays[peer][replay]
+                                for peer in range(args.num_gpus)
+                            ]
+                            record = {
+                                "k": k,
+                                "gemm_repeats": repeats,
+                                "mode": mode,
+                                "sample": replay,
+                                "arrival_model": args.arrival_model,
+                                "delay_scenario": scenario,
+                                "delay_label": delay_label(
+                                    scenario, args.arrival_model
+                                ),
+                                "base_offsets_us": scenario.get("offsets_us"),
+                                "requested_offsets_us": [
+                                    gap_plan[peer][replay]
+                                    for peer in range(args.num_gpus)
+                                ],
+                                "ranks": ranks,
+                                "metrics": trial_metrics(ranks),
+                            }
+                            records[mode].append(record)
+                            if raw_file is not None:
+                                raw_file.write(json.dumps(record) + "\n")
                         if raw_file is not None:
-                            raw_file.write(json.dumps(record) + "\n")
                             raw_file.flush()
+                        continuous_epochs[mode] = continuous_epoch_metrics(
+                            all_rank_replays
+                        )
+                        graph.validate(mode)
+                        dist.barrier()
+                else:
+                    for sample in range(args.iterations):
+                        offsets = planned_offsets(
+                            scenario,
+                            args.seed,
+                            sample,
+                            args.num_gpus,
+                        )
+                        order = args.modes if sample % 2 == 0 else args.modes[::-1]
+                        for mode in order:
+                            profile_sample = (
+                                sample
+                                if sample == args.nsight_profile_sample
+                                else None
+                            )
+                            ranks = launch_round(graph, mode, offsets, profile_sample)
+                            record = {
+                                "k": k,
+                                "gemm_repeats": repeats,
+                                "mode": mode,
+                                "sample": sample,
+                                "arrival_model": args.arrival_model,
+                                "delay_scenario": scenario,
+                                "delay_label": delay_label(
+                                    scenario, args.arrival_model
+                                ),
+                                "base_offsets_us": scenario.get("offsets_us"),
+                                "requested_offsets_us": offsets,
+                                "ranks": ranks,
+                                "metrics": trial_metrics(ranks),
+                            }
+                            records[mode].append(record)
+                            if raw_file is not None:
+                                raw_file.write(json.dumps(record) + "\n")
+                                raw_file.flush()
                 dist.barrier()
                 if owner.item() != -1 or graph.error.item() != 0:
                     raise RuntimeError(
@@ -2100,20 +2326,37 @@ def worker(rank, args, port):
                         "k": k,
                         "gemm_repeats": repeats,
                         "delay_scenario": scenario,
-                        "delay_label": delay_label(scenario),
+                        "delay_label": delay_label(scenario, args.arrival_model),
                         "base_offsets_us": scenario.get("offsets_us"),
                         "modes": summaries,
                         "ratios": graph_ratios(graph_p50),
                         "validation": "payload bytes matched; generation state valid; owner FREE",
                     }
+                    if args.arrival_model == "continuous":
+                        case["continuous_epochs"] = continuous_epochs
+                        case["throughput_ratios"] = continuous_throughput_ratios(
+                            continuous_epochs
+                        )
                     payload["cases"].append(case)
                     write_report(args.output, payload)
-                    mode_text = ", ".join(
-                        f"{mode}={value:.4f} ms"
-                        for mode, value in graph_p50.items()
-                    )
+                    if args.arrival_model == "continuous":
+                        mode_text = ", ".join(
+                            f"{mode}={continuous_epochs[mode]['aggregate_rank_replays_per_second']:.4f} rank-replay/s"
+                            for mode in args.modes
+                        )
+                        comparison_text = ", ".join(
+                            f"{name}={(value - 1) * 100:+.2f}%"
+                            for name, value in case["throughput_ratios"].items()
+                        )
+                        mode_text = f"{mode_text}; {comparison_text}"
+                    else:
+                        mode_text = ", ".join(
+                            f"{mode}={value:.4f} ms"
+                            for mode, value in graph_p50.items()
+                        )
                     print(
-                        f"K={k} repeats={repeats} delay={delay_label(scenario)}: "
+                        f"K={k} repeats={repeats} "
+                        f"delay={delay_label(scenario, args.arrival_model)}: "
                         f"{mode_text}",
                         flush=True,
                     )
@@ -2180,9 +2423,25 @@ def parse_args(argv=None):
         "--random-delay-max-us",
         default="1000,5000,10000",
         help=(
-            "Comma-separated uniform-delay maxima; each sample redraws every "
-            "rank independently and pairs the resulting offsets across modes"
+            "Comma-separated uniform-delay maxima. reset_uniform redraws rank "
+            "offsets per sample; continuous draws a per-rank scheduler gap "
+            "between consecutive replays. Both pair the random input across modes"
         ),
+    )
+    parser.add_argument(
+        "--arrival-model",
+        choices=("reset_uniform", "continuous"),
+        default="reset_uniform",
+        help=(
+            "reset_uniform aligns ranks before every replay; continuous aligns "
+            "only once, then lets per-rank completion time and scheduler gaps drift"
+        ),
+    )
+    parser.add_argument(
+        "--continuous-replays",
+        type=int,
+        default=256,
+        help="Replays per rank and mode in one continuous epoch",
     )
     parser.add_argument("--seed", type=int, default=20260904)
     parser.add_argument("--lead-ms", type=float, default=20)
@@ -2323,12 +2582,25 @@ def parse_args(argv=None):
         parser.error("--cycles must be even and at least 2")
     if min(args.gemm_m, args.gemm_n, args.gemm_k) < 1:
         parser.error("GEMM dimensions must be positive")
-    if args.iterations < 1 or args.warmup < 0 or args.backoff_ns < 0:
-        parser.error("iterations must be positive; warmup/backoff must be non-negative")
+    if (
+        args.iterations < 1
+        or args.continuous_replays < 1
+        or args.warmup < 0
+        or args.backoff_ns < 0
+    ):
+        parser.error(
+            "iterations/continuous-replays must be positive; "
+            "warmup/backoff must be non-negative"
+        )
     if args.sm_trace_capacity < 1 or args.sm_copy_ctas < 0:
         parser.error("SM trace capacity must be positive; SM-copy CTAs must be non-negative")
     if args.nsight_profile_sample < -1 or args.nsight_profile_sample >= args.iterations:
         parser.error("--nsight-profile-sample must be -1 or a measured sample index")
+    if args.arrival_model == "continuous" and args.nsight_profile_sample >= 0:
+        parser.error(
+            "--arrival-model continuous cannot use --nsight-profile-sample; "
+            "profiling collectives would destroy continuous arrival semantics"
+        )
     if args.nsight_profile_sample >= 0:
         profiler_dimensions = (
             len(args.k_values),

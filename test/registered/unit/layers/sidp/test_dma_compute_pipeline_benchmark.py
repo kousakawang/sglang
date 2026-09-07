@@ -50,6 +50,8 @@ class DmaComputePipelineBenchmarkTest(unittest.TestCase):
         self.assertGreater(args.gemm_m, 0)
         self.assertEqual((args.gemm_n, args.gemm_k), (4096, 4096))
         self.assertEqual(args.gemm_repeats_values, [1])
+        self.assertEqual(args.arrival_model, "reset_uniform")
+        self.assertEqual(args.continuous_replays, 256)
         self.assertEqual(
             [scenario["max_us"] for scenario in args.delay_scenarios],
             [1000, 5000, 10000],
@@ -272,6 +274,73 @@ class DmaComputePipelineBenchmarkTest(unittest.TestCase):
         self.assertEqual(min(first), 0)
         self.assertLessEqual(max(first), 1000)
 
+    def test_continuous_arrival_uses_paired_per_rank_gap_sequences(self):
+        args = BENCH.parse_args(
+            [
+                "--arrival-model",
+                "continuous",
+                "--continuous-replays",
+                "4",
+                "--random-delay-max-us",
+                "1000",
+            ]
+        )
+        scenario = args.delay_scenarios[0]
+        first = BENCH.planned_continuous_gaps(
+            scenario, args.seed, args.continuous_replays, args.num_gpus
+        )
+        paired = BENCH.planned_continuous_gaps(
+            scenario, args.seed, args.continuous_replays, args.num_gpus
+        )
+        self.assertEqual(first, paired)
+        self.assertEqual(len(first), args.num_gpus)
+        self.assertTrue(all(len(row) == 4 for row in first))
+        self.assertEqual(min(row[0] for row in first), 0)
+        self.assertTrue(
+            all(0 <= gap <= 1000 for row in first for gap in row)
+        )
+        self.assertIn(
+            "continuous per-rank gap", BENCH.delay_label(scenario, "continuous")
+        )
+
+    def test_continuous_epoch_reports_drift_and_requested_comparisons(self):
+        rank_replays = [
+            [
+                {
+                    "launch_begin_ns": rank * 1_000 + replay * 10_000,
+                    "completion_observed_ns": rank * 1_000
+                    + replay * 10_000
+                    + 5_000,
+                    "requested_offset_us": float(replay),
+                }
+                for replay in range(3)
+            ]
+            for rank in range(2)
+        ]
+        metrics = BENCH.continuous_epoch_metrics(rank_replays)
+        self.assertEqual(metrics["replays_per_rank"], 3)
+        self.assertEqual(metrics["total_rank_replays"], 6)
+        self.assertEqual(metrics["launch_span_us"]["initial"], 1)
+        self.assertEqual(metrics["launch_span_us"]["final"], 1)
+        ratios = BENCH.continuous_throughput_ratios(
+            {
+                "compute_dma": {"aggregate_rank_replays_per_second": 100},
+                "compute_dma_slice4": {
+                    "aggregate_rank_replays_per_second": 110
+                },
+                "compute_dma_flag": {
+                    "aggregate_rank_replays_per_second": 120
+                },
+                "compute_dma_slice4_flag": {
+                    "aggregate_rank_replays_per_second": 108
+                },
+            }
+        )
+        self.assertAlmostEqual(ratios["event_s4_to_s1"], 1.1)
+        self.assertAlmostEqual(ratios["flag_s4_to_s1"], 0.9)
+        self.assertAlmostEqual(ratios["s1_flag_to_event"], 1.2)
+        self.assertAlmostEqual(ratios["s4_flag_to_event"], 108 / 110)
+
     def test_slice_bounds_cover_odd_sized_components(self):
         for factor in (1, 2, 4):
             ranges = [BENCH.slice_bounds(13, factor, index) for index in range(factor)]
@@ -354,11 +423,27 @@ class DmaComputePipelineBenchmarkTest(unittest.TestCase):
             ["--gemm-m", "0"],
             ["--gemm-repeats-values", "0"],
             ["--iterations", "0"],
+            ["--continuous-replays", "0"],
             ["--random-delay-max-us=-1"],
             ["--stagger-us", "1000"],
             ["--rank-offsets-us", "0,1,2,3,4,5,6,7"],
             ["--jitter-us", "100"],
             ["--slice-study", "--group-study"],
+            [
+                "--arrival-model",
+                "continuous",
+                "--k-values",
+                "1",
+                "--random-delay-max-us",
+                "1000",
+                "--modes",
+                "compute_dma",
+                "--iterations",
+                "1",
+                "--nsight-annotations",
+                "--nsight-profile-sample",
+                "0",
+            ],
         )
         for argv in invalid:
             with (

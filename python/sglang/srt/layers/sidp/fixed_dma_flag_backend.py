@@ -86,6 +86,7 @@ class SidpFixedDmaFlagBackend(SidpFixedDmaSlicePlan):
         self,
         cycle: int,
         *,
+        wait_for_consume: bool = True,
         target_fill_gen: int | None = None,
         required_comp_gen: int | None = None,
     ) -> None:
@@ -106,14 +107,18 @@ class SidpFixedDmaFlagBackend(SidpFixedDmaSlicePlan):
                             # WAR is per slot generation, not per fragment.
                             # Once the old reader is done, every slice may
                             # overwrite its disjoint byte range in stream order.
-                            wait_generation(
-                                self.comp_gen,
-                                layer_plan.slot,
-                                required_comp_gen,
-                                self.BACKOFF_NS,
-                                self.timeout_clocks,
-                                self.error_state,
-                            )
+                            # Cycle 1 is submitted at the forward boundary with
+                            # fresh/safe slots, so it must not launch even an
+                            # immediately-satisfied generation wait.
+                            if wait_for_consume and required_comp_gen > 0:
+                                wait_generation(
+                                    self.comp_gen,
+                                    layer_plan.slot,
+                                    required_comp_gen,
+                                    self.BACKOFF_NS,
+                                    self.timeout_clocks,
+                                    self.error_state,
+                                )
                             if self.manager._graph_profiler is not None:
                                 self.manager._graph_profiler.record_copy_start(
                                     layer_plan.layer_id,
