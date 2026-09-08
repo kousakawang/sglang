@@ -655,7 +655,9 @@ class Gemma4DecoderLayer(nn.Module):
         torch.FloatTensor, Optional[tuple[torch.FloatTensor, torch.FloatTensor]]
     ]:
         if self._sidp_begin_forward:
-            self._sidp_mgr.begin_forward()
+            self._sidp_mgr.begin_forward(
+                is_decode=forward_batch.forward_mode.is_decode()
+            )
         if self._sidp_profile_enabled:
             self._sidp_mgr.record_cycle_compute_start(self.layer_id)
 

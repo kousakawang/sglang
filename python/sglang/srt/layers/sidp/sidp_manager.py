@@ -66,6 +66,35 @@ class SidpManager:
         self.config = config
         self.dp_size = config.dp_size
         self.dp_rank = config.dp_rank
+        self.external_mode = config.external_mode
+        self.coord_mode = config.coord_mode
+        self.barrier_interval_cycles = config.barrier_interval_cycles
+        # 0 means "all members"; otherwise a fixed subset of M members runs the
+        # barrier (the rest must stay idle). Resolved to dp_size at setup.
+        self.barrier_nptr = config.barrier_nptr
+        # Dynamic nptr: derive the live participant count from a per-forward
+        # host rendezvous instead of the fixed barrier_nptr.
+        self.coord_dynamic_nptr = config.coord_dynamic_nptr
+        # Unified scheduling: all members agree on one forward mode per round.
+        self.coord_unified_schedule = getattr(
+            config, "coord_unified_schedule", False
+        )
+        self.coord_prefill_low_watermark = getattr(
+            config, "coord_prefill_low_watermark", 0.15
+        )
+        # Ablation: keep host rendezvous but skip the device-barrier launch.
+        self.coord_disable_device_barrier = getattr(
+            config, "coord_disable_device_barrier", False
+        )
+        # Last unified mode decided this iteration ("d"/"p"/"i"), read by the
+        # scheduler to gate the outer decode branch and by the observer.
+        self._last_unified_mode = None
+        # Schedule-consistency observability (read-only diagnostics).
+        self.coord_observe = getattr(config, "coord_observe", False)
+        self.coord_observe_dir = getattr(
+            config, "coord_observe_dir", "check_logs/sidp_sched_trace"
+        )
+        self._observer = None
         self.k = config.k
         self.cache_cycles = config.cache_cycles
         self.num_layers = config.num_layers
@@ -215,6 +244,25 @@ class SidpManager:
         ) = None
         self._launch_sync_strategy = NoSyncStrategy()
 
+        # Direction A coordinated_static device barrier (Phase 2). Populated by
+        # _setup_device_barrier() only when coord_mode is enabled.
+        self._device_barrier = None
+        self._bar_state: torch.Tensor | None = None  # int[2] arrive/sense
+        self._nptr: torch.Tensor | None = None  # int[NPTR_RING_DEPTH] participant ring
+        self._bar_ptr: int = 0
+        self._nptr_ptr: int = 0
+        self._barrier_refs: List[torch.Tensor] = []
+        self._barrier_active_this_forward: bool = False
+        # Generational nptr ring (Direction A dynamic nptr). Depth must exceed the
+        # max in-flight forwards (overlap schedule looks ~1 ahead); 4 is safe and
+        # trivially cheap. bpf = barriers launched per forward (set at setup); the
+        # kernel reads slot (bar[1] / bpf) % depth so a later forward's nptr write
+        # lands in a different slot and cannot clobber an in-flight barrier.
+        self._nptr_ring_depth: int = 4
+        self._barriers_per_forward: int = 0
+        self._barrier_round: int = 0  # host-side count of decode forwards launched
+        self._rendezvous = None  # CoordRendezvous when coord_dynamic_nptr
+
     def setup(self, model, model_runner=None):
         """Call after model weights are loaded. Exchanges IPC handles, releases
         non-local weights, allocates rolling buffers, primes P2P routes, and
@@ -228,6 +276,26 @@ class SidpManager:
         ``model_runner`` is accepted for call-site compatibility but is
         intentionally not mutated.
         """
+
+        # External-worker mode (Direction A) forms the SiDP group from N
+        # independent services. Cross-process CUDA IPC rebuilds a peer tensor on
+        # ``src_device = owner_of(lid) = owner member rank`` and enables peer
+        # access for ``dev in range(dp_size)``. Both use the member rank directly
+        # as a physical CUDA ordinal, so this only works when member rank equals
+        # the process's visible CUDA ordinal. server_args enforces
+        # base_gpu_id == member_rank; assert the resulting invariant here so a
+        # misconfigured launch fails loudly instead of doing silent cross-device
+        # IPC. (Native mode already satisfies rank == ordinal by construction.)
+        if self.external_mode:
+            current_ordinal = torch.cuda.current_device()
+            if current_ordinal != self.dp_rank:
+                raise RuntimeError(
+                    "SiDP external-worker mode requires this service's visible "
+                    f"CUDA ordinal ({current_ordinal}) to equal its SiDP member "
+                    f"rank ({self.dp_rank}). Launch each member with "
+                    "base_gpu_id == member_rank and without per-process CUDA "
+                    "device reindexing."
+                )
 
         # D2: Create TCPStore now (all ranks have finished load_model at this point).
         # Rank 0 is master. Non-master ranks retry connection for up to 300s.
@@ -582,6 +650,11 @@ class SidpManager:
         if self.enable_cycle_overlap and self._cycle_layers.get(0):
             self._initialize_cycle_zero()
 
+        # Direction A coordinated_static: allocate + IPC-share the cross-member
+        # barrier state after routes are primed and cycle 0 is resident.
+        if self.coord_mode:
+            self._setup_device_barrier()
+
         # All layers know the forward boundary manager; the current identity
         # path only needs per-layer RAW/WAR hooks on non-local layers. A real
         # compressed codec must bind *all* layers so local owner weights are
@@ -597,6 +670,305 @@ class SidpManager:
 
         if self.enable_debug_logging:
             logger.info(f"[SiDP rank{self.dp_rank}] setup complete")
+
+    def _setup_device_barrier(self):
+        """Allocate + IPC-share the coordinated_static cross-member barrier.
+
+        The barrier state ``bar`` (int[2]: arrive count, sense/generation) lives
+        on the canonical member 0's device and is shared to every member via CUDA
+        IPC, so all members atomically arrive/spin on the same words. Each member
+        keeps a local ``nptr`` (participant count); the basic version fixes it to
+        the full world size. All members must build the barrier component (it JIT
+        compiles once) so the kernel node exists in every captured graph.
+        """
+        from sglang.srt.layers.sidp.device_barrier import SidpDeviceBarrier
+
+        self._device_barrier = SidpDeviceBarrier()
+
+        # Shared bar[2] via raw CUDA IPC (alloc/get/open done natively in the
+        # component so the 64-byte cudaIpcMemHandle_t is created and passed by
+        # value correctly). The barrier kernel dereferences the peer pointer
+        # directly with atomicAdd_system, which needs cudaIpcOpenMemHandle(
+        # LazyEnablePeerAccess) -- not torch reduce_tensor (copy-engine only).
+        bar_key = "sidp/coord/bar_handle"
+        nbytes = self._device_barrier.barrier_state_size_bytes()
+        if self.dp_rank == 0:
+            self._bar_ptr, hex_handle = self._device_barrier.alloc_shared_bar(nbytes)
+            self.store.set(bar_key, hex_handle)
+        else:
+            raw = self.store.get(bar_key)
+            hex_handle = raw.decode("ascii") if isinstance(raw, bytes) else raw
+            self._bar_ptr = self._device_barrier.open_shared_bar(hex_handle)
+
+        # Participant count read at kernel runtime (device int, so a future
+        # rendezvous can lower it without recapturing the graph). 0 resolves to
+        # the full world; a smaller M means only M members run the barrier while
+        # the rest stay idle -- validates partial participation before dynamic
+        # nptr exists.
+        #
+        # Ring of depth NPTR_RING_DEPTH (not a single int): with dynamic nptr the
+        # scheduler writes the next forward's participant count while the previous
+        # forward's barrier may still be in flight on comm_stream. A single slot
+        # would be clobbered mid-barrier (the deadlock we hit). Each forward reads
+        # its own slot -- kernel index (bar[1] / bpf) % depth -- so writes for a
+        # later forward land elsewhere. Every slot starts at resolved_nptr so the
+        # static-nptr path (no rendezvous) is correct for any bar[1] the barrier
+        # reaches.
+        self._barriers_per_forward = self._count_barriers_per_forward()
+        resolved_nptr = self.barrier_nptr if self.barrier_nptr > 0 else self.dp_size
+        self._nptr = torch.full(
+            (self._nptr_ring_depth,), resolved_nptr, dtype=torch.int32, device="cuda"
+        )
+        self._nptr_ptr = self._nptr.data_ptr()
+
+        # Barrier ordering across members: everyone must have opened the shared
+        # bar before any member arrives, or an early arriver could spin on a
+        # not-yet-mapped generation word.
+        torch.cuda.synchronize()
+        try:
+            self.store.set(f"sidp/coord/bar_ready/{self.dp_rank}", "1")
+            self.store.wait(
+                [f"sidp/coord/bar_ready/{r}" for r in range(self.dp_size)]
+            )
+        except RuntimeError as exc:
+            raise RuntimeError(
+                f"SiDP coordinated barrier rendezvous failed at member "
+                f"{self.dp_rank}: {exc}"
+            ) from exc
+        if self.enable_debug_logging:
+            logger.info(
+                f"[SiDP rank{self.dp_rank}] coordinated device barrier ready "
+                f"(K={self.barrier_interval_cycles}, nptr={resolved_nptr}, "
+                f"ring_depth={self._nptr_ring_depth}, "
+                f"barriers_per_forward={self._barriers_per_forward})"
+            )
+
+        # Dynamic nptr: build the per-forward host rendezvous over the same
+        # TCPStore. The live participant count then comes from consensus each
+        # forward instead of the fixed resolved_nptr above.
+        if self.coord_dynamic_nptr:
+            from sglang.srt.layers.sidp.coord_rendezvous import CoordRendezvous
+
+            self._rendezvous = CoordRendezvous(
+                store=self.store,
+                member_rank=self.dp_rank,
+                world_size=self.dp_size,
+            )
+            if self.enable_debug_logging:
+                logger.info(
+                    f"[SiDP rank{self.dp_rank}] dynamic nptr rendezvous enabled"
+                )
+
+        # Schedule-consistency observer (read-only). Built once here so the
+        # scheduler hook can record a row per rendezvous round. Independent of
+        # dynamic nptr: useful to observe divergence even in fixed-nptr runs.
+        if self.coord_observe:
+            from sglang.srt.layers.sidp.coord_observer import CoordScheduleObserver
+
+            self._observer = CoordScheduleObserver(
+                member_rank=self.dp_rank,
+                world_size=self.dp_size,
+                out_dir=self.coord_observe_dir,
+            )
+            if self.enable_debug_logging:
+                logger.info(
+                    f"[SiDP rank{self.dp_rank}] schedule observer -> "
+                    f"{self._observer.path}"
+                )
+
+    @property
+    def coord_rendezvous_enabled(self) -> bool:
+        """Whether the scheduler should drive the per-forward nptr rendezvous."""
+        return self.coord_mode and self.coord_dynamic_nptr and self._rendezvous is not None
+
+    def coord_rendezvous_before_forward(self, wants_forward: bool) -> tuple[bool, int]:
+        """Scheduler hook: vote decode/idle, return (participate, live_nptr).
+
+        Called once per scheduler iteration (both event loops) after the batch is
+        decided and before run_batch. When participate is True the caller runs the
+        forward; live_nptr has already been written to this wave's device barrier
+        ring slot.
+
+        Wave alignment (why we advance on live>0, not on participation): the
+        device barrier's ring slot is ``(bar[1] / bpf) % depth`` and ``bar[1]`` is
+        the SHARED global completed-barrier count. It advances by ``bpf`` in every
+        round some member decodes (live>0). Every member sees the SAME ``live``
+        each round via the rendezvous, so every member advances an identical wave
+        counter -- even in rounds it sits out (prefill). That keeps each member's
+        host-side slot index equal to the global ``bar[1]/bpf`` the kernel reads,
+        so a member that skips a decode round still writes the right slot when it
+        rejoins. Only participating members actually write (they all write the
+        same live into the same slot, so the value is consistent regardless).
+        """
+        participate, live = self._rendezvous.rendezvous(wants_forward)
+        if live > 0:
+            wave = self._barrier_round
+            if participate:
+                self.set_live_nptr(wave, live)
+            self._barrier_round = wave + 1
+        return participate, live
+
+    @property
+    def unified_enabled(self) -> bool:
+        """Whether the scheduler should drive the unified-schedule rendezvous."""
+        return (
+            self.coord_mode
+            and self.coord_unified_schedule
+            and self._rendezvous is not None
+        )
+
+    def coord_unified_decide(
+        self, *, want_prefill: bool, has_running: bool, chunked_must: bool,
+        below_watermark: bool,
+    ) -> str:
+        """Scheduler hook (inside the prefill decision): agree on ONE group mode.
+
+        Called once per iteration by every member from within the prefill decision
+        (after the rank's own intent is known, before any KV is allocated). Runs
+        the unified rendezvous and returns M in {"d","p","i"}.
+
+        This decides INTENT ONLY -- it does NOT write the barrier nptr. The nptr
+        must reflect how many members ACTUALLY run a decode forward this round,
+        which is only known after the batch is finalized (a member with running
+        work may still end up with an empty decode batch after filtering, and it
+        would then launch no barrier). So the barrier live count is set later by
+        the unchanged ``coord_rendezvous_before_forward`` at the event-loop point,
+        which votes on the real ``batch.forward_mode.is_decode()``. Decoupling the
+        two (intent here, nptr there) keeps live == actual barrier arrivals and
+        avoids the count/arrival mismatch that deadlocks the device barrier.
+
+        Cost: two rendezvous rounds per iteration (mode, then nptr), each one
+        set + one wait -- negligible next to a forward.
+        """
+        m = self._rendezvous.rendezvous_unified(
+            want_prefill=want_prefill,
+            has_running=has_running,
+            chunked_must=chunked_must,
+            below_watermark=below_watermark,
+        )
+        self._last_unified_mode = m
+        return m
+
+    @property
+    def last_unified_mode(self):
+        """The most recent unified group mode ("d"/"p"/"i"), or None."""
+        return self._last_unified_mode
+
+    @property
+    def observe_enabled(self) -> bool:
+        """Whether the scheduler should feed per-round observation rows."""
+        return self._observer is not None
+
+    def observe_round(
+        self,
+        *,
+        mode: str,
+        running: int,
+        waiting: int,
+        batch_size: int,
+        kv_used_frac: float,
+        retracted: int,
+        eos_prev: int,
+        participate: bool,
+        live_nptr: int,
+    ) -> None:
+        """Record one round's scheduling decision (read-only diagnostics).
+
+        Keyed by the rendezvous round id, which is aligned across all members, so
+        the offline tool can compare member decisions within the same wave. Called
+        by the scheduler right after coord_rendezvous_before_forward, so the round
+        id is the one that rendezvous just used. No-op unless observing.
+        """
+        if self._observer is None:
+            return
+        # last_round is the aligned wave id; -1 before the first rendezvous (e.g.
+        # a pure-observe run with dynamic nptr off) falls back to a local counter.
+        round_id = getattr(self._rendezvous, "last_round", -1) if self._rendezvous else -1
+        if round_id < 0:
+            round_id = getattr(self, "_observe_local_round", 0)
+            self._observe_local_round = round_id + 1
+        self._observer.record(
+            round_id=round_id,
+            mode=mode,
+            running=running,
+            waiting=waiting,
+            batch_size=batch_size,
+            kv_used_frac=kv_used_frac,
+            retracted=retracted,
+            eos_prev=eos_prev,
+            participate=participate,
+            live_nptr=live_nptr,
+        )
+
+    def close_observer(self) -> None:
+        """Flush and close the schedule observer, if any."""
+        if self._observer is not None:
+            self._observer.close()
+            self._observer = None
+
+    def _count_barriers_per_forward(self) -> int:
+        """Barriers a single decode forward launches (bpf, a setup constant).
+
+        _maybe_launch_barrier fires once per cycle c in [1, num_cycles) with
+        c % K == 0, so bpf = floor((num_cycles - 1) / K). The device kernel uses
+        this to map its shared generation bar[1] back to a per-forward wave index
+        (bar[1] / bpf). Clamped to >=1 to keep the kernel's division well-defined
+        even in degenerate configs where no barrier ever launches (kernel unused).
+        """
+        k = max(self.barrier_interval_cycles, 1)
+        bpf = max(self._num_cycles - 1, 0) // k
+        return max(bpf, 1)
+
+    def _maybe_launch_barrier(self, cycle: int):
+        """Enqueue one device barrier on comm_stream at a K-cycle boundary.
+
+        Called from _enqueue_cycle so the barrier is a normal kernel node inside
+        the captured comm-stream graph. Every member issues the barrier for the
+        same set of cycles (schedule is deterministic across members), so arrive
+        counts match. Cycle 0 is resident/refilled outside the in-forward barrier
+        cadence and is intentionally not gated here.
+        """
+        if not self.coord_mode or self._device_barrier is None:
+            return
+        if self.coord_disable_device_barrier:
+            # Ablation: host rendezvous + peak-shifting stay on, but no device
+            # barrier is enqueued (measure whether host-only sync suffices).
+            return
+        if not self._barrier_active_this_forward:
+            return
+        if cycle <= 0 or cycle % self.barrier_interval_cycles != 0:
+            return
+        self._device_barrier.launch(
+            self._bar_ptr,
+            self._nptr_ptr,
+            self._nptr_ring_depth,
+            self._barriers_per_forward,
+            self.comm_stream.cuda_stream,
+        )
+
+    def set_live_nptr(self, wave: int, n: int) -> None:
+        """Write this wave's participant count into its device barrier ring slot.
+
+        Called by the scheduler (dynamic nptr mode) after the forward-boundary
+        rendezvous, before the forward runs. The barrier kernel reads the ring at
+        runtime (index ``(bar[1] / bpf) % depth``), so writing the device buffer
+        here takes effect for both eager and CUDA Graph replay (the graph captured
+        the pointer, not the value). The write goes to slot ``wave % depth`` -- a
+        different slot than the previous/next wave -- so a later wave's write can
+        never clobber the count an in-flight barrier from this wave still reads.
+        The write is enqueued on the compute stream so it is ordered before this
+        forward's captured barrier kernels execute.
+        """
+        if not self.coord_mode or self._nptr is None:
+            return
+        if self.coord_disable_device_barrier:
+            # No device barrier is launched, so nothing ever reads _nptr -- writing
+            # it would be a dead H2D. Skip it (this ablation is host-sync only).
+            return
+        if n < 1:
+            raise ValueError(f"SiDP live nptr must be >= 1, got {n}")
+        slot = wave % self._nptr_ring_depth
+        self._nptr[slot].fill_(n)
 
     def wait_prefetch(self, layer_id: int):
         """Called BEFORE the MLP GEMM of a non-local layer.
@@ -678,17 +1050,24 @@ class SidpManager:
             self._graph_profiler.record_wait_end(layer_id, compute_stream)
         self.record_compute_and_prefetch_next(layer_id)
 
-    def begin_forward(self):
+    def begin_forward(self, is_decode: bool = True):
         """Start one eager or captured forward with cycle 0 already resident.
 
         The graph-start fork orders cycle 1 after the previous forward. No
         cross-forward event is needed because forwards/graph launches are
         serialized on the model stream and the previous forward ended with a
         comm-stream join.
+
+        ``is_decode`` gates the coordinated device barrier: the basic Phase 2
+        version only aligns decode forwards. Prefill (extend) batch shapes and
+        per-member arrival differ, and without a per-forward rendezvous a
+        fixed-nptr barrier there would hang the group. Prefill runs the normal
+        unbarriered copy path.
         """
         if not self.enable_cycle_overlap:
             return
 
+        self._barrier_active_this_forward = self.coord_mode and is_decode
         compute_stream = torch.cuda.current_stream()
         if self._graph_profiler is not None:
             self._graph_profiler.record_forward_start(compute_stream)
@@ -969,6 +1348,10 @@ class SidpManager:
         if not layers:
             return
         self._queued_cycles.add(cycle)
+        # Direction A: align all members before this cycle's copies begin, every
+        # K cycles. Barrier-then-copy (matches the validated probe) puts the
+        # sense-reversing kernel node ahead of the cycle's DMAs on comm_stream.
+        self._maybe_launch_barrier(cycle)
         if self._graph_profiler is not None:
             self._graph_profiler.record_cycle_comm_start(cycle, self.comm_stream)
         if self._uses_flag_sync:
