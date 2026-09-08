@@ -16,6 +16,15 @@ Flow:
         on cohort-full or timeout, proxy POSTs each request to worker 8100+k
         proxy relays each worker response back to its caller
 
+Passthrough mode (``--passthrough``): skip signature bucketing and cohort
+assembly entirely. Each request is dispatched the instant it arrives to the
+next worker via a global round-robin counter (worker = rolling % world_size).
+This is the right front-end when the device barrier is OFF (G0): cohort
+assembly only exists to keep worker forward shapes aligned for the barrier, so
+without coordination it is pure latency overhead that flattens the arrival
+burst. Passthrough matches sglang-router's round_robin policy but keeps this
+proxy's deep accept backlog and dispatch pool.
+
 Run as a package module (so it ships under the force-synced sglang/ tree):
     python -m sglang.srt.layers.sidp.admission.proxy --world-size 8 ...
 Stdlib + PIL only; no torch/CUDA dependency.
@@ -27,6 +36,8 @@ import argparse
 import json
 import os
 import sys
+import threading
+import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -68,7 +79,9 @@ class ProxyState:
         self.worker_urls = [
             f"http://{HOST}:{WORKER_BASE_PORT + k}" for k in range(args.world_size)
         ]
+        self.world_size = args.world_size
         self.request_timeout = args.request_timeout_s
+        self.passthrough = args.passthrough
         # Dispatch pool sizing is critical: _send_one blocks (synchronous urlopen)
         # for the WHOLE lifetime of a worker request -- prefill + all decode steps
         # -- because the proxy relays non-streaming responses. So the number of
@@ -82,20 +95,44 @@ class ProxyState:
             max_workers=max(args.dispatch_workers, args.world_size),
             thread_name_prefix="dispatch",
         )
-        sig_cfg = SignatureConfig(
-            img_rel_tol=args.img_rel_tol,
-            text_rel_tol=args.text_rel_tol,
-            text_chars_per_token=args.text_chars_per_token,
-            fetch_remote_images=args.fetch_remote_images,
-        )
-        self.assembler = CohortAssembler(
-            service_num=args.world_size,
-            n_min=args.cohort_min_per_service,
-            timeout_ms=args.cohort_wait_timeout_ms,
-            dispatch_fn=self._dispatch,
-            sig_cfg=sig_cfg,
-            duplicate_fill=args.duplicate_fill,
-        )
+        # Passthrough: no signature/cohort layer. A global rolling counter assigns
+        # each arriving request to the next worker; dispatch is immediate.
+        self._rr_lock = threading.Lock()
+        self._rr = 0
+        self._passthrough_stats = {"submitted": 0, "dispatched": 0}
+        if self.passthrough:
+            self.assembler = None
+        else:
+            sig_cfg = SignatureConfig(
+                img_rel_tol=args.img_rel_tol,
+                text_rel_tol=args.text_rel_tol,
+                text_chars_per_token=args.text_chars_per_token,
+                fetch_remote_images=args.fetch_remote_images,
+            )
+            self.assembler = CohortAssembler(
+                service_num=args.world_size,
+                n_min=args.cohort_min_per_service,
+                timeout_ms=args.cohort_wait_timeout_ms,
+                dispatch_fn=self._dispatch,
+                sig_cfg=sig_cfg,
+                duplicate_fill=args.duplicate_fill,
+            )
+
+    @property
+    def stats(self) -> dict:
+        return self._passthrough_stats if self.passthrough else self.assembler.stats
+
+    def submit_passthrough(self, body: dict) -> Ticket:
+        """Immediate round-robin dispatch: one request -> next worker, no cohort."""
+        with self._rr_lock:
+            worker = self._rr
+            self._rr = (self._rr + 1) % self.world_size
+            self._passthrough_stats["submitted"] += 1
+            self._passthrough_stats["dispatched"] += 1
+        ticket = Ticket(body=body, signature=(), submit_ts=time.monotonic())
+        ticket.worker_index = worker
+        self._pool.submit(self._send_one, ticket, worker)
+        return ticket
 
     def _dispatch(self, ticket: Ticket, worker: int) -> None:
         """Consumer callback: send one ticket to its assigned worker.
@@ -123,7 +160,8 @@ class ProxyState:
             ticket.set_error(repr(e))
 
     def close(self) -> None:
-        self.assembler.close()
+        if self.assembler is not None:
+            self.assembler.close()
         self._pool.shutdown(wait=False)
 
 
@@ -145,7 +183,7 @@ def make_handler(state: ProxyState):
             if self.path in ("/health", "/v1/health"):
                 self._send(200, b'{"status":"ok"}')
             elif self.path == "/stats":
-                self._send(200, json.dumps(state.assembler.stats).encode())
+                self._send(200, json.dumps(state.stats).encode())
             else:
                 self._send(404, b'{"error":"not found"}')
 
@@ -161,9 +199,13 @@ def make_handler(state: ProxyState):
                 self._send(400, json.dumps({"error": f"bad body: {e!r}"}).encode())
                 return
 
-            ticket = state.assembler.submit(body)
-            # Block this HTTP handler thread until the cohort dispatch resolves
-            # this ticket (ThreadingHTTPServer gives each request its own thread).
+            # Passthrough dispatches immediately (round-robin); cohort mode buckets
+            # by signature and releases on cohort-full/timeout. Both return a Ticket
+            # the handler thread blocks on (ThreadingHTTPServer = one thread/req).
+            if state.passthrough:
+                ticket = state.submit_passthrough(body)
+            else:
+                ticket = state.assembler.submit(body)
             if not ticket.done.wait(timeout=state.request_timeout + 30):
                 self._send(504, b'{"error":"cohort/admission timeout"}')
                 return
@@ -203,7 +245,19 @@ def parse_args(argv=None) -> argparse.Namespace:
                    help="On timeout, duplicate bucket requests to keep all "
                         "workers active (pure-bandwidth runs). Default: rely on "
                         "dynamic nptr and dispatch a partial cohort.")
-    p.add_argument("--request-timeout-s", type=float, default=300.0)
+    p.add_argument("--request-timeout-s", type=float, default=1800.0,
+                   help="Per-request upper bound for BOTH the proxy->worker "
+                        "urlopen and the client-facing handler wait (the latter is "
+                        "this + 30s). Default 1800s to match the client's own "
+                        "timeout so the proxy is never the tighter gate -- a lower "
+                        "value here aborts requests the workers would still finish "
+                        "(seen as 'cohort/admission timeout' at ~timeout+30s).")
+    p.add_argument("--passthrough", action="store_true",
+                   help="Immediate round-robin dispatch: skip signature bucketing "
+                        "and cohort assembly, send each request to the next worker "
+                        "the moment it arrives. Use when the device barrier is off "
+                        "(no coordination) so cohort assembly's latency is not paid "
+                        "for nothing.")
     return p.parse_args(argv)
 
 
@@ -213,10 +267,13 @@ def main(argv=None) -> int:
     server = AdmissionHTTPServer((HOST, args.port), make_handler(state))
     print(f"[admission] proxy listening on http://{HOST}:{args.port}")
     print(f"[admission] workers: {state.worker_urls}")
-    print(f"[admission] cohort={args.cohort_min_per_service}/worker "
-          f"(size={args.world_size * args.cohort_min_per_service}), "
-          f"timeout={args.cohort_wait_timeout_ms}ms, "
-          f"duplicate_fill={args.duplicate_fill}")
+    if args.passthrough:
+        print("[admission] mode=passthrough (immediate round-robin, no cohort)")
+    else:
+        print(f"[admission] cohort={args.cohort_min_per_service}/worker "
+              f"(size={args.world_size * args.cohort_min_per_service}), "
+              f"timeout={args.cohort_wait_timeout_ms}ms, "
+              f"duplicate_fill={args.duplicate_fill}")
     print("启动ok", flush=True)
     try:
         server.serve_forever()

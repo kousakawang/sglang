@@ -1283,6 +1283,39 @@ class ServerArgs:
         ),
         NS("parallel"),
     ] = "check_logs/sidp_sched_trace"
+    sidp_coord_unified_schedule: A[
+        bool,
+        Arg(
+            help="Enable SiDP unified scheduling: all members agree on a single "
+            "forward mode (all-decode or all-prefill) each round via the "
+            "rendezvous, so prefill/decode never mix across ranks (which stalls "
+            "fast decoders at the host round barrier). decode-wins: defer prefill "
+            "while any rank has running to decode; force a prefill window when a "
+            "rank has no running left or drops below the low watermark. Requires "
+            "--sidp-coord-mode + --sidp-coord-dynamic-nptr.",
+        ),
+        NS("parallel"),
+    ] = False
+    sidp_coord_prefill_low_watermark: A[
+        float,
+        Arg(
+            help="running low-watermark (fraction of --max-running-requests) below "
+            "which a rank wanting prefill forces a group prefill window (soft "
+            "anti-starvation). 0 forces prefill only when running is fully "
+            "drained. Only used with --sidp-coord-unified-schedule.",
+        ),
+        NS("parallel"),
+    ] = 0.15
+    sidp_coord_disable_device_barrier: A[
+        bool,
+        Arg(
+            help="Ablation: keep the SiDP coordinated host rendezvous (per-forward "
+            "vote + peak-shifting phase alignment) but SKIP launching the "
+            "cross-member device barrier. Measures whether host-only sync is "
+            "enough. Requires --sidp-coord-mode. Default False (barrier on).",
+        ),
+        NS("parallel"),
+    ] = False
     dcp_comm_backend: A[
         str,
         Arg(
@@ -6718,10 +6751,28 @@ class ServerArgs:
                 f"sidp_barrier_nptr ({self.sidp_barrier_nptr}) must be in "
                 f"[0, sidp_world_size ({self.sidp_world_size})]; 0 means all"
             )
+            if self.sidp_coord_unified_schedule:
+                assert self.sidp_coord_dynamic_nptr, (
+                    "SiDP unified scheduling (--sidp-coord-unified-schedule) "
+                    "requires --sidp-coord-dynamic-nptr (it reuses the per-forward "
+                    "rendezvous channel to agree on the group forward mode)"
+                )
+                assert 0.0 <= self.sidp_coord_prefill_low_watermark < 1.0, (
+                    "sidp_coord_prefill_low_watermark "
+                    f"({self.sidp_coord_prefill_low_watermark}) must be in [0, 1)"
+                )
         else:
             assert not self.sidp_coord_dynamic_nptr, (
                 "SiDP dynamic nptr (--sidp-coord-dynamic-nptr) requires "
                 "--sidp-coord-mode"
+            )
+            assert not self.sidp_coord_unified_schedule, (
+                "SiDP unified scheduling (--sidp-coord-unified-schedule) requires "
+                "--sidp-coord-mode"
+            )
+            assert not self.sidp_coord_disable_device_barrier, (
+                "--sidp-coord-disable-device-barrier requires --sidp-coord-mode "
+                "(it ablates the barrier within coordinated mode)"
             )
         assert (
             0 <= self.sidp_rdzv_port <= 65535

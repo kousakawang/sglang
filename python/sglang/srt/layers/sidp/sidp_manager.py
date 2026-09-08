@@ -64,6 +64,20 @@ class SidpManager:
         # Dynamic nptr: derive the live participant count from a per-forward
         # host rendezvous instead of the fixed barrier_nptr.
         self.coord_dynamic_nptr = config.coord_dynamic_nptr
+        # Unified scheduling: all members agree on one forward mode per round.
+        self.coord_unified_schedule = getattr(
+            config, "coord_unified_schedule", False
+        )
+        self.coord_prefill_low_watermark = getattr(
+            config, "coord_prefill_low_watermark", 0.15
+        )
+        # Ablation: keep host rendezvous but skip the device-barrier launch.
+        self.coord_disable_device_barrier = getattr(
+            config, "coord_disable_device_barrier", False
+        )
+        # Last unified mode decided this iteration ("d"/"p"/"i"), read by the
+        # scheduler to gate the outer decode branch and by the observer.
+        self._last_unified_mode = None
         # Schedule-consistency observability (read-only diagnostics).
         self.coord_observe = getattr(config, "coord_observe", False)
         self.coord_observe_dir = getattr(
@@ -633,6 +647,52 @@ class SidpManager:
         return participate, live
 
     @property
+    def unified_enabled(self) -> bool:
+        """Whether the scheduler should drive the unified-schedule rendezvous."""
+        return (
+            self.coord_mode
+            and self.coord_unified_schedule
+            and self._rendezvous is not None
+        )
+
+    def coord_unified_decide(
+        self, *, want_prefill: bool, has_running: bool, chunked_must: bool,
+        below_watermark: bool,
+    ) -> str:
+        """Scheduler hook (inside the prefill decision): agree on ONE group mode.
+
+        Called once per iteration by every member from within the prefill decision
+        (after the rank's own intent is known, before any KV is allocated). Runs
+        the unified rendezvous and returns M in {"d","p","i"}.
+
+        This decides INTENT ONLY -- it does NOT write the barrier nptr. The nptr
+        must reflect how many members ACTUALLY run a decode forward this round,
+        which is only known after the batch is finalized (a member with running
+        work may still end up with an empty decode batch after filtering, and it
+        would then launch no barrier). So the barrier live count is set later by
+        the unchanged ``coord_rendezvous_before_forward`` at the event-loop point,
+        which votes on the real ``batch.forward_mode.is_decode()``. Decoupling the
+        two (intent here, nptr there) keeps live == actual barrier arrivals and
+        avoids the count/arrival mismatch that deadlocks the device barrier.
+
+        Cost: two rendezvous rounds per iteration (mode, then nptr), each one
+        set + one wait -- negligible next to a forward.
+        """
+        m = self._rendezvous.rendezvous_unified(
+            want_prefill=want_prefill,
+            has_running=has_running,
+            chunked_must=chunked_must,
+            below_watermark=below_watermark,
+        )
+        self._last_unified_mode = m
+        return m
+
+    @property
+    def last_unified_mode(self):
+        """The most recent unified group mode ("d"/"p"/"i"), or None."""
+        return self._last_unified_mode
+
+    @property
     def observe_enabled(self) -> bool:
         """Whether the scheduler should feed per-round observation rows."""
         return self._observer is not None
@@ -708,6 +768,10 @@ class SidpManager:
         """
         if not self.coord_mode or self._device_barrier is None:
             return
+        if self.coord_disable_device_barrier:
+            # Ablation: host rendezvous + peak-shifting stay on, but no device
+            # barrier is enqueued (measure whether host-only sync suffices).
+            return
         if not self._barrier_active_this_forward:
             return
         if cycle <= 0 or cycle % self.barrier_interval_cycles != 0:
@@ -734,6 +798,10 @@ class SidpManager:
         forward's captured barrier kernels execute.
         """
         if not self.coord_mode or self._nptr is None:
+            return
+        if self.coord_disable_device_barrier:
+            # No device barrier is launched, so nothing ever reads _nptr -- writing
+            # it would be a dead H2D. Skip it (this ablation is host-sync only).
             return
         if n < 1:
             raise ValueError(f"SiDP live nptr must be >= 1, got {n}")

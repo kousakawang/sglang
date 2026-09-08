@@ -1690,6 +1690,14 @@ class Scheduler(
         mgr = self._sidp_coord_manager()
         if mgr is None:
             return
+        # In unified-schedule mode the group forward mode was already decided by a
+        # SEPARATE rendezvous inside the prefill decision (coord_unified_decide).
+        # This plain rendezvous still runs here to set the barrier nptr from the
+        # REAL decode set: it votes on the finalized batch.forward_mode, so live
+        # equals the members that actually launch the barrier this round (a member
+        # that intended decode but finalized an empty batch votes 0 here). The two
+        # rendezvous use different key namespaces + independent round counters, so
+        # they do not interfere.
         wants_forward = (
             batch is not None and batch.forward_mode.is_decode()
         )
@@ -1757,6 +1765,26 @@ class Scheduler(
                 # Cache only a positive resolution; a premature None (manager not
                 # yet built) is re-checked next call rather than cached.
                 self._sidp_coord_manager_cached = mgr
+                return mgr
+        except Exception:
+            return None
+        return None
+
+    def _sidp_unified_manager(self):
+        """Return the SiDP manager iff unified scheduling is on, else None.
+
+        Fast path for the prefill decision: the mode rendezvous (which replaces
+        the plain decode/idle vote) only runs when unified scheduling is active.
+        """
+        cached = getattr(self, "_sidp_unified_manager_cached", None)
+        if cached is not None:
+            return cached
+        try:
+            from sglang.srt.layers.sidp import get_global_sidp_manager
+
+            mgr = get_global_sidp_manager()
+            if mgr is not None and getattr(mgr, "unified_enabled", False):
+                self._sidp_unified_manager_cached = mgr
                 return mgr
         except Exception:
             return None
@@ -3129,8 +3157,16 @@ class Scheduler(
         else:
             # Run decode (skip for prefill-only batches)
             if not running_batch.is_empty() and not running_batch.is_prefill_only:
-                running_batch = self.update_running_batch(running_batch)
-                ret = running_batch if not running_batch.is_empty() else None
+                # SiDP unified scheduling: if the group agreed on a PREFILL (or
+                # IDLE) round, a rank with running but no prefill work must NOT
+                # decode -- that would mix modes (and its decode forward would
+                # launch a device barrier no one else arrives at). Idle instead.
+                umgr = self._sidp_unified_manager()
+                if umgr is not None and umgr.last_unified_mode in ("p", "i"):
+                    ret = None
+                else:
+                    running_batch = self.update_running_batch(running_batch)
+                    ret = running_batch if not running_batch.is_empty() else None
             else:
                 ret = None
 
@@ -3200,22 +3236,37 @@ class Scheduler(
             # Reset batch_is_full to try preemption with a prefill adder.
             running_batch.batch_is_full = False
 
+        # SiDP unified scheduling: instead of each early-return immediately
+        # forcing this rank into decode, collect the "won't prefill" outcome into
+        # ``want_prefill`` and let ALL ranks agree on ONE group mode before any KV
+        # is allocated (design §2). ``umgr`` is None (fast path) in every
+        # non-unified config; then each check returns immediately, byte-for-byte
+        # identical to the original.
+        umgr = self._sidp_unified_manager()
+        want_prefill = True
+        chunked_must = self.chunked_req is not None
+
         if (
             running_batch.batch_is_full or len(self.waiting_queue) == 0
         ) and self.chunked_req is None:
-            return None, running_batch
+            if umgr is None:
+                return None, running_batch
+            want_prefill = False
 
         running_bs = len(running_batch.reqs)
         # Skipped during a chunked prefill: that pass must proceed regardless.
         if (
-            self.min_free_slots_delayer is not None
+            want_prefill
+            and self.min_free_slots_delayer is not None
             and self.chunked_req is None
             and self.min_free_slots_delayer.should_delay(
                 running_bs=running_bs,
                 num_allocatable_reqs=self.get_num_allocatable_reqs(running_bs),
             )
         ):
-            return None, running_batch
+            if umgr is None:
+                return None, running_batch
+            want_prefill = False
 
         # Ignore the check if self.chunked_req is not None.
         # In the non-PP case, when self.chunked_req is not None, num_allocatable_reqs should always be greater than 0,
@@ -3223,12 +3274,43 @@ class Scheduler(
         # In PP case, chunked requests (or dllm requests) can start in one microbatch and end in another microbatch, so the max_running_requests per microbatch should not be strict.
         # Instead, we should always allow chunked requests to be added, otherwise, there will be a memory leak.
         if (
-            self.get_num_allocatable_reqs(running_bs) <= 0
+            want_prefill
+            and self.get_num_allocatable_reqs(running_bs) <= 0
             and self.chunked_req is None
             and not self.enable_priority_preemption
         ):
             running_batch.batch_is_full = True
-            return None, running_batch
+            if umgr is None:
+                return None, running_batch
+            want_prefill = False
+
+        # Unified decision point: this rank's intent (want_prefill / chunked_must)
+        # is now known from the real predicates above WITHOUT any KV allocation.
+        # Agree on one group mode M, then gate. Replaces the plain decode/idle
+        # rendezvous when unified is on (do not also call the other one).
+        if umgr is not None:
+            has_running = (
+                not running_batch.is_empty() and not running_batch.is_prefill_only
+            )
+            lw = umgr.coord_prefill_low_watermark
+            below_wm = bool(
+                lw > 0
+                and self.max_running_requests
+                and running_bs < lw * self.max_running_requests
+            )
+            m = umgr.coord_unified_decide(
+                want_prefill=want_prefill,
+                has_running=bool(has_running),
+                chunked_must=chunked_must,
+                below_watermark=below_wm,
+            )
+            # A chunked-prefill rank must finish its prefill regardless of M.
+            # Otherwise M!="p" (group decodes/idles) or this rank has nothing to
+            # prefill -> do not build prefill here. The outer branch then runs
+            # decode (M=="d") or idles (M=="p"/"i", gated in get_next_batch_to_run),
+            # so ranks never mix modes.
+            if not chunked_must and (m != "p" or not want_prefill):
+                return None, running_batch
 
         # Get priority queue
         self.policy.calc_priority(self.waiting_queue, running_batch)
@@ -3236,7 +3318,7 @@ class Scheduler(
         if TEST_RETRACT and running_bs > TEST_RETRACT_NO_PREFILL_BS:
             # If we are testing retraction and the running batch size exceeds
             # TEST_RETRACT_NO_PREFILL_BS, we skip the prefill to keep the requests
-            # in the waiting queue.
+            # in the waiting queue. (test-only; not folded into the unified vote.)
             return None, running_batch
 
         # Determine chunked_prefill_size for this batch

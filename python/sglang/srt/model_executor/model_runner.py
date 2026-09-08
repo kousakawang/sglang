@@ -1202,6 +1202,15 @@ class ModelRunner:
                 self.server_args, "sidp_coord_observe_dir",
                 "check_logs/sidp_sched_trace",
             ),
+            coord_unified_schedule=getattr(
+                self.server_args, "sidp_coord_unified_schedule", False
+            ),
+            coord_prefill_low_watermark=getattr(
+                self.server_args, "sidp_coord_prefill_low_watermark", 0.15
+            ),
+            coord_disable_device_barrier=getattr(
+                self.server_args, "sidp_coord_disable_device_barrier", False
+            ),
             k=self.server_args.sidp_k,
             cache_cycles=self.server_args.sidp_cache_cycles,
             rdzv_port=self.server_args.sidp_rdzv_port,

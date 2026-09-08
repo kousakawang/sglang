@@ -42,6 +42,23 @@ class SidpConfig:
     # divergence. Pure logging: does not change any scheduling or barrier behavior.
     coord_observe: bool = False
     coord_observe_dir: str = "check_logs/sidp_sched_trace"
+    # Unified scheduling (Direction A): when True, all members agree on a single
+    # forward mode (all-decode or all-prefill) each round via the rendezvous, so
+    # prefill/decode never mix across ranks (which would stall the fast decoders
+    # at the host round barrier). Policy: decode-wins (defer prefill while any
+    # rank has running to decode); force a prefill window when a rank has no
+    # running left (would idle otherwise) or drops below the low watermark.
+    # Requires coord_mode + coord_dynamic_nptr (needs the rendezvous channel).
+    coord_unified_schedule: bool = False
+    # running low-watermark (fraction of max_running_requests) below which a rank
+    # that wants prefill forces a group prefill window (soft anti-starvation). 0
+    # means only force prefill when running is fully drained.
+    coord_prefill_low_watermark: float = 0.15
+    # Ablation: when True, coord_mode keeps the host-side rendezvous (per-forward
+    # vote + peak-shifting phase alignment) but SKIPS launching the cross-member
+    # device barrier. Used to measure whether host-only sync is enough or the
+    # device barrier is actually pulling weight. Default False = normal barrier.
+    coord_disable_device_barrier: bool = False
     num_layers: int = 0
     transfer_dtype: str = "same"
     enable_cycle_overlap: bool = False
