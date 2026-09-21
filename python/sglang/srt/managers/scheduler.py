@@ -656,6 +656,13 @@ class Scheduler(
         self.is_initializing = False
         self.init_startup_timing_summary()
 
+        # Opt-in, CPU-metadata-only resource trace for the offline simulator.
+        from sglang.srt.managers.scheduler_components.sidp_resource_trace import (
+            maybe_install_resource_trace,
+        )
+
+        maybe_install_resource_trace(self)
+
     def init_startup_timing_begin(self) -> None:
         self.scheduler_startup_begin = time.perf_counter()
 

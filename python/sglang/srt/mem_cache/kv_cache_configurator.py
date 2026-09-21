@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import math
+import os
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Optional
 
@@ -1633,6 +1634,12 @@ class KVCacheConfigurator:
                 / 1024,
             )
         rest_memory = available_gpu_memory - slack_gb
+        if os.environ.get("SIDP_RESOURCE_TRACE_DIR"):
+            from sglang.srt.managers.scheduler_components.sidp_resource_trace import probe_cache_budget
+
+            # The research budget covers Mamba states AND KV. Clamp before
+            # the native Mamba split, not only its remaining Full KV budget.
+            rest_memory = probe_cache_budget(self, int(rest_memory * (1 << 30))) / (1 << 30)
         if self.mambaish_config is not None:
             rest_memory = self._handle_max_mamba_cache(rest_memory)
 
@@ -1804,6 +1811,7 @@ class KVCacheConfigurator:
         config = configurator.calculate_pool_sizes(
             budget_bytes, get_schedule().page_size
         )
+        local_profile = config
         max_tokens = self._apply_token_constraints(config.max_total_num_tokens)
         if cap_tokens is not None:
             max_tokens = min(max_tokens, cap_tokens)
@@ -1811,6 +1819,10 @@ class KVCacheConfigurator:
             config = configurator.calculate_pool_sizes_from_max_tokens(
                 max_tokens, get_schedule().page_size
             )
+        if os.environ.get("SIDP_RESOURCE_TRACE_DIR"):
+            from sglang.srt.managers.scheduler_components.sidp_resource_trace import record_cache_budget_resolution
+
+            record_cache_budget_resolution(self, budget_bytes, local_profile, config)
         return config
 
     def _handle_max_mamba_cache(self, total_rest_memory):
