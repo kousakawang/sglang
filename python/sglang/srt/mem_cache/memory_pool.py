@@ -2320,6 +2320,85 @@ class MHATokenToKVPool(KVCache):
         if not async_copy:
             current_platform.synchronize()
 
+    def offload_layers(
+        self,
+        indices,
+        layer_ids,
+        async_copy: bool = False,
+        pin_memory: bool = False,
+    ):
+        """Scheme B layer-granularity offload: snapshot only ``layer_ids`` (LOCAL
+        layer indices into this pool, 0..layer_num-1) of the given slot
+        ``indices`` to host.
+
+        Unlike ``get_cpu_copy`` (which copies ALL layers of a request), this
+        copies a chosen subset so the resident fraction ``f`` can keep the rest
+        on-GPU. Layer SELECTION (e.g. the "trailing k layers") is the caller's
+        job; this method just moves whatever ``layer_ids`` it is handed. Reuses
+        the same chunked / pinned / async D2H path as ``get_cpu_copy``.
+
+        Returns ``{layer_id: [[k_cpu, v_cpu], ...chunks]}`` (self-describing so
+        ``load_layers`` knows which layer each blob belongs to)."""
+        assert not self.use_hnd, (
+            "layer offload indexes by slot (NHD); HND KV cache "
+            "(SGLANG_USE_HND_KVCACHE) is not supported with CPU offload yet."
+        )
+        if not async_copy:
+            current_platform.synchronize()
+        host_state = {}
+        chunk_size = self.cpu_offloading_chunk_size
+        for layer_id in layer_ids:
+            chunks = []
+            for i in range(0, len(indices), chunk_size):
+                chunk_indices = indices[i : i + chunk_size]
+                k_cpu = _copy_to_cpu(
+                    self.k_buffer[layer_id][chunk_indices],
+                    pin_memory=pin_memory,
+                    non_blocking=True,
+                )
+                v_cpu = _copy_to_cpu(
+                    self.v_buffer[layer_id][chunk_indices],
+                    pin_memory=pin_memory,
+                    non_blocking=True,
+                )
+                chunks.append([k_cpu, v_cpu])
+            host_state[layer_id] = chunks
+        if not async_copy:
+            current_platform.synchronize()
+        return host_state
+
+    def load_layers(
+        self,
+        host_state,
+        indices,
+        async_copy: bool = False,
+    ):
+        """Inverse of ``offload_layers``: copy each stored layer's host blobs
+        back into this pool's ``k_buffer``/``v_buffer`` at ``indices``.
+
+        ``host_state`` is the dict returned by ``offload_layers`` (keys = LOCAL
+        layer indices). Mirrors ``load_cpu_copy``'s chunked H2D path."""
+        assert not self.use_hnd, (
+            "layer offload indexes by slot (NHD); HND KV cache "
+            "(SGLANG_USE_HND_KVCACHE) is not supported with CPU offload yet."
+        )
+        if not async_copy:
+            current_platform.synchronize()
+        chunk_size = self.cpu_offloading_chunk_size
+        for layer_id, chunks in host_state.items():
+            for i in range(0, len(indices), chunk_size):
+                chunk_indices = indices[i : i + chunk_size]
+                k_cpu, v_cpu = chunks[i // chunk_size]
+                assert k_cpu.shape[0] == v_cpu.shape[0] == len(chunk_indices)
+                self.k_buffer[layer_id][chunk_indices] = k_cpu.to(
+                    self.k_buffer[0].device, non_blocking=True
+                )
+                self.v_buffer[layer_id][chunk_indices] = v_cpu.to(
+                    self.v_buffer[0].device, non_blocking=True
+                )
+        if not async_copy:
+            current_platform.synchronize()
+
     def _get_key_buffer(self, layer_id: int):
         # for internal use of referencing
         local_layer_id = layer_id - self.start_layer
