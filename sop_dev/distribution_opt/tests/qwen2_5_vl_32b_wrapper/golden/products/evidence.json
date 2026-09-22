@@ -1,0 +1,17 @@
+{
+  "analysis_source_sha256": "80e4b9481d1e1f2b2bd84a7bbe059435a38d0276846eaf9e9cab921e9ec5ecf4",
+  "catalogue": "../catalogue.json",
+  "config": "../task_config.resolved.json",
+  "environment": "../environment.json",
+  "result_sha256": {
+    "baseline": "0d74e54c1576e16456e84649452c350f351b4a72a538737898fa9798af881b5d",
+    "n04_multi_pairs": "395ddb85afd352cc7ffa474b818281b90f7920430925b00de01f391ca2831132",
+    "n04_multi_uniform": "74f48ff01738bca7deecd5cd370cffec5d1b7a04fc1188e33c4ecd708c4fd4fa",
+    "n04_single_tail": "0004f852a26318481102f6d715ee3174ab323e30ba8b1c870369d7263c84f287",
+    "n04_single_uniform": "11b7f202d1d605430b14194effd683b2c487eccec5ee6929878c3c100f6e1466",
+    "n06_multi_pairs": "05e7881b3c41de2e529ee79bbe4ad7da6db9a8f2f6f3d6ca84e16d379f855b90",
+    "n06_multi_uniform": "31e2fff624f2268fdb131ffd6607023d7911ceb0c5bd78b647ecd25ca28f4156",
+    "n06_single_tail": "dfede7510cecb2da760faee56ed4e8d995e42be01e5829e98bde1250492f9c47",
+    "n06_single_uniform": "770024780c4b99563b3aa5e73305dd1f3ce844d35a3787ea53e5ba8d47396537"
+  }
+}

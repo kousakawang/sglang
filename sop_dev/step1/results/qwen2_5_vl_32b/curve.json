@@ -1,0 +1,163 @@
+[
+  {
+    "batch_size": 1,
+    "executed_batch": 1,
+    "cuda_graph": true,
+    "context_bucket_start": 12288,
+    "context_bucket_end": 14336,
+    "context_min": 13198,
+    "context_p50": 13326,
+    "context_p90": 13454,
+    "context_max": 13518,
+    "windows": 6,
+    "independent_trials": 1,
+    "trial_ids": [
+      "static_c1_r1"
+    ],
+    "forward_ms": 22.8160646226671,
+    "tokens_per_second": 43.82876786764221,
+    "q_trial_min": 43.82876786764221,
+    "q_trial_max": 43.82876786764221,
+    "q_trial_cv": null,
+    "q_window_min": 43.55584197759402,
+    "q_window_max": 44.216364854278034
+  },
+  {
+    "batch_size": 1,
+    "executed_batch": 1,
+    "cuda_graph": true,
+    "context_bucket_start": 14336,
+    "context_bucket_end": 16384,
+    "context_min": 14390,
+    "context_p50": 14518,
+    "context_p90": 14646,
+    "context_max": 14710,
+    "windows": 6,
+    "independent_trials": 1,
+    "trial_ids": [
+      "static_c3_r1"
+    ],
+    "forward_ms": 23.07385296291775,
+    "tokens_per_second": 43.339099092254386,
+    "q_trial_min": 43.339099092254386,
+    "q_trial_max": 43.339099092254386,
+    "q_trial_cv": null,
+    "q_window_min": 42.666199079198456,
+    "q_window_max": 43.80646174721848
+  },
+  {
+    "batch_size": 2,
+    "executed_batch": 2,
+    "cuda_graph": true,
+    "context_bucket_start": 12288,
+    "context_bucket_end": 14336,
+    "context_min": 12476,
+    "context_p50": 12796,
+    "context_p90": 14309,
+    "context_max": 14437,
+    "windows": 6,
+    "independent_trials": 1,
+    "trial_ids": [
+      "static_c8_r1"
+    ],
+    "forward_ms": 26.600543975830078,
+    "tokens_per_second": 75.1864323457915,
+    "q_trial_min": 75.1864323457915,
+    "q_trial_max": 75.1864323457915,
+    "q_trial_cv": null,
+    "q_window_min": 72.973793044574,
+    "q_window_max": 79.64745887952009
+  },
+  {
+    "batch_size": 3,
+    "executed_batch": 4,
+    "cuda_graph": true,
+    "context_bucket_start": 12288,
+    "context_bucket_end": 14336,
+    "context_min": 13198,
+    "context_p50": 13899,
+    "context_p90": 14852,
+    "context_max": 14980,
+    "windows": 6,
+    "independent_trials": 1,
+    "trial_ids": [
+      "static_c3_r1"
+    ],
+    "forward_ms": 30.62616644965278,
+    "tokens_per_second": 97.95545273130364,
+    "q_trial_min": 97.95545273130364,
+    "q_trial_max": 97.95545273130364,
+    "q_trial_cv": null,
+    "q_window_min": 97.62875882531462,
+    "q_window_max": 98.25909559331386
+  },
+  {
+    "batch_size": 4,
+    "executed_batch": 4,
+    "cuda_graph": true,
+    "context_bucket_start": 12288,
+    "context_bucket_end": 14336,
+    "context_min": 13771,
+    "context_p50": 14071,
+    "context_p90": 14660,
+    "context_max": 14724,
+    "windows": 2,
+    "independent_trials": 1,
+    "trial_ids": [
+      "static_c8_r1"
+    ],
+    "forward_ms": 33.36444091796875,
+    "tokens_per_second": 119.88811710750892,
+    "q_trial_min": 119.88811710750892,
+    "q_trial_max": 119.88811710750892,
+    "q_trial_cv": null,
+    "q_window_min": 119.68150249568542,
+    "q_window_max": 120.09544633976145
+  },
+  {
+    "batch_size": 4,
+    "executed_batch": 4,
+    "cuda_graph": true,
+    "context_bucket_start": 14336,
+    "context_bucket_end": 16384,
+    "context_min": 13899,
+    "context_p50": 14327,
+    "context_p90": 14852,
+    "context_max": 14980,
+    "windows": 4,
+    "independent_trials": 1,
+    "trial_ids": [
+      "static_c8_r1"
+    ],
+    "forward_ms": 33.50637690226237,
+    "tokens_per_second": 119.38026041036737,
+    "q_trial_min": 119.38026041036737,
+    "q_trial_max": 119.38026041036737,
+    "q_trial_cv": null,
+    "q_window_min": 118.90175174886868,
+    "q_window_max": 119.62658674848727
+  },
+  {
+    "batch_size": 5,
+    "executed_batch": 8,
+    "cuda_graph": true,
+    "context_bucket_start": 12288,
+    "context_bucket_end": 14336,
+    "context_min": 12376,
+    "context_p50": 13467,
+    "context_p90": 14514,
+    "context_max": 14706,
+    "windows": 6,
+    "independent_trials": 1,
+    "trial_ids": [
+      "static_c8_r1"
+    ],
+    "forward_ms": 37.57128567165799,
+    "tokens_per_second": 133.08035406868618,
+    "q_trial_min": 133.08035406868618,
+    "q_trial_max": 133.08035406868618,
+    "q_trial_cv": null,
+    "q_window_min": 132.4004799355776,
+    "q_window_max": 133.84633105781137
+  }
+]

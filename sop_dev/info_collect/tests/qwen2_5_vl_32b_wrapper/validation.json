@@ -1,0 +1,40 @@
+{
+  "additional_comparator_checks": [
+    "missing file rejected",
+    "extra file rejected",
+    "empty golden rejected"
+  ],
+  "golden_copied_verbatim_from": "check_logs/qwen_info_collect_v2/products",
+  "golden_sha256": {
+    "candidate_context.json": "83d43d49d6e3d7b86de141ee8eb80a5eb3b0b215cc793c98bee060c683a792ca",
+    "capacity_estimates.json": "9985d989b5a92f9ea6a1a7c716514fd0b378b971c139fcf5c734213dc33e8b6a",
+    "plan_inventory.json": "59ee46752403331374f1e25818ff51d90df69a658bfeb4a1eda17549a039dd84",
+    "provenance.json": "651c5997b9992ffb7f241f47f5842d1e51fbc934e8317840571e08f88157060f",
+    "report.md": "810ed027a7939b6d5a3396a4f572b4e7c85f91299ce2214523d142bebc5d4247",
+    "weight_inventory.json": "2baf2cf6e94a233c04e15cd9c3584c8e49265f5b2c9dc6c9237be09ea9a240a1",
+    "workload.json": "385d90c8f59d6ce7486f7159f038fb3c17bbda8d9cb1290463ead86c288b7ad4"
+  },
+  "independent_runs": [
+    "check_logs/qwen_info_collect_v2/products",
+    "check_logs/qwen_info_collect_v3/products"
+  ],
+  "negative_numeric_mutation": {
+    "comparison": {
+      "compared_files": 7,
+      "differences": [
+        {
+          "file": "weight_inventory.json",
+          "reason": "bytes_differ"
+        }
+      ],
+      "equal": false
+    },
+    "returncode": 1
+  },
+  "positive": {
+    "compared_files": 7,
+    "differences": [],
+    "equal": true
+  },
+  "scope": "All seven product files compared byte-for-byte; no ignored fields/tolerance. Runtime checks are separate execution records."
+}

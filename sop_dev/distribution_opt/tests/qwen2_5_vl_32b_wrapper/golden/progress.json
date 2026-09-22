@@ -1,0 +1,10 @@
+{
+  "analysis_revision": "v2: raw rates retained; common-input rates rank placements to remove observed batch-mixture confounding",
+  "phase": "complete",
+  "selection_ready": true,
+  "top3": [
+    "n06_single_tail",
+    "n06_single_uniform",
+    "n06_multi_uniform"
+  ]
+}

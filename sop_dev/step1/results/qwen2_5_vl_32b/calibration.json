@@ -1,0 +1,68 @@
+[
+  {
+    "batch_size": 1,
+    "executed_batch": 1,
+    "cuda_graph": true,
+    "context_bucket_start": 12288,
+    "dynamic_steps": 1594,
+    "dynamic_forward_ms_p50": 22.787856101989746,
+    "dynamic_forward_ms_p95": 23.111167907714844,
+    "static_forward_ms": 22.8160646226671,
+    "relative_difference": 0.0012378751450379255
+  },
+  {
+    "batch_size": 1,
+    "executed_batch": 1,
+    "cuda_graph": true,
+    "context_bucket_start": 14336,
+    "dynamic_steps": 2562,
+    "dynamic_forward_ms_p50": 23.12587261199951,
+    "dynamic_forward_ms_p95": 23.367647171020508,
+    "static_forward_ms": 23.07385296291775,
+    "relative_difference": -0.0022494134580144376
+  },
+  {
+    "batch_size": 2,
+    "executed_batch": 2,
+    "cuda_graph": true,
+    "context_bucket_start": 12288,
+    "dynamic_steps": 3007,
+    "dynamic_forward_ms_p50": 27.273984909057617,
+    "dynamic_forward_ms_p95": 27.841279983520508,
+    "static_forward_ms": 26.600543975830078,
+    "relative_difference": -0.024691695601983366
+  },
+  {
+    "batch_size": 4,
+    "executed_batch": 4,
+    "cuda_graph": true,
+    "context_bucket_start": 12288,
+    "dynamic_steps": 1858,
+    "dynamic_forward_ms_p50": 33.07043266296387,
+    "dynamic_forward_ms_p95": 33.42851257324219,
+    "static_forward_ms": 33.36444091796875,
+    "relative_difference": 0.008890366146740769
+  },
+  {
+    "batch_size": 4,
+    "executed_batch": 4,
+    "cuda_graph": true,
+    "context_bucket_start": 14336,
+    "dynamic_steps": 1699,
+    "dynamic_forward_ms_p50": 33.42784118652344,
+    "dynamic_forward_ms_p95": 33.90047836303711,
+    "static_forward_ms": 33.50637690226237,
+    "relative_difference": 0.002349410340342084
+  },
+  {
+    "batch_size": 5,
+    "executed_batch": 8,
+    "cuda_graph": true,
+    "context_bucket_start": 12288,
+    "dynamic_steps": 4228,
+    "dynamic_forward_ms_p50": 37.765024185180664,
+    "dynamic_forward_ms_p95": 38.2393913269043,
+    "static_forward_ms": 37.57128567165799,
+    "relative_difference": -0.005130104314846395
+  }
+]

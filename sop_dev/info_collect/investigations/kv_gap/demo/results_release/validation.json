@@ -1,0 +1,21 @@
+{
+  "source_sha256": "ba22d97456109693b169cfad17ddff62ac694367aa2a5ba5a0d9690f146a035b",
+  "evidence_sha256": {
+    "lifecycle.json": "61cf43148449c653b22a4437c6a523612103a58e5bd7bb29a7b910d67a9e4cfd",
+    "raw.json": "35c176c31271ea2876cd8543db287c4267382d12ce08cc0473eb17585f9a59dc",
+    "torch.json": "ebfdfb6196b14c615af53b4e59c1e1eb84c2dc3865cb4a39204e3bf3299e5276"
+  },
+  "tensor_object_released": true,
+  "source_allocator_after_cleanup": {
+    "allocated_bytes": 0,
+    "reserved_bytes": 0
+  },
+  "source_context_active_after_torch_cleanup": 1,
+  "source_context_active_after_raw_close": 0,
+  "all_bytes_equal": {
+    "torch": true,
+    "raw": true
+  },
+  "gpu_process_set_restored": true,
+  "framework_hashes_unchanged": true
+}

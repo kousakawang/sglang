@@ -1,0 +1,75 @@
+# Agent 已在目标服务器/容器内的示例。先核对路径、GPU 和端口归属。
+schema_version: 1
+task:
+  name: qwen2_5_vl_32b_native_decode
+  run_id: auto
+execution:
+  mode: direct
+  agent_workdir: /data00/kousaka/dp_comm_weight
+  runtime_workdir: /data00/kousaka/dp_comm_weight
+  python_command:
+  - python3
+  extra_instructions: ''
+  instruction_files: []
+model:
+  path: /data00/models/Qwen2.5-VL-32B-Instruct
+resources:
+  gpu_ids:
+  - 0
+  tp: 1
+  dp: 1
+  pp: 1
+  sidp_enabled: false
+  owned_service_description: GPU 0、端口 8080 用于本实验；只重启已核实属于本实验的服务。
+service:
+  launch_command: python3 start_server_sidp.py
+  environment: {}
+  base_url: http://127.0.0.1:8080
+  health_url: http://127.0.0.1:8080/health
+  stop_command: ''
+workload:
+  test_command: python3 run_test.py
+  data_paths:
+  - tt_full_posts_en_40M_non_overlap_sample_10000_l1.cn.jsonl
+  description: 原始视频请求；媒体缓存 /mnt/tt_data；保留默认生成参数和 EOS。
+  controls:
+    concurrency: --concurrency
+    request_count: --limit
+    sample_offset: --offset
+    output: --output
+  allowed_changes:
+  - concurrency
+  - request_count
+  - sample_offset
+  - output
+  output_validation: runtime_only
+  business_validation_instructions: ''
+experiment:
+  initial_concurrencies:
+  - 1
+  - 2
+  - 4
+  max_concurrency: 16
+  max_requests_per_trial: 32
+  max_trials: 24
+  trial_timeout_s: 1800
+  connection_retries: 3
+  clear_kv_cache_before_trial: true
+  capacity_repeats: 3
+  static:
+    independent_trials: 3
+    min_windows_per_point: 9
+    sample_every: 64
+    windows_per_batch_per_trial: 6
+    replays_per_window: 12
+  gate:
+    minimum_gain: 0.05
+    max_trial_cv: 0.03
+  context_bucket_tokens: 2048
+artifacts:
+  runtime_root: check_logs
+  agent_root: check_logs
+  collection_instructions: Agent 与服务在同一文件系统，直接读取运行目录，无需同步。
+lifecycle:
+  on_finish: keep_running
+notes: 当前原生启动默认 mem_fraction_static=0.8、Graph 最大 B=128；先核对实际生效配置。

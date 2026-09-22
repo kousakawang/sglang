@@ -1,0 +1,3779 @@
+{
+  "adapter": "qwen2_5_vl_bf16_tp1_pp1_8g",
+  "environment": {
+    "devices": [
+      {
+        "cuda_runtime": "13.0",
+        "gpu": 0,
+        "gpu_uuid": "46a95617-1dfb-ab7c-e8f9-92fda8ee5476",
+        "name": "NVIDIA H20",
+        "ready": true,
+        "torch_version": "2.11.0+cu130",
+        "total_bytes": 102625181696,
+        "unique_imports": 14
+      },
+      {
+        "cuda_runtime": "13.0",
+        "gpu": 1,
+        "gpu_uuid": "2b7cceac-b76c-945d-805f-eba1d0648aea",
+        "name": "NVIDIA H20",
+        "ready": true,
+        "torch_version": "2.11.0+cu130",
+        "total_bytes": 102625181696,
+        "unique_imports": 14
+      },
+      {
+        "cuda_runtime": "13.0",
+        "gpu": 2,
+        "gpu_uuid": "6dd35e2b-beab-aa0c-e00d-31ba9b9bffc8",
+        "name": "NVIDIA H20",
+        "ready": true,
+        "torch_version": "2.11.0+cu130",
+        "total_bytes": 102625181696,
+        "unique_imports": 14
+      },
+      {
+        "cuda_runtime": "13.0",
+        "gpu": 3,
+        "gpu_uuid": "e82a1af8-de28-f2ab-25da-b1f59410a7b5",
+        "name": "NVIDIA H20",
+        "ready": true,
+        "torch_version": "2.11.0+cu130",
+        "total_bytes": 102625181696,
+        "unique_imports": 14
+      },
+      {
+        "cuda_runtime": "13.0",
+        "gpu": 4,
+        "gpu_uuid": "a17cc792-983f-2636-b0fa-52112085ccb0",
+        "name": "NVIDIA H20",
+        "ready": true,
+        "torch_version": "2.11.0+cu130",
+        "total_bytes": 102625181696,
+        "unique_imports": 14
+      },
+      {
+        "cuda_runtime": "13.0",
+        "gpu": 5,
+        "gpu_uuid": "d21c99fa-819a-24fa-a43d-89134e3ea6ce",
+        "name": "NVIDIA H20",
+        "ready": true,
+        "torch_version": "2.11.0+cu130",
+        "total_bytes": 102625181696,
+        "unique_imports": 14
+      },
+      {
+        "cuda_runtime": "13.0",
+        "gpu": 6,
+        "gpu_uuid": "e83909fd-cb9e-0a91-f4f2-02d179b57a6d",
+        "name": "NVIDIA H20",
+        "ready": true,
+        "torch_version": "2.11.0+cu130",
+        "total_bytes": 102625181696,
+        "unique_imports": 14
+      },
+      {
+        "cuda_runtime": "13.0",
+        "gpu": 7,
+        "gpu_uuid": "8322c1f9-5c6f-3ec2-44aa-5b89afabe9be",
+        "name": "NVIDIA H20",
+        "ready": true,
+        "torch_version": "2.11.0+cu130",
+        "total_bytes": 102625181696,
+        "unique_imports": 14
+      }
+    ],
+    "driver": "535.161.08",
+    "topology": "\t\u001b[4mGPU0\tGPU1\tGPU2\tGPU3\tGPU4\tGPU5\tGPU6\tGPU7\tNIC0\tNIC1\tNIC2\tNIC3\tNIC4\tNIC5\tNIC6\tNIC7\tCPU Affinity\tNUMA Affinity\tGPU NUMA ID\u001b[0m\nGPU0\t X \tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\tPIX\tNODE\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t0-47,96-143\t0\t\tN/A\nGPU1\tNV18\t X \tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\tNODE\tPIX\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t0-47,96-143\t0\t\tN/A\nGPU2\tNV18\tNV18\t X \tNV18\tNV18\tNV18\tNV18\tNV18\tNODE\tNODE\tPIX\tNODE\tSYS\tSYS\tSYS\tSYS\t0-47,96-143\t0\t\tN/A\nGPU3\tNV18\tNV18\tNV18\t X \tNV18\tNV18\tNV18\tNV18\tNODE\tNODE\tNODE\tPIX\tSYS\tSYS\tSYS\tSYS\t0-47,96-143\t0\t\tN/A\nGPU4\tNV18\tNV18\tNV18\tNV18\t X \tNV18\tNV18\tNV18\tSYS\tSYS\tSYS\tSYS\tPIX\tNODE\tNODE\tNODE\t48-95,144-191\t1\t\tN/A\nGPU5\tNV18\tNV18\tNV18\tNV18\tNV18\t X \tNV18\tNV18\tSYS\tSYS\tSYS\tSYS\tNODE\tPIX\tNODE\tNODE\t48-95,144-191\t1\t\tN/A\nGPU6\tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\t X \tNV18\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tPIX\tNODE\t48-95,144-191\t1\t\tN/A\nGPU7\tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\tNV18\t X \tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tNODE\tPIX\t48-95,144-191\t1\t\tN/A\nNIC0\tPIX\tNODE\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t X \tNODE\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t\t\t\t\nNIC1\tNODE\tPIX\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\tNODE\t X \tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t\t\t\t\nNIC2\tNODE\tNODE\tPIX\tNODE\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\t X \tNODE\tSYS\tSYS\tSYS\tSYS\t\t\t\t\nNIC3\tNODE\tNODE\tNODE\tPIX\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tNODE\t X \tSYS\tSYS\tSYS\tSYS\t\t\t\t\nNIC4\tSYS\tSYS\tSYS\tSYS\tPIX\tNODE\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\t X \tNODE\tNODE\tNODE\t\t\t\t\nNIC5\tSYS\tSYS\tSYS\tSYS\tNODE\tPIX\tNODE\tNODE\tSYS\tSYS\tSYS\tSYS\tNODE\t X \tNODE\tNODE\t\t\t\t\nNIC6\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tPIX\tNODE\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\t X \tNODE\t\t\t\t\nNIC7\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tNODE\tPIX\tSYS\tSYS\tSYS\tSYS\tNODE\tNODE\tNODE\t X \t\t\t\t\n\nLegend:\n\n  X    = Self\n  SYS  = Connection traversing PCIe as well as the SMP interconnect between NUMA nodes (e.g., QPI/UPI)\n  NODE = Connection traversing PCIe as well as the interconnect between PCIe Host Bridges within a NUMA node\n  PHB  = Connection traversing PCIe as well as a PCIe Host Bridge (typically the CPU)\n  PXB  = Connection traversing multiple PCIe bridges (without traversing the PCIe Host Bridge)\n  PIX  = Connection traversing at most a single PCIe bridge\n  NV#  = Connection traversing a bonded set of # NVLinks\n\nNIC Legend:\n\n  NIC0: mlx5_1\n  NIC1: mlx5_2\n  NIC2: mlx5_3\n  NIC3: mlx5_4\n  NIC4: mlx5_5\n  NIC5: mlx5_6\n  NIC6: mlx5_7\n  NIC7: mlx5_8\n\n"
+  },
+  "limitations": [
+    "empirical DMA reference, not certified bandwidth upper bound",
+    "no model compute, Event dependency timeline, or layout throughput measured",
+    "source fanout and compute contention cannot be ignored in subsequent measurements",
+    "aggregate payload counted once using a common host window"
+  ],
+  "payload": {
+    "component_bytes": [
+      566231040,
+      283115520
+    ],
+    "layer_bytes": 849346560
+  },
+  "provenance": {
+    "measured_source_sha256": {
+      "/data00/kousaka/dp_comm_weight/sidp/SIDP_SOP/sop_dev/info_collect/scripts/probe_dma_bandwidth.py": "f1a547431976cb31a4fed7e20171635aa77fb93ff6f4639380e5e030358062f9",
+      "/data00/models/Qwen2.5-VL-32B-Instruct/config.json": "6a6152f97a7c91db7574ba13a6586fd2846438088befcce811511ad430d82280",
+      "sglang/python/sglang/srt/layers/sidp/cuda_memcpy.py": "f0f85857f221ca76bb8f86b89d9d2c42af8013735c9193421779ec044cd84670"
+    },
+    "raw_probe_sha256": "686bcfd54eb3450352c497f638aef8dcf71d20ac7b34b35b78d584b2d80e2f50",
+    "summarizer_sha256": "7f37502aa7eec43ad69adbeb8c92b1927ca7ac4688c09eb456aeb4765232a597"
+  },
+  "references": {
+    "balanced_all_peers": {
+      "receiver_bytes_per_second": {
+        "max": 372802217061.876,
+        "median": 371673209992.72485,
+        "min": 371147827662.4506
+      },
+      "scenarios": [
+        "balanced_all_peers"
+      ],
+      "statistic": "distribution of receiver p50 payload rates, not a physical bandwidth bound"
+    },
+    "balanced_ring": {
+      "receiver_bytes_per_second": {
+        "max": 374655288029.9933,
+        "median": 374617288600.6384,
+        "min": 374528101978.5255
+      },
+      "scenarios": [
+        "ring8"
+      ],
+      "statistic": "distribution of receiver p50 payload rates, not a physical bandwidth bound"
+    },
+    "bidirectional_pair": {
+      "receiver_bytes_per_second": {
+        "max": 374534362757.42303,
+        "median": 374497710293.6197,
+        "min": 374461057829.81635
+      },
+      "scenarios": [
+        "pair_bidirectional"
+      ],
+      "statistic": "distribution of receiver p50 payload rates, not a physical bandwidth bound"
+    },
+    "isolated_directed_pairs": {
+      "receiver_bytes_per_second": {
+        "max": 396322010480.3022,
+        "median": 396280194428.50037,
+        "min": 396248039318.7513
+      },
+      "scenarios": [
+        "isolated_0_to_1",
+        "isolated_0_to_2",
+        "isolated_0_to_3",
+        "isolated_0_to_4",
+        "isolated_0_to_5",
+        "isolated_0_to_6",
+        "isolated_0_to_7",
+        "isolated_1_to_0",
+        "isolated_1_to_2",
+        "isolated_1_to_3",
+        "isolated_1_to_4",
+        "isolated_1_to_5",
+        "isolated_1_to_6",
+        "isolated_1_to_7",
+        "isolated_2_to_0",
+        "isolated_2_to_1",
+        "isolated_2_to_3",
+        "isolated_2_to_4",
+        "isolated_2_to_5",
+        "isolated_2_to_6",
+        "isolated_2_to_7",
+        "isolated_3_to_0",
+        "isolated_3_to_1",
+        "isolated_3_to_2",
+        "isolated_3_to_4",
+        "isolated_3_to_5",
+        "isolated_3_to_6",
+        "isolated_3_to_7",
+        "isolated_4_to_0",
+        "isolated_4_to_1",
+        "isolated_4_to_2",
+        "isolated_4_to_3",
+        "isolated_4_to_5",
+        "isolated_4_to_6",
+        "isolated_4_to_7",
+        "isolated_5_to_0",
+        "isolated_5_to_1",
+        "isolated_5_to_2",
+        "isolated_5_to_3",
+        "isolated_5_to_4",
+        "isolated_5_to_6",
+        "isolated_5_to_7",
+        "isolated_6_to_0",
+        "isolated_6_to_1",
+        "isolated_6_to_2",
+        "isolated_6_to_3",
+        "isolated_6_to_4",
+        "isolated_6_to_5",
+        "isolated_6_to_7",
+        "isolated_7_to_0",
+        "isolated_7_to_1",
+        "isolated_7_to_2",
+        "isolated_7_to_3",
+        "isolated_7_to_4",
+        "isolated_7_to_5",
+        "isolated_7_to_6"
+      ],
+      "statistic": "distribution of receiver p50 payload rates, not a physical bandwidth bound"
+    },
+    "single_source_fanout": {
+      "receiver_bytes_per_second": {
+        "max": 57265269564.24921,
+        "median": 57214427863.927986,
+        "min": 57080784130.63116
+      },
+      "scenarios": [
+        "fanout7_from_0"
+      ],
+      "statistic": "distribution of receiver p50 payload rates, not a physical bandwidth bound"
+    }
+  },
+  "sampling": {
+    "default_layer_copies": 16,
+    "repeats": 9,
+    "warmup": 3
+  },
+  "scenarios": [
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396009967196.5131,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_0_to_1",
+      "owners_per_replay": [
+        [],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29587173461914,
+            "min": 34.28700637817383,
+            "p50": 34.293087005615234
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396346791262.9063,
+          "payload_bytes_per_second_p50": 396276513624.3003,
+          "rank": 1
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396095843713.70917,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_0_to_2",
+      "owners_per_replay": [
+        [],
+        [],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29257583618164,
+            "min": 34.283103942871094,
+            "p50": 34.28915023803711
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396391907297.7008,
+          "payload_bytes_per_second_p50": 396322010480.3022,
+          "rank": 2
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396008155418.50256,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_0_to_3",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29734420776367,
+            "min": 34.288352966308594,
+            "p50": 34.29267120361328
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396331225747.49963,
+          "payload_bytes_per_second_p50": 396281318515.8969,
+          "rank": 3
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396067664262.10474,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_0_to_4",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29430389404297,
+            "min": 34.28812789916992,
+            "p50": 34.29142379760742
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396333827264.12976,
+          "payload_bytes_per_second_p50": 396295733889.8296,
+          "rank": 4
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396041427845.0577,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_0_to_5",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29536056518555,
+            "min": 34.28953552246094,
+            "p50": 34.29417419433594
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396317557322.9429,
+          "payload_bytes_per_second_p50": 396263950926.23236,
+          "rank": 5
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396048156871.79675,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_0_to_6",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29635238647461,
+            "min": 34.29145431518555,
+            "p50": 34.29296112060547
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396295381207.61584,
+          "payload_bytes_per_second_p50": 396277968303.9534,
+          "rank": 6
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396070250001.2678,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_0_to_7",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29609680175781,
+            "min": 34.28745651245117,
+            "p50": 34.29033660888672
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396341587923.41693,
+          "payload_bytes_per_second_p50": 396308298603.23157,
+          "rank": 7
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396068853236.1876,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_1_to_0",
+      "owners_per_replay": [
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29439926147461,
+            "min": 34.28899383544922,
+            "p50": 34.29052734375
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396323818226.20386,
+          "payload_bytes_per_second_p50": 396306094209.91925,
+          "rank": 0
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396083675609.3736,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_1_to_2",
+      "owners_per_replay": [
+        [],
+        [],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29404830932617,
+            "min": 34.28758239746094,
+            "p50": 34.29008102416992
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396340132776.65015,
+          "payload_bytes_per_second_p50": 396311252528.7178,
+          "rank": 2
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 395985007662.95984,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_1_to_3",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.296478271484375,
+            "min": 34.28899383544922,
+            "p50": 34.29417419433594
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396323818226.20386,
+          "payload_bytes_per_second_p50": 396263950926.23236,
+          "rank": 3
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396070515503.1825,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_1_to_4",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.300479888916016,
+            "min": 34.28886413574219,
+            "p50": 34.29225540161133
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396325317345.06964,
+          "payload_bytes_per_second_p50": 396286123524.0145,
+          "rank": 4
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396050950119.86554,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_1_to_5",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.295936584472656,
+            "min": 34.28812789916992,
+            "p50": 34.29167938232422
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396333827264.12976,
+          "payload_bytes_per_second_p50": 396292780195.67584,
+          "rank": 5
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396046229322.7584,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_1_to_6",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.295711517333984,
+            "min": 34.28947067260742,
+            "p50": 34.294273376464844
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396318306857.2762,
+          "payload_bytes_per_second_p50": 396262804895.1784,
+          "rank": 6
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396053524098.2158,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_1_to_7",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29644775390625,
+            "min": 34.28771209716797,
+            "p50": 34.29337692260742
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396338633545.7023,
+          "payload_bytes_per_second_p50": 396273163493.59827,
+          "rank": 7
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396091606727.26556,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_2_to_0",
+      "owners_per_replay": [
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29340744018555,
+            "min": 34.289310455322266,
+            "p50": 34.290401458740234
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396320158660.13654,
+          "payload_bytes_per_second_p50": 396307549106.75385,
+          "rank": 0
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396010763460.8828,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_2_to_1",
+      "owners_per_replay": [
+        [],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.297183990478516,
+            "min": 34.289695739746094,
+            "p50": 34.29324722290039
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396315705544.39185,
+          "payload_bytes_per_second_p50": 396274662229.2786,
+          "rank": 1
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396017722255.3414,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_2_to_3",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29814529418945,
+            "min": 34.290687561035156,
+            "p50": 34.29385757446289
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396304242538.4883,
+          "payload_bytes_per_second_p50": 396267609454.33936,
+          "rank": 3
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396084933946.03516,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_2_to_4",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29497528076172,
+            "min": 34.28464126586914,
+            "p50": 34.29024124145508
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396374133088.23474,
+          "payload_bytes_per_second_p50": 396309400809.0839,
+          "rank": 4
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396093961880.20294,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_2_to_5",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29596710205078,
+            "min": 34.288639068603516,
+            "p50": 34.29087829589844
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396327918784.13464,
+          "payload_bytes_per_second_p50": 396302038190.29785,
+          "rank": 5
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396046714093.80444,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_2_to_6",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29692840576172,
+            "min": 34.290592193603516,
+            "p50": 34.29395294189453
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396305344721.7794,
+          "payload_bytes_per_second_p50": 396266507480.9326,
+          "rank": 6
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396064235901.0765,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_2_to_7",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29619216918945,
+            "min": 34.289344787597656,
+            "p50": 34.29344177246094
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396319761843.7811,
+          "payload_bytes_per_second_p50": 396272414130.0093,
+          "rank": 7
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396057529413.5751,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_3_to_0",
+      "owners_per_replay": [
+        [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29507064819336,
+            "min": 34.28755187988281,
+            "p50": 34.29180908203125
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396340485538.52155,
+          "payload_bytes_per_second_p50": 396291281322.946,
+          "rank": 0
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396042674371.34863,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_3_to_1",
+      "owners_per_replay": [
+        [],
+        [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29539108276367,
+            "min": 34.28876876831055,
+            "p50": 34.29177474975586
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396326419645.5887,
+          "payload_bytes_per_second_p50": 396291678082.27106,
+          "rank": 1
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396082925228.93134,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_3_to_2",
+      "owners_per_replay": [
+        [],
+        [],
+        [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.292640686035156,
+            "min": 34.28742218017578,
+            "p50": 34.29142379760742
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396341984783.48047,
+          "payload_bytes_per_second_p50": 396295733889.8296,
+          "rank": 2
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396067756609.35065,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_3_to_4",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [],
+        [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.295326232910156,
+            "min": 34.28828811645508,
+            "p50": 34.29286575317383
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396331975333.53455,
+          "payload_bytes_per_second_p50": 396279070341.10376,
+          "rank": 4
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396054343623.0084,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_3_to_5",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29808044433594,
+            "min": 34.293312072753906,
+            "p50": 34.29385757446289
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396273912860.02136,
+          "payload_bytes_per_second_p50": 396267609454.33936,
+          "rank": 5
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396054539847.7578,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_3_to_6",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.297054290771484,
+            "min": 34.28764724731445,
+            "p50": 34.29462432861328
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396339383159.7584,
+          "payload_bytes_per_second_p50": 396258749761.5986,
+          "rank": 6
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396075952598.934,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_3_to_7",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ]
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29753494262695,
+            "min": 34.28905487060547,
+            "p50": 34.29267120361328
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396323112762.4265,
+          "payload_bytes_per_second_p50": 396281318515.8969,
+          "rank": 7
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396065113186.4634,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_4_to_0",
+      "owners_per_replay": [
+        [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.298336029052734,
+            "min": 34.28886413574219,
+            "p50": 34.29190444946289
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396325317345.06964,
+          "payload_bytes_per_second_p50": 396290179217.87805,
+          "rank": 0
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396010105677.043,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_4_to_1",
+      "owners_per_replay": [
+        [],
+        [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.30508804321289,
+            "min": 34.287391662597656,
+            "p50": 34.29344177246094
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396342337548.64856,
+          "payload_bytes_per_second_p50": 396272414130.0093,
+          "rank": 1
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396053293246.7738,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_4_to_2",
+      "owners_per_replay": [
+        [],
+        [],
+        [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.305118560791016,
+            "min": 34.28620910644531,
+            "p50": 34.291358947753906
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396356007682.5572,
+          "payload_bytes_per_second_p50": 396296483341.618,
+          "rank": 2
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 395989161597.31116,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_4_to_3",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.2973747253418,
+            "min": 34.290592193603516,
+            "p50": 34.29423904418945
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396305344721.7794,
+          "payload_bytes_per_second_p50": 396263201597.4854,
+          "rank": 3
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396059999590.81177,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_4_to_5",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.30255889892578,
+            "min": 34.2883186340332,
+            "p50": 34.29177474975586
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396331622586.812,
+          "payload_bytes_per_second_p50": 396291678082.27106,
+          "rank": 5
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396066059735.5816,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_4_to_6",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.298561096191406,
+            "min": 34.292030334472656,
+            "p50": 34.29305648803711
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396288724448.5747,
+          "payload_bytes_per_second_p50": 396276866272.9325,
+          "rank": 6
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396045571421.09406,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_4_to_7",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ]
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.30364990234375,
+            "min": 34.286529541015625,
+            "p50": 34.29401779174805
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396352303424.1002,
+          "payload_bytes_per_second_p50": 396265758142.5168,
+          "rank": 7
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396060241993.0419,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_5_to_0",
+      "owners_per_replay": [
+        [
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.30227279663086,
+            "min": 34.28678512573242,
+            "p50": 34.29219055175781
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396349348886.6348,
+          "payload_bytes_per_second_p50": 396286872939.4542,
+          "rank": 0
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396036487984.69867,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_5_to_1",
+      "owners_per_replay": [
+        [],
+        [
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.295169830322266,
+            "min": 34.28889465332031,
+            "p50": 34.291263580322266
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396324964610.19855,
+          "payload_bytes_per_second_p50": 396297585481.7505,
+          "rank": 1
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396110772020.3865,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_5_to_2",
+      "owners_per_replay": [
+        [],
+        [],
+        [
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29536056518555,
+            "min": 34.28636932373047,
+            "p50": 34.28927993774414
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396354155544.6738,
+          "payload_bytes_per_second_p50": 396320511386.45294,
+          "rank": 2
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 395944926674.3131,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_5_to_3",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.314945220947266,
+            "min": 34.290687561035156,
+            "p50": 34.29404830932617
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396304242538.4883,
+          "payload_bytes_per_second_p50": 396265405513.65466,
+          "rank": 3
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396002350916.51385,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_5_to_4",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [],
+        [
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.30527877807617,
+            "min": 34.28857421875,
+            "p50": 34.2946891784668
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396328668357.6606,
+          "payload_bytes_per_second_p50": 396258000452.5221,
+          "rank": 4
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396029343871.93286,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_5_to_6",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29939270019531,
+            "min": 34.29280090332031,
+            "p50": 34.29555130004883
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396279819729.8672,
+          "payload_bytes_per_second_p50": 396248039318.7513,
+          "rank": 6
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396006632153.0037,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_5_to_7",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ]
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29811096191406,
+            "min": 34.29020690917969,
+            "p50": 34.29417419433594
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396309797604.6916,
+          "payload_bytes_per_second_p50": 396263950926.23236,
+          "rank": 7
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396026550928.6216,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_6_to_0",
+      "owners_per_replay": [
+        [
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29471969604492,
+            "min": 34.289920806884766,
+            "p50": 34.29267120361328
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396313104265.65576,
+          "payload_bytes_per_second_p50": 396281318515.8969,
+          "rank": 0
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396015148742.3257,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_6_to_1",
+      "owners_per_replay": [
+        [],
+        [
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.304351806640625,
+            "min": 34.28879928588867,
+            "p50": 34.293087005615234
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396326066908.7555,
+          "payload_bytes_per_second_p50": 396276513624.3003,
+          "rank": 1
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396094608397.6734,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_6_to_2",
+      "owners_per_replay": [
+        [],
+        [],
+        [
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6
+        ],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29391860961914,
+            "min": 34.28758239746094,
+            "p50": 34.290462493896484
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396340132776.65015,
+          "payload_bytes_per_second_p50": 396306843700.8939,
+          "rank": 2
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396016025810.2689,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_6_to_3",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6
+        ],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29865646362305,
+            "min": 34.29008102416992,
+            "p50": 34.29404830932617
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396311252528.7178,
+          "payload_bytes_per_second_p50": 396265405513.65466,
+          "rank": 3
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396057725641.48126,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_6_to_4",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [],
+        [
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6
+        ],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29875183105469,
+            "min": 34.2861442565918,
+            "p50": 34.29404830932617
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396356757362.3359,
+          "payload_bytes_per_second_p50": 396265405513.65466,
+          "rank": 4
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396059295471.7307,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_6_to_5",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6
+        ],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29500961303711,
+            "min": 34.28985595703125,
+            "p50": 34.2940788269043
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396313853783.14545,
+          "payload_bytes_per_second_p50": 396265052885.42017,
+          "rank": 5
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 395993350236.02606,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_6_to_7",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6
+        ]
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29715347290039,
+            "min": 34.28713607788086,
+            "p50": 34.29302215576172
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396345291981.5842,
+          "payload_bytes_per_second_p50": 396277263003.3939,
+          "rank": 7
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396015506493.25446,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_7_to_0",
+      "owners_per_replay": [
+        [
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.296321868896484,
+            "min": 34.28851318359375,
+            "p50": 34.29155349731445
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396329373841.2163,
+          "payload_bytes_per_second_p50": 396294234994.75653,
+          "rank": 0
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396040412162.77045,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_7_to_1",
+      "owners_per_replay": [
+        [],
+        [
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29430389404297,
+            "min": 34.28761672973633,
+            "p50": 34.29219055175781
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396339735920.2954,
+          "payload_bytes_per_second_p50": 396286872939.4542,
+          "rank": 1
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396100969780.3315,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_7_to_2",
+      "owners_per_replay": [
+        [],
+        [],
+        [
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7
+        ],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.293758392333984,
+            "min": 34.287166595458984,
+            "p50": 34.29043197631836
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396344939211.15686,
+          "payload_bytes_per_second_p50": 396307196403.51,
+          "rank": 2
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396017583769.48456,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_7_to_3",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7
+        ],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.30668640136719,
+            "min": 34.289310455322266,
+            "p50": 34.29190444946289
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396320158660.13654,
+          "payload_bytes_per_second_p50": 396290179217.87805,
+          "rank": 3
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396058464383.5779,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_7_to_4",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [],
+        [
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7
+        ],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.30144119262695,
+            "min": 34.28940963745117,
+            "p50": 34.29123306274414
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396319012303.94434,
+          "payload_bytes_per_second_p50": 396297938167.8876,
+          "rank": 4
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396014664048.55005,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_7_to_5",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7
+        ],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29667282104492,
+            "min": 34.2891845703125,
+            "p50": 34.293216705322266
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396321613660.2384,
+          "payload_bytes_per_second_p50": 396275014874.6157,
+          "rank": 5
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 396049576575.60223,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "isolated_7_to_6",
+      "owners_per_replay": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7
+        ],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.301536560058594,
+            "min": 34.288639068603516,
+            "p50": 34.293792724609375
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396327918784.13464,
+          "payload_bytes_per_second_p50": 396268358799.7569,
+          "rank": 6
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 391431002143.0053,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "pair_0_to_1_one_layer",
+      "owners_per_replay": [
+        [],
+        [
+          0
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 2.1495680809020996,
+            "min": 2.1463680267333984,
+            "p50": 2.1486399173736572
+          },
+          "payload_bytes": 849346560,
+          "payload_bytes_per_second_best": 395713386251.20966,
+          "payload_bytes_per_second_p50": 395294973872.672,
+          "rank": 1
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 395682535630.23627,
+      "host_launch_skew_ms_max": 0.0,
+      "name": "pair_0_to_1_eight_layers",
+      "owners_per_replay": [
+        [],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 17.15216064453125,
+            "min": 17.14748764038086,
+            "p50": 17.149919509887695
+          },
+          "payload_bytes": 6794772480,
+          "payload_bytes_per_second_best": 396254694711.01385,
+          "payload_bytes_per_second_p50": 396198505542.9858,
+          "rank": 1
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 748102154870.5889,
+      "host_launch_skew_ms_max": 0.032047,
+      "name": "pair_bidirectional",
+      "owners_per_replay": [
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 36.287967681884766,
+            "min": 36.27939224243164,
+            "p50": 36.28384017944336
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 374580281532.554,
+          "payload_bytes_per_second_p50": 374534362757.42303,
+          "rank": 0
+        },
+        {
+          "cuda_ms": {
+            "max": 36.30329513549805,
+            "min": 36.28144073486328,
+            "p50": 36.29094314575195
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 374559132293.2675,
+          "payload_bytes_per_second_p50": 374461057829.81635,
+          "rank": 1
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 1583423870284.929,
+      "host_launch_skew_ms_max": 0.032424,
+      "name": "four_disjoint_pairs",
+      "owners_per_replay": [
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [],
+        [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        [],
+        [
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        [],
+        [
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7
+        ],
+        []
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 34.29724884033203,
+            "min": 34.28771209716797,
+            "p50": 34.29199981689453
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396338633545.7023,
+          "payload_bytes_per_second_p50": 396289077118.9402,
+          "rank": 0
+        },
+        {
+          "cuda_ms": {
+            "max": 34.29782485961914,
+            "min": 34.29151916503906,
+            "p50": 34.29334259033203
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396294631759.996,
+          "payload_bytes_per_second_p50": 396273560216.6456,
+          "rank": 2
+        },
+        {
+          "cuda_ms": {
+            "max": 34.293983459472656,
+            "min": 34.290401458740234,
+            "p50": 34.292545318603516
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396307549106.75385,
+          "payload_bytes_per_second_p50": 396282773230.82654,
+          "rank": 4
+        },
+        {
+          "cuda_ms": {
+            "max": 34.296321868896484,
+            "min": 34.288734436035156,
+            "p50": 34.292545318603516
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 396326816475.27655,
+          "payload_bytes_per_second_p50": 396282773230.82654,
+          "rank": 6
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 2990836012599.016,
+      "host_launch_skew_ms_max": 0.052952,
+      "name": "ring8",
+      "owners_per_replay": [
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        [
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        [
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6
+        ],
+        [
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 36.279518127441406,
+            "min": 36.264766693115234,
+            "p50": 36.27577590942383
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 374731349438.9566,
+          "payload_bytes_per_second_p50": 374617623450.18976,
+          "rank": 0
+        },
+        {
+          "cuda_ms": {
+            "max": 36.28886413574219,
+            "min": 36.255489349365234,
+            "p50": 36.275840759277344
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 374827238685.1104,
+          "payload_bytes_per_second_p50": 374616953751.0871,
+          "rank": 1
+        },
+        {
+          "cuda_ms": {
+            "max": 36.300254821777344,
+            "min": 36.263553619384766,
+            "p50": 36.27212905883789
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 374743884800.51434,
+          "payload_bytes_per_second_p50": 374655288029.9933,
+          "rank": 2
+        },
+        {
+          "cuda_ms": {
+            "max": 36.293888092041016,
+            "min": 36.277408599853516,
+            "p50": 36.284446716308594
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 374600763519.114,
+          "payload_bytes_per_second_p50": 374528101978.5255,
+          "rank": 3
+        },
+        {
+          "cuda_ms": {
+            "max": 36.28665542602539,
+            "min": 36.264129638671875,
+            "p50": 36.27734375
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 374737932370.17834,
+          "payload_bytes_per_second_p50": 374601433160.3316,
+          "rank": 4
+        },
+        {
+          "cuda_ms": {
+            "max": 36.27836990356445,
+            "min": 36.264801025390625,
+            "p50": 36.2740478515625
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 374730994676.7761,
+          "payload_bytes_per_second_p50": 374635469843.61804,
+          "rank": 5
+        },
+        {
+          "cuda_ms": {
+            "max": 36.28441619873047,
+            "min": 36.26822280883789,
+            "p50": 36.27503967285156
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 374695640082.16254,
+          "payload_bytes_per_second_p50": 374625226672.61176,
+          "rank": 6
+        },
+        {
+          "cuda_ms": {
+            "max": 36.289024353027344,
+            "min": 36.262142181396484,
+            "p50": 36.27587127685547
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 374758471025.23975,
+          "payload_bytes_per_second_p50": 374616638599.3967,
+          "rank": 7
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 399502974947.9309,
+      "host_launch_skew_ms_max": 0.07954,
+      "name": "fanout7_from_0",
+      "owners_per_replay": [
+        [],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 238.14239501953125,
+            "min": 237.92156982421875,
+            "p50": 238.07565307617188
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 57117750904.385124,
+          "payload_bytes_per_second_p50": 57080784130.63116,
+          "rank": 1
+        },
+        {
+          "cuda_ms": {
+            "max": 237.62835693359375,
+            "min": 237.31869506835938,
+            "p50": 237.42825317382812
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 57262850514.51824,
+          "payload_bytes_per_second_p50": 57236427334.74815,
+          "rank": 2
+        },
+        {
+          "cuda_ms": {
+            "max": 237.45484924316406,
+            "min": 237.2263641357422,
+            "p50": 237.3086700439453
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 57285137802.912964,
+          "payload_bytes_per_second_p50": 57265269564.24921,
+          "rank": 3
+        },
+        {
+          "cuda_ms": {
+            "max": 237.48133850097656,
+            "min": 237.32899475097656,
+            "p50": 237.40614318847656
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 57260365402.29386,
+          "payload_bytes_per_second_p50": 57241757847.905685,
+          "rank": 4
+        },
+        {
+          "cuda_ms": {
+            "max": 237.62908935546875,
+            "min": 237.46514892578125,
+            "p50": 237.51954650878906
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 57227534320.193474,
+          "payload_bytes_per_second_p50": 57214427863.927986,
+          "rank": 5
+        },
+        {
+          "cuda_ms": {
+            "max": 238.0985870361328,
+            "min": 237.95193481445312,
+            "p50": 238.04396057128906
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 57110462121.67457,
+          "payload_bytes_per_second_p50": 57088383706.04333,
+          "rank": 6
+        },
+        {
+          "cuda_ms": {
+            "max": 237.7250518798828,
+            "min": 237.68345642089844,
+            "p50": 237.70669555664062
+          },
+          "payload_bytes": 13589544960,
+          "payload_bytes_per_second_best": 57174971975.900345,
+          "payload_bytes_per_second_p50": 57169382327.14564,
+          "rank": 7
+        }
+      ]
+    },
+    {
+      "final_payload_correct": true,
+      "group_payload_bytes_per_second_host_window_p50": 2966077196482.083,
+      "host_launch_skew_ms_max": 0.05754,
+      "name": "balanced_all_peers",
+      "owners_per_replay": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          0,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          0
+        ],
+        [
+          3,
+          4,
+          5,
+          6,
+          7,
+          0,
+          1,
+          3,
+          4,
+          5,
+          6,
+          7,
+          0,
+          1
+        ],
+        [
+          4,
+          5,
+          6,
+          7,
+          0,
+          1,
+          2,
+          4,
+          5,
+          6,
+          7,
+          0,
+          1,
+          2
+        ],
+        [
+          5,
+          6,
+          7,
+          0,
+          1,
+          2,
+          3,
+          5,
+          6,
+          7,
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          6,
+          7,
+          0,
+          1,
+          2,
+          3,
+          4,
+          6,
+          7,
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        [
+          7,
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          7,
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      ],
+      "receivers": [
+        {
+          "cuda_ms": {
+            "max": 32.681697845458984,
+            "min": 31.872095108032227,
+            "p50": 31.97657585144043
+          },
+          "payload_bytes": 11890851840,
+          "payload_bytes_per_second_best": 373080332488.19385,
+          "payload_bytes_per_second_p50": 371861324215.6871,
+          "rank": 0
+        },
+        {
+          "cuda_ms": {
+            "max": 32.54822540283203,
+            "min": 31.869600296020508,
+            "p50": 32.03376007080078
+          },
+          "payload_bytes": 11890851840,
+          "payload_bytes_per_second_best": 373109537915.5033,
+          "payload_bytes_per_second_p50": 371197505810.0868,
+          "rank": 1
+        },
+        {
+          "cuda_ms": {
+            "max": 32.52851104736328,
+            "min": 31.87775993347168,
+            "p50": 31.895872116088867
+          },
+          "payload_bytes": 11890851840,
+          "payload_bytes_per_second_best": 373014034386.8577,
+          "payload_bytes_per_second_p50": 372802217061.876,
+          "rank": 2
+        },
+        {
+          "cuda_ms": {
+            "max": 32.700191497802734,
+            "min": 31.832704544067383,
+            "p50": 31.93824005126953
+          },
+          "payload_bytes": 11890851840,
+          "payload_bytes_per_second_best": 373541991178.88275,
+          "payload_bytes_per_second_p50": 372307673212.79944,
+          "rank": 3
+        },
+        {
+          "cuda_ms": {
+            "max": 32.82767868041992,
+            "min": 31.815839767456055,
+            "p50": 31.973535537719727
+          },
+          "payload_bytes": 11890851840,
+          "payload_bytes_per_second_best": 373739996395.2224,
+          "payload_bytes_per_second_p50": 371896683930.12585,
+          "rank": 4
+        },
+        {
+          "cuda_ms": {
+            "max": 32.751487731933594,
+            "min": 31.838623046875,
+            "p50": 32.00896072387695
+          },
+          "payload_bytes": 11890851840,
+          "payload_bytes_per_second_best": 373472553209.77527,
+          "payload_bytes_per_second_p50": 371485095769.76263,
+          "rank": 5
+        },
+        {
+          "cuda_ms": {
+            "max": 32.351806640625,
+            "min": 31.867136001586914,
+            "p50": 32.038047790527344
+          },
+          "payload_bytes": 11890851840,
+          "payload_bytes_per_second_best": 373138390579.1805,
+          "payload_bytes_per_second_p50": 371147827662.4506,
+          "rank": 6
+        },
+        {
+          "cuda_ms": {
+            "max": 32.46054458618164,
+            "min": 31.884159088134766,
+            "p50": 32.03190231323242
+          },
+          "payload_bytes": 11890851840,
+          "payload_bytes_per_second_best": 372939170424.1311,
+          "payload_bytes_per_second_p50": 371219034190.4194,
+          "rank": 7
+        }
+      ]
+    }
+  ],
+  "schema_version": 1,
+  "scope": {
+    "compatibility_with_current_task": "must_be_checked_by_agent; frozen data alone is not a live environment check",
+    "copy_backend": "dma",
+    "graph": true,
+    "ipc": "requester_context_raw_cuda_ipc",
+    "member_count": 8,
+    "model_compute_included": false,
+    "receiving_slots": 2,
+    "runtime_coordination": "none; host alignment is probe orchestration only"
+  },
+  "stage": "info_collect",
+  "status": "measured_reference",
+  "units": {
+    "bandwidth": "bytes_per_second",
+    "latency": "milliseconds",
+    "payload": "bytes"
+  }
+}

@@ -1,0 +1,57 @@
+# 用户填写；任务描述由 Agent 读取。当前 collect.py 仅实现 Qwen 案例 adapter。
+schema_version: 1
+task:
+  name: fill_in
+adapter: fill_in_model_adapter
+model:
+  path: /path/to/model
+deployment:
+  member_count: 2
+  gpu_ids: [0, 1]
+  tp: 1
+  dp: 1
+  pp: 1
+inputs:
+  observations: inputs/observations.json
+  requests_jsonl: requests.jsonl
+  sample_offset: 0
+  request_count: 16
+capacity_scenarios:
+  resident_tokens_per_request: [4096, 8192]
+# 本配置由 Agent 解释并编排，collect.py 仅负责结构/容量信息部分。
+bandwidth:
+  required: true
+  # measure：在目标机器实测；reuse：复用且核对当前环境；frozen_replay：仅历史 testcase。
+  mode: measure
+  # reuse/frozen_replay 必填；相对本 YAML。measure 时填实际 probe 输出用于归档。
+  observations: null
+  # 选择匹配模型、GPU 数、精度、payload、IPC/DMA/Graph 路径的 adapter。
+  # 当前 probe_dma_bandwidth.py 仅支持八卡 Qwen2.5-VL BF16 TP1/PP1；不能套用到上面的两卡示例。
+  probe_script: null
+  probe_args: []
+  warmup: 3
+  repeats: 9
+  summary_filename: bandwidth.json
+execution:
+  mode: direct
+  agent_workdir: /path/to/workspace
+  runtime_workdir: /path/to/workspace
+  python_command: [python3]
+  instruction_files: []
+  extra_instructions: ''
+artifacts:
+  runtime_root: check_logs
+  run_id: auto
+  deterministic_directory: products
+runtime_checks:
+  service_urls: []
+validation:
+  golden_directory: null
+  comparison: exact_directory_bytes
+  update_golden: false
+scope:
+  service_mutations: false
+  new_inference_requests: false
+  full_model_load: false
+  framework_changes: false
+  capacity_measurement: false

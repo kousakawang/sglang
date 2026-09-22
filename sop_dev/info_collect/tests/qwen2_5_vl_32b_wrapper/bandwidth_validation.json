@@ -1,0 +1,59 @@
+{
+  "scope": "Actual DMA probe audit and deterministic report composition only; no new model/capacity measurements or full collect run.",
+  "actual_probe": "check_logs/qwen_dma_bandwidth_v1/probe.json",
+  "frozen_probe_sha256": "686bcfd54eb3450352c497f638aef8dcf71d20ac7b34b35b78d584b2d80e2f50",
+  "source_hashes_match": true,
+  "completed_cases": 63,
+  "all_final_payload_checks_passed": true,
+  "gpu_processes_after": 0,
+  "free_memory_restored": true,
+  "historical_capacity_json_unchanged": [
+    "candidate_context.json",
+    "capacity_estimates.json",
+    "plan_inventory.json",
+    "provenance.json",
+    "weight_inventory.json",
+    "workload.json"
+  ],
+  "historical_report_body_unchanged": true,
+  "composition_inputs": [
+    "check_logs/qwen_info_collect_v2/products/report.md",
+    "check_logs/qwen_info_collect_v3/products/report.md",
+    "inputs/dma_bandwidth_probe.json"
+  ],
+  "independent_historical_report_composition_equal": true,
+  "report_renderer_idempotent": true,
+  "comparison": {
+    "equal": true,
+    "compared_files": 7,
+    "differences": []
+  },
+  "current_golden_sha256": {
+    "candidate_context.json": "83d43d49d6e3d7b86de141ee8eb80a5eb3b0b215cc793c98bee060c683a792ca",
+    "capacity_estimates.json": "9985d989b5a92f9ea6a1a7c716514fd0b378b971c139fcf5c734213dc33e8b6a",
+    "plan_inventory.json": "59ee46752403331374f1e25818ff51d90df69a658bfeb4a1eda17549a039dd84",
+    "provenance.json": "651c5997b9992ffb7f241f47f5842d1e51fbc934e8317840571e08f88157060f",
+    "report.md": "8427c6426ae5d828a08b69a49ab1f5f674ae98c12443a4056db38cdb24492b90",
+    "weight_inventory.json": "2baf2cf6e94a233c04e15cd9c3584c8e49265f5b2c9dc6c9237be09ea9a240a1",
+    "workload.json": "385d90c8f59d6ce7486f7159f038fb3c17bbda8d9cb1290463ead86c288b7ad4"
+  },
+  "renderer_sha256": "752efe8a1d1e381b82ed48bab65f2b4a5c5ccb1df59e39db4e08b080adf14c0d",
+  "stopping_condition_counterexample": [
+    {
+      "n": 16,
+      "batch": 6
+    },
+    {
+      "n": 18,
+      "batch": 7
+    },
+    {
+      "n": 22,
+      "batch": 8
+    },
+    {
+      "n": 28,
+      "batch": 11
+    }
+  ]
+}

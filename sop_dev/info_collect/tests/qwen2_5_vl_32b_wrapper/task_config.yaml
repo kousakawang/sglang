@@ -1,0 +1,80 @@
+schema_version: 1
+task:
+  name: qwen2_5_vl_32b_info_collect
+adapter: qwen2_5_vl_bf16_tp1_pp1
+model:
+  path: /data00/models/Qwen2.5-VL-32B-Instruct
+deployment:
+  member_count: 8
+  gpu_ids: [0, 1, 2, 3, 4, 5, 6, 7]
+  tp: 1
+  dp: 1
+  pp: 1
+inputs:
+  # 相对本 YAML。冻结的原始观测输入不是本阶段 golden。
+  observations: inputs/observations.json
+  # 相对执行环境工作区；只读前 16 条，与先前实验完全相同。
+  requests_jsonl: tt_full_posts_en_40M_non_overlap_sample_10000_l1.cn.jsonl
+  sample_offset: 0
+  request_count: 16
+capacity_scenarios:
+  # 每个请求在目标 decode 时刻已占用的总 token，不是新增输出长度。
+  resident_tokens_per_request: [12288, 14336, 16384]
+bandwidth:
+  required: true
+  # 精确 testcase 固定原始实测；不要求每次重新测速得到相同结果。
+  mode: frozen_replay
+  observations: inputs/dma_bandwidth_probe.json
+  probe_script: sidp/SIDP_SOP/sop_dev/info_collect/scripts/probe_dma_bandwidth.py
+  probe_args:
+    - --model-config
+    - /data00/models/Qwen2.5-VL-32B-Instruct/config.json
+    - --layer-copies
+    - '16'
+  warmup: 3
+  repeats: 9
+  summary_filename: bandwidth.json
+execution:
+  mode: custom
+  agent_workdir: /Users/bytedance/Desktop/2026D/monndaisyuu/certain_direction_research/gemma4_offline/tt_test
+  runtime_workdir: /data00/kousaka/dp_comm_weight
+  python_command: [python3]
+  instruction_files:
+    - /Users/bytedance/Desktop/remote_dev_workspace_codex_TRAE/remote_bin/README.md
+  extra_instructions: |
+    从 agent_workdir 使用 /Users/bytedance/Desktop/remote_dev_workspace_codex_TRAE/remote_bin/python
+    替代 python3。显式传入 collect.py、本配置及 inputs/observations.json，后者通过 --sync-files。
+    核对 FORCE_SYNC_FORWARD_DIRS=sglang、ONLY_SYNC_BACK_DIRS=check_logs、SYNC_MODE=always。
+    模型、数据、已安装依赖和 nvidia-smi 均在容器内读取。
+    网络不稳定可重试；先检查采集是否完成，已有产物时回收并校验，避免覆盖。
+    compare 是纯本地标准库命令，使用本地 python3 即可。
+    完整采集成功后，按 testcase README 使用 inputs/dma_bandwidth_probe.json
+    和 scripts/render_dma_bandwidth_report.py 在本地生成 bandwidth.json 及报告带宽章节，再精确 compare。
+    该步骤只重放冻结的 DMA 观测，不重新测速；collect.py 不负责附录渲染。
+    历史容量正文使用 --historical-capacity 明确标识。八个产品缺任何一个都不能通过。
+    不继承 Step1 的启动/停止服务权限或重新跑压力测试。
+artifacts:
+  runtime_root: check_logs
+  run_id: auto
+  deterministic_directory: products
+runtime_checks:
+  # 可选旁路只读检查；服务可以已停止，不进入 golden 精确对照。
+  service_urls:
+    - http://127.0.0.1:8100
+    - http://127.0.0.1:8101
+    - http://127.0.0.1:8102
+    - http://127.0.0.1:8103
+    - http://127.0.0.1:8104
+    - http://127.0.0.1:8105
+    - http://127.0.0.1:8106
+    - http://127.0.0.1:8107
+validation:
+  golden_directory: golden
+  comparison: exact_directory_bytes
+  update_golden: false
+scope:
+  service_mutations: false
+  new_inference_requests: false
+  full_model_load: false
+  framework_changes: false
+  capacity_measurement: false

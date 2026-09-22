@@ -1,0 +1,60 @@
+{
+  "fetch_layers": {
+    "0": [
+      1,
+      9,
+      25,
+      41
+    ],
+    "1": [
+      2,
+      10,
+      26,
+      42
+    ],
+    "2": [
+      3,
+      11,
+      27,
+      43
+    ],
+    "3": [
+      4,
+      12,
+      28,
+      44
+    ],
+    "4": [
+      5,
+      13,
+      29,
+      45
+    ],
+    "5": [
+      6,
+      14,
+      30,
+      46
+    ],
+    "6": [
+      7,
+      15,
+      31,
+      47
+    ],
+    "7": [
+      0,
+      8,
+      24,
+      40
+    ]
+  },
+  "meta": {
+    "dp_size": 8,
+    "family": "single_tail",
+    "fetch_count": 4,
+    "note": "Complete static plan; compute/DMA/Event/coord_none, two slots",
+    "num_layers": 64,
+    "owner_rule": "layer_id % world"
+  }
+}

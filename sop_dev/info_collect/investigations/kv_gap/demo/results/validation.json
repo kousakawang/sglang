@@ -1,0 +1,20 @@
+{
+  "source_sha256": "486e140fa3a734131a8cd31876678932068e3b8bddf8f7c6685673a43589d7e6",
+  "evidence_sha256": {
+    "lifecycle.json": "61cf43148449c653b22a4437c6a523612103a58e5bd7bb29a7b910d67a9e4cfd",
+    "raw.json": "618e875a36f1cf2ce895ca6da9498049b1b276a3a7301ea034cb470ced737a02",
+    "torch.json": "c2c2c70075b4ce32b38b7ca41b32eb9d3860707577c212c57c497f0c07835704"
+  },
+  "command": "python cross_gpu_copy.py --out-dir check_logs/qwen_cross_gpu_copy_demo_v2",
+  "all_bytes_equal": {
+    "torch": true,
+    "raw": true
+  },
+  "requester_source_mib_after_import": {
+    "torch": 322.0,
+    "raw": 0.0
+  },
+  "new_gpu_pids": [],
+  "missing_original_gpu_pids": [],
+  "framework_hashes_unchanged": true
+}

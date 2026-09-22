@@ -1,0 +1,48 @@
+{
+  "torch_version": "2.11.0+cu130",
+  "torch_git_version": "70d99e998b4955e0049d13a98d77ae1b14db1f45",
+  "allocation_bytes": 67108864,
+  "stages": [
+    {
+      "label": "imported",
+      "tensor_object_alive": true,
+      "storage_expired": false,
+      "pointer_query_rc": 0,
+      "pointer_memory_type": 2,
+      "source_primary_context_active": 1,
+      "requester_mib_on_source": 322.0
+    },
+    {
+      "label": "after_drop_and_gc",
+      "tensor_object_alive": false,
+      "storage_expired": true,
+      "pointer_query_rc": 1,
+      "pointer_memory_type": null,
+      "source_primary_context_active": 1,
+      "requester_mib_on_source": 322.0
+    },
+    {
+      "label": "after_cache_cleanup",
+      "tensor_object_alive": false,
+      "storage_expired": true,
+      "pointer_query_rc": 1,
+      "pointer_memory_type": null,
+      "source_primary_context_active": 1,
+      "requester_mib_on_source": 322.0
+    }
+  ],
+  "owner_release": {
+    "before": {
+      "allocated_bytes": 67108864,
+      "reserved_bytes": 67108864,
+      "free_bytes": 14198439936
+    },
+    "after": {
+      "allocated_bytes": 0,
+      "reserved_bytes": 0,
+      "free_bytes": 14265548800
+    },
+    "device_free_increase_bytes": 67108864
+  },
+  "owner_alive_at_observation": true
+}

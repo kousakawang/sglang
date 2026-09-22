@@ -1,0 +1,140 @@
+{
+  "bandwidth_input_sha256": "2371a3cdbcca0558ebcd2725c94f8d2c78fb15f41a71e444ce02cfdb937d0133",
+  "gpus": [
+    {
+      "free_bytes": 102245138432,
+      "gpu": 0,
+      "name": "NVIDIA H20",
+      "processes": [],
+      "uuid": "GPU-46a95617-1dfb-ab7c-e8f9-92fda8ee5476"
+    },
+    {
+      "free_bytes": 102245138432,
+      "gpu": 1,
+      "name": "NVIDIA H20",
+      "processes": [],
+      "uuid": "GPU-2b7cceac-b76c-945d-805f-eba1d0648aea"
+    },
+    {
+      "free_bytes": 102245138432,
+      "gpu": 2,
+      "name": "NVIDIA H20",
+      "processes": [],
+      "uuid": "GPU-6dd35e2b-beab-aa0c-e00d-31ba9b9bffc8"
+    },
+    {
+      "free_bytes": 102245138432,
+      "gpu": 3,
+      "name": "NVIDIA H20",
+      "processes": [],
+      "uuid": "GPU-e82a1af8-de28-f2ab-25da-b1f59410a7b5"
+    },
+    {
+      "free_bytes": 102245138432,
+      "gpu": 4,
+      "name": "NVIDIA H20",
+      "processes": [],
+      "uuid": "GPU-a17cc792-983f-2636-b0fa-52112085ccb0"
+    },
+    {
+      "free_bytes": 102245138432,
+      "gpu": 5,
+      "name": "NVIDIA H20",
+      "processes": [],
+      "uuid": "GPU-d21c99fa-819a-24fa-a43d-89134e3ea6ce"
+    },
+    {
+      "free_bytes": 102245138432,
+      "gpu": 6,
+      "name": "NVIDIA H20",
+      "processes": [],
+      "uuid": "GPU-e83909fd-cb9e-0a91-f4f2-02d179b57a6d"
+    },
+    {
+      "free_bytes": 102245138432,
+      "gpu": 7,
+      "name": "NVIDIA H20",
+      "processes": [],
+      "uuid": "GPU-8322c1f9-5c6f-3ec2-44aa-5b89afabe9be"
+    }
+  ],
+  "input": {
+    "count": 512,
+    "offset": 0,
+    "path": "tt_full_posts_en_40M_non_overlap_sample_10000_l1.cn.jsonl",
+    "sha256": "a4350fc5ccffb179ef8e191f5f7735c04c5452d85a7bf9e3ab2e1db5b5a86ce7"
+  },
+  "model_config": {
+    "architectures": [
+      "Qwen2_5_VLForConditionalGeneration"
+    ],
+    "attention_dropout": 0.0,
+    "eos_token_id": 151645,
+    "hidden_act": "silu",
+    "hidden_size": 5120,
+    "image_token_id": 151655,
+    "initializer_range": 0.02,
+    "intermediate_size": 27648,
+    "max_position_embeddings": 128000,
+    "max_window_layers": 64,
+    "model_type": "qwen2_5_vl",
+    "num_attention_heads": 40,
+    "num_hidden_layers": 64,
+    "num_key_value_heads": 8,
+    "pad_token_id": 151643,
+    "rms_norm_eps": 1e-06,
+    "rope_scaling": {
+      "mrope_section": [
+        16,
+        24,
+        24
+      ],
+      "rope_type": "default",
+      "type": "default"
+    },
+    "rope_theta": 1000000.0,
+    "sliding_window": 32768,
+    "tie_word_embeddings": false,
+    "torch_dtype": "bfloat16",
+    "transformers_version": "4.49.0",
+    "use_cache": true,
+    "use_sliding_window": false,
+    "video_token_id": 151656,
+    "vision_config": {
+      "hidden_size": 1280,
+      "in_chans": 3,
+      "intermediate_size": 3456,
+      "model_type": "qwen2_5_vl",
+      "out_hidden_size": 5120,
+      "spatial_patch_size": 14,
+      "tokens_per_second": 2,
+      "torch_dtype": "bfloat16"
+    },
+    "vision_end_token_id": 151653,
+    "vision_start_token_id": 151652,
+    "vision_token_id": 151654,
+    "vocab_size": 152064
+  },
+  "scope": "Fresh group baseline and capacity measurements; old capacity golden is not reused",
+  "source_sha256": {
+    "/data00/kousaka/dp_comm_weight/sidp/SIDP_SOP/sop_dev/candiate_layers/scripts/candidate_core.py": "2aeb9123b897f3b941a0e43a085d3dda0a82324042bd4318a8e10634f660b467",
+    "/data00/kousaka/dp_comm_weight/sidp/SIDP_SOP/sop_dev/candiate_layers/scripts/candidate_run.py": "3dfc78189a38c7879d8341f1d39d520e8497d882c60709ee05a10d5c9f7b2bd8",
+    "/data00/models/Qwen2.5-VL-32B-Instruct/config.json": "6a6152f97a7c91db7574ba13a6586fd2846438088befcce811511ad430d82280",
+    "run_jsonl_chat_batch.py": "49bafdd808dd2f0fd0a303be71097dc90c65a7792235b25df7a33837aa41519d",
+    "run_test.py": "1ed0598252022b391365e78977351dbafb42a5689d964acc263f146f21a447b0",
+    "sglang/python/sglang/srt/layers/sidp/cuda_memcpy.py": "f0f85857f221ca76bb8f86b89d9d2c42af8013735c9193421779ec044cd84670",
+    "sglang/python/sglang/srt/layers/sidp/sidp_manager.py": "20de080fcf3741fd76c92435eedebb50c6ff523385b783cae6e46c34cba7afbb",
+    "sglang/python/sglang/srt/layers/sidp/weight_codec.py": "0dac89777815361b9a08f40e60e66b0191af5c32f8cee0ff144b3bdbd8aa2b8b",
+    "sglang/python/sglang/srt/model_executor/model_runner.py": "f0e44d951a9fb561d59b91869cee74bbcbcf8d901483c16f6104405b4c90003d",
+    "sglang/python/sglang/srt/models/qwen2.py": "7b96864a5d86e75c5a928c0287a1b3d55a25e7310b72e3a6529f02b3e59ce575",
+    "sglang/python/sglang/srt/models/qwen2_5_vl.py": "6949ad69c74dadb1d9e29cd794d13a1019ef3f1342cbd9d2946f53e6b0b19327",
+    "sidp/SIDP_SOP/sop_dev/candiate_layers/scripts/capacity_probe.py": "70cea1453d4d08797c753345f7721c6a34403b4d5aa26b7ecd17f068ea14fb3e",
+    "sidp/SIDP_SOP/sop_dev/sidp_adaptation/scripts/run_case.py": "fdb9d6c589dbc47a28bbefbe88fa5b41b28fa07469eba9ce806bddac14d0987e"
+  },
+  "versions": {
+    "sglang": "0.5.17",
+    "sglang-router": "0.3.2",
+    "torch": "2.11.0+cu130",
+    "transformers": "5.12.1"
+  }
+}

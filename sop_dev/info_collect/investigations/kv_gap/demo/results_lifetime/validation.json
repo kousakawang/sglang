@@ -1,0 +1,13 @@
+{
+  "probe_sha256": "eac1d50f574be7103a30351502123f7c65a8485c8345ca64b43936f7c2f471f1",
+  "demo_dependency_sha256": "ba22d97456109693b169cfad17ddff62ac694367aa2a5ba5a0d9690f146a035b",
+  "source_sha256": {
+    "runtime_reductions.py": "9e30a6fb517daf7213582280ad0ff1e3b70be7fb389842675183ee75d8555931",
+    "CUDACachingAllocator.cpp": "1903454eff07a535ce580c075afb26e0e12ae2fe00d0a3050671c376b4a3c8ea",
+    "StorageSharing.cpp": "1625b8d6cd58a0f8ce45013906518bb44267ecc56d1698d862c975b1ea3ffb30",
+    "CudaIPCTypes.cpp": "74a6b5a6abf8a94474e8a3f13e0f773805c4dd4b81a11372db6914439bcbcf51"
+  },
+  "allocation_reclaimed_before_process_exit_bytes": 67108864,
+  "storage_expired_before_process_exit": true,
+  "pointer_query_invalid_after_release": true
+}

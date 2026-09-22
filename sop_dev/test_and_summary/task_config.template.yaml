@@ -1,0 +1,52 @@
+schema_version: 1
+adapter: qwen2_5_vl_bf16_8x_tp1_pp1  # 当前已实现的适配器；新模型/拓扑需先扩展
+task:
+  name: business_validation
+  mode: measure  # measure 或 report_only；后者禁止启动服务/客户端
+execution:
+  mode: direct  # direct 或 custom；不假设一定有 wrapper
+  runtime_workdir: <目标工作目录>
+  python_command: [python3]
+  instruction_files: []
+  extra_instructions: ""
+inputs:
+  distribution_products: <distribution_opt运行目录>/products
+  existing_business_run: null  # report_only 时填已有证据目录
+analysis:
+  evidence_level: full  # full 原始运行证据；compact 带 manifest 的冻结紧凑输入
+artifacts:
+  run_dir: check_logs/<新实验目录>
+  output_dir: check_logs/<新报告目录>
+  golden_update: false
+model:
+  path: <用户模型目录>
+deployment:
+  gpu_groups: [[0], [1], [2], [3], [4], [5], [6], [7]]
+  service_ports: [8100, 8101, 8102, 8103, 8104, 8105, 8106, 8107]
+  router: {policy: round_robin, base_url: 'http://127.0.0.1:8080'}
+  rdzv_host: 127.0.0.1
+  rdzv_port: 29500
+service:
+  args: [--mem-fraction-static, '0.8', --mm-attention-backend, fa3, --cuda-graph-max-bs, '128']
+  environment:
+    CUDA_VISIBLE_DEVICES: 0,1,2,3,4,5,6,7
+    SGLANG_VLM_CACHE_SIZE_MB: '0'
+    FLASHINFER_DISABLE_VERSION_CHECK: '1'
+  startup_timeout_s: 1800
+sidp: {prefetch: compute, copy: dma, sync: event, coordination: none, graph: native}
+workload:
+  test_script: run_test.py  # 当前客户端参数协议见 run_business.py；其他协议需适配
+  input: <真实请求文件>
+  mode: original
+  offset: 0
+  output_validation: runtime_only
+  extra_args: [--timeout, '900']
+measurement:
+  requests: 256
+  concurrency: 128
+  trial_timeout_s: 1800
+  cache_policy: flush_each_trial_natural_prefix_hits
+comparison:
+  candidate_repetitions: 2  # runner 自动展开 baseline → top3 各两轮 → baseline
+lifecycle:
+  on_finish: stop_owned

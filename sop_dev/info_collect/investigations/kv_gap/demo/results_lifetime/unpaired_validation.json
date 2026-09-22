@@ -1,0 +1,6 @@
+{
+  "probe_sha256": "779c236ef3ea10cfe6c1356fd06b11f287789165ff1c3a1c93504e12f2c24929",
+  "result_sha256": "08e269516261795493096877f90c6f5b10ab2d3c1188829ed23002c925bcaaf2",
+  "retained_without_consumer_bytes": 67108864,
+  "reclaimed_after_cancel_bytes": 67108864
+}

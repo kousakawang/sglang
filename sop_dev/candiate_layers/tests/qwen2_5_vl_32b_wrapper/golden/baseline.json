@@ -1,0 +1,80 @@
+{
+  "all_trials": [
+    "c56_r1",
+    "c72_r2",
+    "c88_r3"
+  ],
+  "batch_intervals": [
+    [
+      4,
+      5
+    ],
+    [
+      4,
+      5
+    ],
+    [
+      5,
+      5
+    ],
+    [
+      5,
+      5
+    ],
+    [
+      5,
+      5
+    ],
+    [
+      5,
+      5
+    ],
+    [
+      4,
+      5
+    ],
+    [
+      4,
+      5
+    ]
+  ],
+  "batches": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+  ],
+  "evidence_trials": [
+    "c56_r1",
+    "c72_r2"
+  ],
+  "fetch_count": 0,
+  "final_kv_tokens": [
+    50227,
+    50227,
+    50227,
+    50227,
+    50227,
+    50227,
+    50227,
+    50227
+  ],
+  "forward_ms": [
+    37.762046813964844,
+    37.60377502441406,
+    37.62260627746582,
+    38.33555221557617,
+    37.5242862701416,
+    37.802513122558594,
+    38.35251235961914,
+    38.1511344909668
+  ],
+  "reasons": [],
+  "replayed_measurements_from": "/data00/kousaka/dp_comm_weight/check_logs/qwen_candidate_layers_v1",
+  "selection": "measured interval upper endpoint for optimistic screening; not simultaneous observed group batch",
+  "valid": true
+}

@@ -1,0 +1,75 @@
+# 当前可执行 adapter 为 Qwen2.5-VL BF16 八卡 TP1/PP1；其他模型/拓扑需要工具适配。
+schema_version: 1
+adapter: qwen2_5_vl_bf16_8x_tp1_pp1
+task:
+  name: fill_in
+execution:
+  mode: direct
+  agent_workdir: /path/to/workspace
+  runtime_workdir: /path/to/workspace
+  python_command: [python3]
+  instruction_files: []
+  extra_instructions: ''
+inputs:
+  step1_reference: /path/to/step1/report.md
+  adaptation_reference: /path/to/adaptation/report.md
+  bandwidth: /path/to/info_collect/products/bandwidth.json
+model:
+  path: /path/to/Qwen2.5-VL-32B-Instruct
+deployment:
+  gpu_groups: [[0], [1], [2], [3], [4], [5], [6], [7]]
+  service_ports: [8100, 8101, 8102, 8103, 8104, 8105, 8106, 8107]
+  router:
+    policy: round_robin
+    base_url: http://127.0.0.1:8080
+  rdzv_host: 127.0.0.1
+  rdzv_port: 29500
+service:
+  args: [--mem-fraction-static, '0.8', --mm-attention-backend, fa3, --cuda-graph-max-bs, '128']
+  environment:
+    CUDA_VISIBLE_DEVICES: 0,1,2,3,4,5,6,7
+    SGLANG_VLM_CACHE_SIZE_MB: '0'
+    FLASHINFER_DISABLE_VERSION_CHECK: '1'
+  startup_timeout_s: 1800
+sidp:
+  prefetch: compute
+  copy: dma
+  sync: event
+  coordination: none
+  graph: native
+workload:
+  test_script: run_test.py
+  input: /path/to/requests.jsonl
+  mode: original
+  offset: 0
+  output_validation: runtime_only
+  extra_args: [--cache-dir, /path/to/media_cache, --timeout, '900']
+pressure:
+  initial_batch_hint: 5
+  initial_extra_per_member: 2
+  increment_per_member: 2
+  min_requests: 64
+  max_requests: 512
+  max_concurrency: 256
+  max_trials_per_count: 3
+  trial_timeout_s: 1800
+capacity:
+  max_batch_variation: 1
+  sample_every: 8
+  warmup_decode_steps: 32
+  min_queued_samples: 64
+  min_samples_at_boundary: 24
+  min_boundary_fraction: 0.02
+  min_kv_usage: 0.90
+search:
+  fetch_counts: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56]
+  consecutive_failures: 3
+  early_stop_requires_communication_dominated: true
+  bandwidth_reference: isolated_directed_pairs.receiver_bytes_per_second.max
+  seed_plan: balanced_owner_midpoint_v1
+lifecycle:
+  on_finish: stop_owned
+artifacts:
+  runtime_root: check_logs
+  new_run_required: true
+  golden_update: false

@@ -1,0 +1,97 @@
+# 当前任务的真实复现配置；每次使用新的运行目录。
+schema_version: 1
+task:
+  name: qwen2_5_vl_32b_sidp_external8
+  run_id: auto
+source_task_config: ../../../step1/tests/qwen2_5_vl_32b_wrapper/task_config.yaml
+step1_report: ../../../step1/tests/qwen2_5_vl_32b_wrapper/golden/report.md
+execution: null
+artifacts: null
+deployment:
+  gpu_groups:
+  - - 0
+  - - 1
+  - - 2
+  - - 3
+  - - 4
+  - - 5
+  - - 6
+  - - 7
+  service_ports:
+  - 8100
+  - 8101
+  - 8102
+  - 8103
+  - 8104
+  - 8105
+  - 8106
+  - 8107
+  owned_service_description: 本任务使用 GPU 0–7、HTTP 8100–8107、router 8080、SIDP rendezvous
+    29500；GPU 0 原有 qwen_step1_v1 服务可停止。只管理本任务进程。
+  router:
+    policy: round_robin
+    base_url: http://127.0.0.1:8080
+  rdzv_host: 127.0.0.1
+  rdzv_port: 29500
+sidp:
+  shared_weights: ffn
+  prefetch_policy: compute
+  copy_backend: dma
+  slot_sync: event
+  coordination: none
+  cuda_graph: native
+  fetch_plan:
+    mode: agent_generate
+    per_stage_fetch_multiple: 2
+    owner_always_resident: true
+validation:
+  request_count: 16
+  concurrency: 8
+  sample_offset: 0
+  generation_policy: preserve_source
+  output_comparison: per_request_exact
+  plan_limit: 3
+  repetitions: 1
+  trial_timeout_s: 1800
+  connection_retries: 3
+  memory_metric: final_kv_tokens_delta
+  timing_policy: compare_and_investigate_anomalies
+lifecycle:
+  on_finish: keep_running
+notes: Qwen2.5-VL-32B-Instruct BF16，8 个独立 TP1/DP1/PP1 服务。原始视频请求 temperature=0、max_completion_tokens=2048；保持生成和
+  EOS。每波 8 条、共两波，baseline 和各 plan 使用相同压力，不引入运行期跨服务同步。case_runtime 为随附 run_case.py
+  的执行字段。
+case_runtime:
+  server_args:
+  - --mem-fraction-static
+  - '0.8'
+  - --mm-attention-backend
+  - fa3
+  - --cuda-graph-max-bs
+  - '128'
+  environment:
+    CUDA_VISIBLE_DEVICES: 0,1,2,3,4,5,6,7
+    SGLANG_VLM_CACHE_SIZE_MB: '0'
+    FLASHINFER_DISABLE_VERSION_CHECK: '1'
+  startup_timeout_s: 1800
+  test_script: run_test.py
+  test_args:
+  - --input
+  - tt_full_posts_en_40M_non_overlap_sample_10000_l1.cn.jsonl
+  - --workload-mode
+  - original
+  - --cache-dir
+  - /mnt/tt_data
+  - --timeout
+  - '900'
+  requests_per_wave: 8
+  plan_specs:
+    plan_a_spread8:
+      fetch_per_stage: 8
+      layout: spread
+    plan_b_tail8:
+      fetch_per_stage: 8
+      layout: tail
+    plan_c_spread16:
+      fetch_per_stage: 16
+      layout: spread

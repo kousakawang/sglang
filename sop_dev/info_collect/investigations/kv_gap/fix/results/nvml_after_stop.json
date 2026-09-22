@@ -1,0 +1,54 @@
+{
+  "devices": [
+    {
+      "gpu": 0,
+      "free_bytes": 102245138432,
+      "used_bytes": 380043264,
+      "processes": []
+    },
+    {
+      "gpu": 1,
+      "free_bytes": 102245138432,
+      "used_bytes": 380043264,
+      "processes": []
+    },
+    {
+      "gpu": 2,
+      "free_bytes": 102245138432,
+      "used_bytes": 380043264,
+      "processes": []
+    },
+    {
+      "gpu": 3,
+      "free_bytes": 102245138432,
+      "used_bytes": 380043264,
+      "processes": []
+    },
+    {
+      "gpu": 4,
+      "free_bytes": 102245138432,
+      "used_bytes": 380043264,
+      "processes": []
+    },
+    {
+      "gpu": 5,
+      "free_bytes": 102245138432,
+      "used_bytes": 380043264,
+      "processes": []
+    },
+    {
+      "gpu": 6,
+      "free_bytes": 102245138432,
+      "used_bytes": 380043264,
+      "processes": []
+    },
+    {
+      "gpu": 7,
+      "free_bytes": 102245138432,
+      "used_bytes": 380043264,
+      "processes": []
+    }
+  ],
+  "process_gpu_membership": {},
+  "multi_gpu_processes": {}
+}

@@ -1,0 +1,142 @@
+{
+  "adapter": "qwen2_5_vl_bf16_8x_tp1_pp1",
+  "artifacts": {
+    "golden_update": false,
+    "new_run_required": true,
+    "runtime_root": "check_logs"
+  },
+  "deployment": {
+    "gpu_groups": [
+      [
+        0
+      ],
+      [
+        1
+      ],
+      [
+        2
+      ],
+      [
+        3
+      ],
+      [
+        4
+      ],
+      [
+        5
+      ],
+      [
+        6
+      ],
+      [
+        7
+      ]
+    ],
+    "rdzv_host": "127.0.0.1",
+    "rdzv_port": 29500,
+    "router": {
+      "base_url": "http://127.0.0.1:8080",
+      "policy": "round_robin"
+    },
+    "service_ports": [
+      8100,
+      8101,
+      8102,
+      8103,
+      8104,
+      8105,
+      8106,
+      8107
+    ]
+  },
+  "execution": {
+    "agent_workdir": "/Users/bytedance/Desktop/2026D/monndaisyuu/certain_direction_research/gemma4_offline/tt_test",
+    "extra_instructions": "使用 /Users/bytedance/Desktop/remote_dev_workspace_codex_TRAE/remote_bin/python 执行 GPU 工具。\ndistribution_run.py、distribution_core.py、capacity_probe.py、adaptation run_case.py、\n本 YAML、bandwidth.json、run_test.py 必须作为命令行文件参数显式传入。\n核对 FORCE_SYNC_FORWARD_DIRS=sglang、ONLY_SYNC_BACK_DIRS=check_logs、SYNC_MODE=always。\nrun_jsonl_chat_batch.py 使用远端版本，prepare 记录 hash；不修改真实请求和生成参数。\nwrapper 连接中断时先查 status 和服务归属，再决定有限重试，不重复提交 scan。\n",
+    "instruction_files": [
+      "/Users/bytedance/Desktop/remote_dev_workspace_codex_TRAE/remote_bin/README.md"
+    ],
+    "mode": "custom",
+    "python_command": [
+      "python3"
+    ],
+    "runtime_workdir": "/data00/kousaka/dp_comm_weight"
+  },
+  "inputs": {
+    "bandwidth": "../../../info_collect/tests/qwen2_5_vl_32b_wrapper/golden/bandwidth.json",
+    "candidate_reference": "../../../candiate_layers/tests/qwen2_5_vl_32b_wrapper/golden/report.md",
+    "note": "用户决定将 4 和 6 带入分布搜索；6 是容量仍有回退风险的暂定候补。\n本阶段不继续搜索 layer 数量，也不使用旧乐观预算当作 SIDP 实测性能。\nStep1/适配/raw IPC 已完成，沿用用户允许的 runtime_only 性能验证范围。\n"
+  },
+  "lifecycle": {
+    "on_finish": "stop_owned"
+  },
+  "measurement": {
+    "cache_policy": "flush_each_trial_natural_prefix_hits",
+    "concurrency": 80,
+    "context_bucket_tokens": 1024,
+    "min_common_coverage": 0.5,
+    "min_common_stratum_samples": 16,
+    "min_samples_per_rank": 64,
+    "repetitions": 2,
+    "requests": 96,
+    "sample_every": 4,
+    "trial_timeout_s": 1800,
+    "warmup_decode_steps": 64
+  },
+  "model": {
+    "path": "/data00/models/Qwen2.5-VL-32B-Instruct"
+  },
+  "schema_version": 1,
+  "search": {
+    "families": [
+      "single_uniform",
+      "single_tail",
+      "multi_uniform",
+      "multi_pairs"
+    ],
+    "fetch_counts": [
+      4,
+      6
+    ],
+    "order_seed": 20260917,
+    "origin_forward_ms_reference": 37.894
+  },
+  "service": {
+    "args": [
+      "--mem-fraction-static",
+      "0.8",
+      "--mm-attention-backend",
+      "fa3",
+      "--cuda-graph-max-bs",
+      "128"
+    ],
+    "environment": {
+      "CUDA_VISIBLE_DEVICES": "0,1,2,3,4,5,6,7",
+      "FLASHINFER_DISABLE_VERSION_CHECK": "1",
+      "SGLANG_VLM_CACHE_SIZE_MB": "0"
+    },
+    "startup_timeout_s": 1800
+  },
+  "sidp": {
+    "coordination": "none",
+    "copy": "dma",
+    "graph": "native",
+    "prefetch": "compute",
+    "sync": "event"
+  },
+  "task": {
+    "name": "qwen2_5_vl_32b_distribution_opt"
+  },
+  "workload": {
+    "extra_args": [
+      "--cache-dir",
+      "/mnt/tt_data",
+      "--timeout",
+      "900"
+    ],
+    "input": "tt_full_posts_en_40M_non_overlap_sample_10000_l1.cn.jsonl",
+    "mode": "original",
+    "offset": 0,
+    "output_validation": "runtime_only",
+    "test_script": "run_test.py"
+  }
+}

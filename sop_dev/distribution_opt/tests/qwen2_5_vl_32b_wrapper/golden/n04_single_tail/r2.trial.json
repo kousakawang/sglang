@@ -1,0 +1,622 @@
+{
+  "all_requests_succeeded": true,
+  "argv": [
+    "/usr/bin/python3",
+    "run_test.py",
+    "--model",
+    "/data00/models/Qwen2.5-VL-32B-Instruct",
+    "--base-url",
+    "http://127.0.0.1:8080",
+    "--input",
+    "tt_full_posts_en_40M_non_overlap_sample_10000_l1.cn.jsonl",
+    "--workload-mode",
+    "original",
+    "--offset",
+    "0",
+    "--limit",
+    "96",
+    "--concurrency",
+    "80",
+    "--output",
+    "/data00/kousaka/dp_comm_weight/check_logs/qwen_distribution_opt_v1/n04_single_tail/r2.results.jsonl",
+    "--cache-dir",
+    "/mnt/tt_data",
+    "--timeout",
+    "900"
+  ],
+  "concurrency": 80,
+  "decode": {
+    "definition": "sum_rank(1000 * sum(actual_batch) / sum(CUDA forward_ms)) over queued real decode samples; excludes prefill and inter-forward gaps; not wall-clock business throughput",
+    "group_decode_forward_tokens_per_second": 1053.132329492063,
+    "members": [
+      {
+        "all_decode_samples": 530,
+        "batch_histogram": {
+          "4": 1,
+          "5": 333
+        },
+        "final_kv_tokens": 56707,
+        "forward_ms_mean": 39.06059923000679,
+        "forward_tokens_per_second": 127.92957830982779,
+        "graph_batches": [
+          4,
+          8
+        ],
+        "rank": 0,
+        "reasons": [],
+        "retractions": 0,
+        "samples": 334,
+        "strata": [
+          {
+            "key": [
+              4,
+              4,
+              14
+            ],
+            "mean_context": 14355.5,
+            "samples": 1,
+            "sum_batch": 4,
+            "sum_forward_ms": 33.65705490112305
+          },
+          {
+            "key": [
+              5,
+              8,
+              13
+            ],
+            "mean_context": 14061.986428571428,
+            "samples": 280,
+            "sum_batch": 1400,
+            "sum_forward_ms": 10924.405166625977
+          },
+          {
+            "key": [
+              5,
+              8,
+              14
+            ],
+            "mean_context": 14406.856603773585,
+            "samples": 53,
+            "sum_batch": 265,
+            "sum_forward_ms": 2088.177921295166
+          }
+        ],
+        "valid": true
+      },
+      {
+        "all_decode_samples": 523,
+        "batch_histogram": {
+          "4": 1,
+          "5": 326
+        },
+        "final_kv_tokens": 56707,
+        "forward_ms_mean": 39.17671002962538,
+        "forward_tokens_per_second": 127.54878835526983,
+        "graph_batches": [
+          4,
+          8
+        ],
+        "rank": 1,
+        "reasons": [],
+        "retractions": 0,
+        "samples": 327,
+        "strata": [
+          {
+            "key": [
+              4,
+              4,
+              13
+            ],
+            "mean_context": 13877.75,
+            "samples": 1,
+            "sum_batch": 4,
+            "sum_forward_ms": 33.50467300415039
+          },
+          {
+            "key": [
+              5,
+              8,
+              13
+            ],
+            "mean_context": 14033.183660130719,
+            "samples": 306,
+            "sum_batch": 1530,
+            "sum_forward_ms": 11992.183696746826
+          },
+          {
+            "key": [
+              5,
+              8,
+              14
+            ],
+            "mean_context": 14376.16,
+            "samples": 20,
+            "sum_batch": 100,
+            "sum_forward_ms": 785.0958099365234
+          }
+        ],
+        "valid": true
+      },
+      {
+        "all_decode_samples": 519,
+        "batch_histogram": {
+          "4": 3,
+          "5": 338
+        },
+        "final_kv_tokens": 56707,
+        "forward_ms_mean": 38.35230622053845,
+        "forward_tokens_per_second": 130.14086603658174,
+        "graph_batches": [
+          4,
+          8
+        ],
+        "rank": 2,
+        "reasons": [],
+        "retractions": 0,
+        "samples": 341,
+        "strata": [
+          {
+            "key": [
+              4,
+              4,
+              13
+            ],
+            "mean_context": 13617.666666666666,
+            "samples": 3,
+            "sum_batch": 12,
+            "sum_forward_ms": 98.85894393920898
+          },
+          {
+            "key": [
+              5,
+              8,
+              12
+            ],
+            "mean_context": 13279,
+            "samples": 16,
+            "sum_batch": 80,
+            "sum_forward_ms": 606.2809600830078
+          },
+          {
+            "key": [
+              5,
+              8,
+              13
+            ],
+            "mean_context": 13629.16894409938,
+            "samples": 322,
+            "sum_batch": 1610,
+            "sum_forward_ms": 12372.996517181396
+          }
+        ],
+        "valid": true
+      },
+      {
+        "all_decode_samples": 567,
+        "batch_histogram": {
+          "4": 2,
+          "5": 354
+        },
+        "final_kv_tokens": 56707,
+        "forward_ms_mean": 38.84451479322455,
+        "forward_tokens_per_second": 128.57367504930335,
+        "graph_batches": [
+          4,
+          8
+        ],
+        "rank": 3,
+        "reasons": [],
+        "retractions": 0,
+        "samples": 356,
+        "strata": [
+          {
+            "key": [
+              4,
+              4,
+              13
+            ],
+            "mean_context": 14016.625,
+            "samples": 2,
+            "sum_batch": 8,
+            "sum_forward_ms": 67.38025665283203
+          },
+          {
+            "key": [
+              5,
+              8,
+              13
+            ],
+            "mean_context": 13877.575694444444,
+            "samples": 288,
+            "sum_batch": 1440,
+            "sum_forward_ms": 11165.737400054932
+          },
+          {
+            "key": [
+              5,
+              8,
+              14
+            ],
+            "mean_context": 14478.906060606061,
+            "samples": 66,
+            "sum_batch": 330,
+            "sum_forward_ms": 2595.529609680176
+          }
+        ],
+        "valid": true
+      },
+      {
+        "all_decode_samples": 557,
+        "batch_histogram": {
+          "4": 3,
+          "5": 348
+        },
+        "final_kv_tokens": 56707,
+        "forward_ms_mean": 38.64088689907324,
+        "forward_tokens_per_second": 129.1754251006259,
+        "graph_batches": [
+          4,
+          8
+        ],
+        "rank": 4,
+        "reasons": [],
+        "retractions": 0,
+        "samples": 351,
+        "strata": [
+          {
+            "key": [
+              4,
+              4,
+              13
+            ],
+            "mean_context": 14086.75,
+            "samples": 2,
+            "sum_batch": 8,
+            "sum_forward_ms": 67.27497863769531
+          },
+          {
+            "key": [
+              4,
+              4,
+              14
+            ],
+            "mean_context": 14619,
+            "samples": 1,
+            "sum_batch": 4,
+            "sum_forward_ms": 34.17939376831055
+          },
+          {
+            "key": [
+              5,
+              8,
+              12
+            ],
+            "mean_context": 13159.2,
+            "samples": 77,
+            "sum_batch": 385,
+            "sum_forward_ms": 2944.112091064453
+          },
+          {
+            "key": [
+              5,
+              8,
+              13
+            ],
+            "mean_context": 13838.925868725868,
+            "samples": 259,
+            "sum_batch": 1295,
+            "sum_forward_ms": 10044.23625946045
+          },
+          {
+            "key": [
+              5,
+              8,
+              14
+            ],
+            "mean_context": 14385.9,
+            "samples": 12,
+            "sum_batch": 60,
+            "sum_forward_ms": 473.1485786437988
+          }
+        ],
+        "valid": true
+      },
+      {
+        "all_decode_samples": 525,
+        "batch_histogram": {
+          "4": 2,
+          "5": 338
+        },
+        "final_kv_tokens": 56707,
+        "forward_ms_mean": 39.35193359150606,
+        "forward_tokens_per_second": 126.90907895150498,
+        "graph_batches": [
+          4,
+          8
+        ],
+        "rank": 5,
+        "reasons": [],
+        "retractions": 0,
+        "samples": 340,
+        "strata": [
+          {
+            "key": [
+              4,
+              4,
+              13
+            ],
+            "mean_context": 14014.375,
+            "samples": 2,
+            "sum_batch": 8,
+            "sum_forward_ms": 67.3255386352539
+          },
+          {
+            "key": [
+              5,
+              8,
+              12
+            ],
+            "mean_context": 13254.2,
+            "samples": 28,
+            "sum_batch": 140,
+            "sum_forward_ms": 1084.4819221496582
+          },
+          {
+            "key": [
+              5,
+              8,
+              13
+            ],
+            "mean_context": 13758.168817204301,
+            "samples": 186,
+            "sum_batch": 930,
+            "sum_forward_ms": 7293.232830047607
+          },
+          {
+            "key": [
+              5,
+              8,
+              14
+            ],
+            "mean_context": 14571.293548387097,
+            "samples": 124,
+            "sum_batch": 620,
+            "sum_forward_ms": 4934.617130279541
+          }
+        ],
+        "valid": true
+      },
+      {
+        "all_decode_samples": 532,
+        "batch_histogram": {
+          "5": 164,
+          "6": 167
+        },
+        "final_kv_tokens": 56707,
+        "forward_ms_mean": 38.767679001269386,
+        "forward_tokens_per_second": 141.9876521850623,
+        "graph_batches": [
+          8
+        ],
+        "rank": 6,
+        "reasons": [],
+        "retractions": 0,
+        "samples": 331,
+        "strata": [
+          {
+            "key": [
+              5,
+              8,
+              12
+            ],
+            "mean_context": 13239.2,
+            "samples": 36,
+            "sum_batch": 180,
+            "sum_forward_ms": 1382.8995895385742
+          },
+          {
+            "key": [
+              5,
+              8,
+              13
+            ],
+            "mean_context": 13566.3796875,
+            "samples": 128,
+            "sum_batch": 640,
+            "sum_forward_ms": 4968.2294998168945
+          },
+          {
+            "key": [
+              6,
+              8,
+              12
+            ],
+            "mean_context": 13136.102693602694,
+            "samples": 99,
+            "sum_batch": 594,
+            "sum_forward_ms": 3823.3193550109863
+          },
+          {
+            "key": [
+              6,
+              8,
+              13
+            ],
+            "mean_context": 13433.754901960785,
+            "samples": 68,
+            "sum_batch": 408,
+            "sum_forward_ms": 2657.653305053711
+          }
+        ],
+        "valid": true
+      },
+      {
+        "all_decode_samples": 521,
+        "batch_histogram": {
+          "4": 1,
+          "5": 176,
+          "6": 160
+        },
+        "final_kv_tokens": 56707,
+        "forward_ms_mean": 38.84373043977188,
+        "forward_tokens_per_second": 140.8672655038872,
+        "graph_batches": [
+          4,
+          8
+        ],
+        "rank": 7,
+        "reasons": [],
+        "retractions": 0,
+        "samples": 337,
+        "strata": [
+          {
+            "key": [
+              4,
+              4,
+              13
+            ],
+            "mean_context": 13508.75,
+            "samples": 1,
+            "sum_batch": 4,
+            "sum_forward_ms": 32.82172775268555
+          },
+          {
+            "key": [
+              5,
+              8,
+              12
+            ],
+            "mean_context": 13253.4,
+            "samples": 6,
+            "sum_batch": 30,
+            "sum_forward_ms": 225.93590545654297
+          },
+          {
+            "key": [
+              5,
+              8,
+              13
+            ],
+            "mean_context": 14092.091729323309,
+            "samples": 133,
+            "sum_batch": 665,
+            "sum_forward_ms": 5144.91268157959
+          },
+          {
+            "key": [
+              5,
+              8,
+              14
+            ],
+            "mean_context": 14410.2,
+            "samples": 37,
+            "sum_batch": 185,
+            "sum_forward_ms": 1439.0449333190918
+          },
+          {
+            "key": [
+              6,
+              8,
+              12
+            ],
+            "mean_context": 13166.854166666666,
+            "samples": 16,
+            "sum_batch": 96,
+            "sum_forward_ms": 618.1627464294434
+          },
+          {
+            "key": [
+              6,
+              8,
+              13
+            ],
+            "mean_context": 13598,
+            "samples": 144,
+            "sum_batch": 864,
+            "sum_forward_ms": 5629.4591636657715
+          }
+        ],
+        "valid": true
+      }
+    ],
+    "valid": true
+  },
+  "end_to_end_output_token_s": 467.96714858589615,
+  "finished": 1789655407.157655,
+  "output_tokens": 70201,
+  "prefix_cache_evidence": [
+    {
+      "cached_tokens_median": 5575.0,
+      "nonzero_cached_batches": 10,
+      "prefill_batches": 16,
+      "rank": 0,
+      "sum_cached_tokens": 61329,
+      "sum_new_tokens": 103376
+    },
+    {
+      "cached_tokens_median": 5575.5,
+      "nonzero_cached_batches": 10,
+      "prefill_batches": 16,
+      "rank": 1,
+      "sum_cached_tokens": 61329,
+      "sum_new_tokens": 103587
+    },
+    {
+      "cached_tokens_median": 5576.0,
+      "nonzero_cached_batches": 10,
+      "prefill_batches": 16,
+      "rank": 2,
+      "sum_cached_tokens": 61329,
+      "sum_new_tokens": 99061
+    },
+    {
+      "cached_tokens_median": 5576,
+      "nonzero_cached_batches": 11,
+      "prefill_batches": 16,
+      "rank": 3,
+      "sum_cached_tokens": 61331,
+      "sum_new_tokens": 101700
+    },
+    {
+      "cached_tokens_median": 5576.0,
+      "nonzero_cached_batches": 10,
+      "prefill_batches": 16,
+      "rank": 4,
+      "sum_cached_tokens": 61334,
+      "sum_new_tokens": 98792
+    },
+    {
+      "cached_tokens_median": 5575.5,
+      "nonzero_cached_batches": 10,
+      "prefill_batches": 15,
+      "rank": 5,
+      "sum_cached_tokens": 61329,
+      "sum_new_tokens": 100857
+    },
+    {
+      "cached_tokens_median": 5575.0,
+      "nonzero_cached_batches": 10,
+      "prefill_batches": 13,
+      "rank": 6,
+      "sum_cached_tokens": 61327,
+      "sum_new_tokens": 94209
+    },
+    {
+      "cached_tokens_median": 5576.0,
+      "nonzero_cached_batches": 10,
+      "prefill_batches": 15,
+      "rank": 7,
+      "sum_cached_tokens": 61332,
+      "sum_new_tokens": 99453
+    }
+  ],
+  "raw_sha256": {
+    "r2.client.log": "b3e8113c8be93793b18f9377ddf6c1d0bd53d828f720d14c772261887618f58d",
+    "r2.results.jsonl": "4bc6a87103681989b69b7342a6823726627c665fb16f6bb9353b10e710844609"
+  },
+  "request_count": 96,
+  "returncode": 0,
+  "started": 1789655257.144988,
+  "trial": "r2",
+  "wall_s": 150.0126669406891
+}

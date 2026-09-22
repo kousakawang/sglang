@@ -1,0 +1,294 @@
+{
+  "memory_fix_verified": true,
+  "strict_mixed_workload_validation_passed": false,
+  "strict_errors": [
+    "plan_b_tail8: output differs for request indices [11]",
+    "plan_c_spread16: output differs for request indices [11]"
+  ],
+  "controlled_replays": {
+    "count": 32,
+    "all_outputs_equal": true,
+    "completion_tokens": 761,
+    "output_sha256": "7dbba664ca142ecf1a677312da6b99fda63c8ae6d463dc658d38e2f6ed3dfc09"
+  },
+  "variants": {
+    "baseline": {
+      "kv_tokens": [
+        50227,
+        50227,
+        50227,
+        50227,
+        50227,
+        50227,
+        50227,
+        50227
+      ],
+      "old_kv_tokens": [
+        50227,
+        50227,
+        50227,
+        50227,
+        50227,
+        50227,
+        50227,
+        50227
+      ],
+      "new_kv_delta_bytes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "structural_net_saving_bytes": 0,
+      "residual_bytes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "kv_tokens_recovered_vs_old": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "wall_s": 82.03148749098182,
+      "old_wall_s": 82.9008009172976,
+      "output_mismatches": [],
+      "cuda_graph_decode": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "plan_a_spread8": {
+      "kv_tokens": [
+        69667,
+        69667,
+        69667,
+        69667,
+        69667,
+        69667,
+        69667,
+        69667
+      ],
+      "old_kv_tokens": [
+        60495,
+        60511,
+        60511,
+        60511,
+        60511,
+        60511,
+        60511,
+        60511
+      ],
+      "new_kv_delta_bytes": [
+        5096079360,
+        5096079360,
+        5096079360,
+        5096079360,
+        5096079360,
+        5096079360,
+        5096079360,
+        5096079360
+      ],
+      "structural_net_saving_bytes": 5096079360,
+      "residual_bytes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "kv_tokens_recovered_vs_old": [
+        9172,
+        9156,
+        9156,
+        9156,
+        9156,
+        9156,
+        9156,
+        9156
+      ],
+      "wall_s": 224.44597727805376,
+      "old_wall_s": 224.92223503813148,
+      "output_mismatches": [],
+      "cuda_graph_decode": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "plan_b_tail8": {
+      "kv_tokens": [
+        69667,
+        69667,
+        69667,
+        69667,
+        69667,
+        69667,
+        69667,
+        69667
+      ],
+      "old_kv_tokens": [
+        60495,
+        60495,
+        60495,
+        60495,
+        60495,
+        60495,
+        60495,
+        60495
+      ],
+      "new_kv_delta_bytes": [
+        5096079360,
+        5096079360,
+        5096079360,
+        5096079360,
+        5096079360,
+        5096079360,
+        5096079360,
+        5096079360
+      ],
+      "structural_net_saving_bytes": 5096079360,
+      "residual_bytes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "kv_tokens_recovered_vs_old": [
+        9172,
+        9172,
+        9172,
+        9172,
+        9172,
+        9172,
+        9172,
+        9172
+      ],
+      "wall_s": 134.6390550546348,
+      "old_wall_s": 137.5975241139531,
+      "output_mismatches": [
+        11
+      ],
+      "cuda_graph_decode": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "plan_c_spread16": {
+      "kv_tokens": [
+        95587,
+        95587,
+        95587,
+        95587,
+        95587,
+        95587,
+        95587,
+        95587
+      ],
+      "old_kv_tokens": [
+        86415,
+        86431,
+        86431,
+        86423,
+        86423,
+        86431,
+        86431,
+        86431
+      ],
+      "new_kv_delta_bytes": [
+        11890851840,
+        11890851840,
+        11890851840,
+        11890851840,
+        11890851840,
+        11890851840,
+        11890851840,
+        11890851840
+      ],
+      "structural_net_saving_bytes": 11890851840,
+      "residual_bytes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "kv_tokens_recovered_vs_old": [
+        9172,
+        9156,
+        9156,
+        9164,
+        9164,
+        9156,
+        9156,
+        9156
+      ],
+      "wall_s": 210.3283166848123,
+      "old_wall_s": 293.96026342734694,
+      "output_mismatches": [
+        11
+      ],
+      "cuda_graph_decode": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    }
+  },
+  "source_sha256": {
+    "sglang/python/sglang/srt/layers/sidp/sidp_manager.py": "20de080fcf3741fd76c92435eedebb50c6ff523385b783cae6e46c34cba7afbb",
+    "sglang/python/sglang/srt/layers/sidp/cuda_memcpy.py": "f0f85857f221ca76bb8f86b89d9d2c42af8013735c9193421779ec044cd84670",
+    "sglang/python/sglang/srt/layers/sidp/weight_codec.py": "0dac89777815361b9a08f40e60e66b0191af5c32f8cee0ff144b3bdbd8aa2b8b"
+  },
+  "unit_tests": {
+    "passed": 27,
+    "failed": 0
+  },
+  "next_stage_ready": false
+}

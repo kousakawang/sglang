@@ -1,0 +1,227 @@
+{
+  "prefix_sharing_and_marginal_kv_admission": "unknown; usage totals are logical tokens, not incremental physical KV allocation",
+  "request_count": 16,
+  "requests": [
+    {
+      "completion_tokens": 748,
+      "custom_id": "non-overlap-l1-00001",
+      "index": 0,
+      "preserve_eos": true,
+      "prompt_plus_requested_output_budget": 15182,
+      "prompt_tokens": 13134,
+      "requested_max_completion_tokens": 2048,
+      "temperature": 0,
+      "total_tokens": 13882,
+      "video_tokens": 6460
+    },
+    {
+      "completion_tokens": 661,
+      "custom_id": "non-overlap-l1-00002",
+      "index": 1,
+      "preserve_eos": true,
+      "prompt_plus_requested_output_budget": 15755,
+      "prompt_tokens": 13707,
+      "requested_max_completion_tokens": 2048,
+      "temperature": 0,
+      "total_tokens": 14368,
+      "video_tokens": 5814
+    },
+    {
+      "completion_tokens": 2048,
+      "custom_id": "non-overlap-l1-00003",
+      "index": 2,
+      "preserve_eos": true,
+      "prompt_plus_requested_output_budget": 16644,
+      "prompt_tokens": 14596,
+      "requested_max_completion_tokens": 2048,
+      "temperature": 0,
+      "total_tokens": 16644,
+      "video_tokens": 6460
+    },
+    {
+      "completion_tokens": 762,
+      "custom_id": "non-overlap-l1-00004",
+      "index": 3,
+      "preserve_eos": true,
+      "prompt_plus_requested_output_budget": 16321,
+      "prompt_tokens": 14273,
+      "requested_max_completion_tokens": 2048,
+      "temperature": 0,
+      "total_tokens": 15035,
+      "video_tokens": 6460
+    },
+    {
+      "completion_tokens": 743,
+      "custom_id": "non-overlap-l1-00005",
+      "index": 4,
+      "preserve_eos": true,
+      "prompt_plus_requested_output_budget": 16424,
+      "prompt_tokens": 14376,
+      "requested_max_completion_tokens": 2048,
+      "temperature": 0,
+      "total_tokens": 15119,
+      "video_tokens": 6460
+    },
+    {
+      "completion_tokens": 719,
+      "custom_id": "non-overlap-l1-00006",
+      "index": 5,
+      "preserve_eos": true,
+      "prompt_plus_requested_output_budget": 15991,
+      "prompt_tokens": 13943,
+      "requested_max_completion_tokens": 2048,
+      "temperature": 0,
+      "total_tokens": 14662,
+      "video_tokens": 5814
+    },
+    {
+      "completion_tokens": 719,
+      "custom_id": "non-overlap-l1-00007",
+      "index": 6,
+      "preserve_eos": true,
+      "prompt_plus_requested_output_budget": 15537,
+      "prompt_tokens": 13489,
+      "requested_max_completion_tokens": 2048,
+      "temperature": 0,
+      "total_tokens": 14208,
+      "video_tokens": 5814
+    },
+    {
+      "completion_tokens": 694,
+      "custom_id": "non-overlap-l1-00008",
+      "index": 7,
+      "preserve_eos": true,
+      "prompt_plus_requested_output_budget": 14476,
+      "prompt_tokens": 12428,
+      "requested_max_completion_tokens": 2048,
+      "temperature": 0,
+      "total_tokens": 13122,
+      "video_tokens": 5814
+    },
+    {
+      "completion_tokens": 719,
+      "custom_id": "non-overlap-l1-00009",
+      "index": 8,
+      "preserve_eos": true,
+      "prompt_plus_requested_output_budget": 14360,
+      "prompt_tokens": 12312,
+      "requested_max_completion_tokens": 2048,
+      "temperature": 0,
+      "total_tokens": 13031,
+      "video_tokens": 5814
+    },
+    {
+      "completion_tokens": 719,
+      "custom_id": "non-overlap-l1-00010",
+      "index": 9,
+      "preserve_eos": true,
+      "prompt_plus_requested_output_budget": 15682,
+      "prompt_tokens": 13634,
+      "requested_max_completion_tokens": 2048,
+      "temperature": 0,
+      "total_tokens": 14353,
+      "video_tokens": 5814
+    },
+    {
+      "completion_tokens": 671,
+      "custom_id": "non-overlap-l1-00011",
+      "index": 10,
+      "preserve_eos": true,
+      "prompt_plus_requested_output_budget": 14473,
+      "prompt_tokens": 12425,
+      "requested_max_completion_tokens": 2048,
+      "temperature": 0,
+      "total_tokens": 13096,
+      "video_tokens": 5814
+    },
+    {
+      "completion_tokens": 741,
+      "custom_id": "non-overlap-l1-00012",
+      "index": 11,
+      "preserve_eos": true,
+      "prompt_plus_requested_output_budget": 16182,
+      "prompt_tokens": 14134,
+      "requested_max_completion_tokens": 2048,
+      "temperature": 0,
+      "total_tokens": 14875,
+      "video_tokens": 6460
+    },
+    {
+      "completion_tokens": 785,
+      "custom_id": "non-overlap-l1-00013",
+      "index": 12,
+      "preserve_eos": true,
+      "prompt_plus_requested_output_budget": 15655,
+      "prompt_tokens": 13607,
+      "requested_max_completion_tokens": 2048,
+      "temperature": 0,
+      "total_tokens": 14392,
+      "video_tokens": 6460
+    },
+    {
+      "completion_tokens": 773,
+      "custom_id": "non-overlap-l1-00014",
+      "index": 13,
+      "preserve_eos": true,
+      "prompt_plus_requested_output_budget": 15349,
+      "prompt_tokens": 13301,
+      "requested_max_completion_tokens": 2048,
+      "temperature": 0,
+      "total_tokens": 14074,
+      "video_tokens": 6460
+    },
+    {
+      "completion_tokens": 748,
+      "custom_id": "non-overlap-l1-00015",
+      "index": 14,
+      "preserve_eos": true,
+      "prompt_plus_requested_output_budget": 14215,
+      "prompt_tokens": 12167,
+      "requested_max_completion_tokens": 2048,
+      "temperature": 0,
+      "total_tokens": 12915,
+      "video_tokens": 5814
+    },
+    {
+      "completion_tokens": 694,
+      "custom_id": "non-overlap-l1-00016",
+      "index": 15,
+      "preserve_eos": true,
+      "prompt_plus_requested_output_budget": 15913,
+      "prompt_tokens": 13865,
+      "requested_max_completion_tokens": 2048,
+      "temperature": 0,
+      "total_tokens": 14559,
+      "video_tokens": 5814
+    }
+  ],
+  "sample_sha256": "3f79f5313864925282c0896dda149b860abf1d73530d194a2bbea465d60ae2e1",
+  "scope": "fixed first 16 original video requests; no new inference performed",
+  "status": "request_parameters_reread_and_prior_runtime_usage_reused",
+  "summary": {
+    "completion_tokens": {
+      "max": 2048,
+      "min": 661,
+      "p50": 719,
+      "p90": 785
+    },
+    "prompt_plus_requested_output_budget": {
+      "max": 16644,
+      "min": 14215,
+      "p50": 15655,
+      "p90": 16424
+    },
+    "prompt_tokens": {
+      "max": 14596,
+      "min": 12167,
+      "p50": 13607,
+      "p90": 14376
+    },
+    "video_tokens": {
+      "max": 6460,
+      "min": 5814,
+      "p50": 5814,
+      "p90": 6460
+    }
+  }
+}

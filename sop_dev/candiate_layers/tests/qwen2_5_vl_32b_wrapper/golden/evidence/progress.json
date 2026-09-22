@@ -1,0 +1,17 @@
+{
+  "consecutive_failures": 0,
+  "history": [
+    {
+      "consecutive_failures": 0,
+      "fetch_count": 2
+    },
+    {
+      "consecutive_failures": 0,
+      "fetch_count": 4
+    }
+  ],
+  "next_count": 6,
+  "phase": "decision",
+  "reason": "capacity_unresolved",
+  "stop": true
+}

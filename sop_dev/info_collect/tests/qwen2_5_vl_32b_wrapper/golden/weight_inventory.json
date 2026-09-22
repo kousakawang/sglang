@@ -1,0 +1,5134 @@
+{
+  "checkpoint_tensor_bytes_by_category": {
+    "decoder_ffn": 54358179840,
+    "other_model_weights": 11169572864,
+    "vision": 1377683968
+  },
+  "checkpoint_tensor_count": 1161,
+  "checkpoint_total_tensor_bytes": 66905436672,
+  "layers": [
+    {
+      "checkpoint_components": {
+        "model.layers.0.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1557145600,
+            1840261120
+          ],
+          "checkpoint_shard": "model-00001-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.0.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1840261120,
+            2123376640
+          ],
+          "checkpoint_shard": "model-00001-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.0.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2123376640,
+            2406492160
+          ],
+          "checkpoint_shard": "model-00001-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 0,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 0,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.0.mlp.gate_proj.weight",
+            "model.layers.0.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.0.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 0,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.1.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            10240,
+            283125760
+          ],
+          "checkpoint_shard": "model-00002-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.1.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            283125760,
+            566241280
+          ],
+          "checkpoint_shard": "model-00002-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.1.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            566241280,
+            849356800
+          ],
+          "checkpoint_shard": "model-00002-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 1,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 1,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.1.mlp.gate_proj.weight",
+            "model.layers.1.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.1.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 1,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.2.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            901806080,
+            1184921600
+          ],
+          "checkpoint_shard": "model-00002-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.2.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1184921600,
+            1468037120
+          ],
+          "checkpoint_shard": "model-00002-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.2.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1468037120,
+            1751152640
+          ],
+          "checkpoint_shard": "model-00002-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 2,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 2,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.2.mlp.gate_proj.weight",
+            "model.layers.2.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.2.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 2,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.3.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1877016576,
+            2160132096
+          ],
+          "checkpoint_shard": "model-00002-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.3.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2160132096,
+            2443247616
+          ],
+          "checkpoint_shard": "model-00002-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.3.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2443247616,
+            2726363136
+          ],
+          "checkpoint_shard": "model-00002-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 3,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 3,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.3.mlp.gate_proj.weight",
+            "model.layers.3.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.3.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 3,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.4.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2852227072,
+            3135342592
+          ],
+          "checkpoint_shard": "model-00002-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.4.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3135342592,
+            3418458112
+          ],
+          "checkpoint_shard": "model-00002-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.4.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3418458112,
+            3701573632
+          ],
+          "checkpoint_shard": "model-00002-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 4,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 4,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.4.mlp.gate_proj.weight",
+            "model.layers.4.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.4.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 4,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.5.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            10240,
+            283125760
+          ],
+          "checkpoint_shard": "model-00003-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.5.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            283125760,
+            566241280
+          ],
+          "checkpoint_shard": "model-00003-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.5.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            566241280,
+            849356800
+          ],
+          "checkpoint_shard": "model-00003-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 5,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 5,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.5.mlp.gate_proj.weight",
+            "model.layers.5.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.5.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 5,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.6.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            849377280,
+            1132492800
+          ],
+          "checkpoint_shard": "model-00003-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.6.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1132492800,
+            1415608320
+          ],
+          "checkpoint_shard": "model-00003-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.6.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1415608320,
+            1698723840
+          ],
+          "checkpoint_shard": "model-00003-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 6,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 6,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.6.mlp.gate_proj.weight",
+            "model.layers.6.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.6.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 6,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.7.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1824587776,
+            2107703296
+          ],
+          "checkpoint_shard": "model-00003-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.7.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2107703296,
+            2390818816
+          ],
+          "checkpoint_shard": "model-00003-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.7.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2390818816,
+            2673934336
+          ],
+          "checkpoint_shard": "model-00003-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 7,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 7,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.7.mlp.gate_proj.weight",
+            "model.layers.7.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.7.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 7,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.8.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2799798272,
+            3082913792
+          ],
+          "checkpoint_shard": "model-00003-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.8.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3082913792,
+            3366029312
+          ],
+          "checkpoint_shard": "model-00003-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.8.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3366029312,
+            3649144832
+          ],
+          "checkpoint_shard": "model-00003-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 8,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 0,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.8.mlp.gate_proj.weight",
+            "model.layers.8.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.8.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 8,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.9.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3051485184,
+            3334600704
+          ],
+          "checkpoint_shard": "model-00004-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.9.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3334600704,
+            3617716224
+          ],
+          "checkpoint_shard": "model-00004-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.9.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3617716224,
+            3900831744
+          ],
+          "checkpoint_shard": "model-00004-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 9,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 1,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.9.mlp.gate_proj.weight",
+            "model.layers.9.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.9.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 9,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.10.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            10240,
+            283125760
+          ],
+          "checkpoint_shard": "model-00004-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.10.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            283125760,
+            566241280
+          ],
+          "checkpoint_shard": "model-00004-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.10.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            566241280,
+            849356800
+          ],
+          "checkpoint_shard": "model-00004-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 10,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 2,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.10.mlp.gate_proj.weight",
+            "model.layers.10.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.10.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 10,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.11.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            975220736,
+            1258336256
+          ],
+          "checkpoint_shard": "model-00004-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.11.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1258336256,
+            1541451776
+          ],
+          "checkpoint_shard": "model-00004-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.11.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1541451776,
+            1824567296
+          ],
+          "checkpoint_shard": "model-00004-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 11,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 3,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.11.mlp.gate_proj.weight",
+            "model.layers.11.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.11.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 11,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.12.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1950431232,
+            2233546752
+          ],
+          "checkpoint_shard": "model-00004-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.12.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2233546752,
+            2516662272
+          ],
+          "checkpoint_shard": "model-00004-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.12.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2516662272,
+            2799777792
+          ],
+          "checkpoint_shard": "model-00004-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 12,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 4,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.12.mlp.gate_proj.weight",
+            "model.layers.12.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.12.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 12,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.13.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            10240,
+            283125760
+          ],
+          "checkpoint_shard": "model-00005-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.13.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            283125760,
+            566241280
+          ],
+          "checkpoint_shard": "model-00005-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.13.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            566241280,
+            849356800
+          ],
+          "checkpoint_shard": "model-00005-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 13,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 5,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.13.mlp.gate_proj.weight",
+            "model.layers.13.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.13.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 13,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.14.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            849377280,
+            1132492800
+          ],
+          "checkpoint_shard": "model-00005-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.14.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1132492800,
+            1415608320
+          ],
+          "checkpoint_shard": "model-00005-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.14.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1415608320,
+            1698723840
+          ],
+          "checkpoint_shard": "model-00005-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 14,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 6,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.14.mlp.gate_proj.weight",
+            "model.layers.14.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.14.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 14,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.15.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1824587776,
+            2107703296
+          ],
+          "checkpoint_shard": "model-00005-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.15.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2107703296,
+            2390818816
+          ],
+          "checkpoint_shard": "model-00005-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.15.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2390818816,
+            2673934336
+          ],
+          "checkpoint_shard": "model-00005-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 15,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 7,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.15.mlp.gate_proj.weight",
+            "model.layers.15.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.15.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 15,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.16.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2799798272,
+            3082913792
+          ],
+          "checkpoint_shard": "model-00005-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.16.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3082913792,
+            3366029312
+          ],
+          "checkpoint_shard": "model-00005-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.16.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3366029312,
+            3649144832
+          ],
+          "checkpoint_shard": "model-00005-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 16,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 0,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.16.mlp.gate_proj.weight",
+            "model.layers.16.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.16.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 16,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.17.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            10240,
+            283125760
+          ],
+          "checkpoint_shard": "model-00006-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.17.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            283125760,
+            566241280
+          ],
+          "checkpoint_shard": "model-00006-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.17.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            566241280,
+            849356800
+          ],
+          "checkpoint_shard": "model-00006-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 17,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 1,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.17.mlp.gate_proj.weight",
+            "model.layers.17.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.17.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 17,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.18.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            849377280,
+            1132492800
+          ],
+          "checkpoint_shard": "model-00006-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.18.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1132492800,
+            1415608320
+          ],
+          "checkpoint_shard": "model-00006-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.18.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1415608320,
+            1698723840
+          ],
+          "checkpoint_shard": "model-00006-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 18,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 2,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.18.mlp.gate_proj.weight",
+            "model.layers.18.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.18.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 18,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.19.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1824587776,
+            2107703296
+          ],
+          "checkpoint_shard": "model-00006-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.19.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2107703296,
+            2390818816
+          ],
+          "checkpoint_shard": "model-00006-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.19.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2390818816,
+            2673934336
+          ],
+          "checkpoint_shard": "model-00006-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 19,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 3,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.19.mlp.gate_proj.weight",
+            "model.layers.19.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.19.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 19,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.20.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2799798272,
+            3082913792
+          ],
+          "checkpoint_shard": "model-00006-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.20.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3082913792,
+            3366029312
+          ],
+          "checkpoint_shard": "model-00006-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.20.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3366029312,
+            3649144832
+          ],
+          "checkpoint_shard": "model-00006-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 20,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 4,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.20.mlp.gate_proj.weight",
+            "model.layers.20.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.20.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 20,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.21.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            10240,
+            283125760
+          ],
+          "checkpoint_shard": "model-00007-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.21.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            283125760,
+            566241280
+          ],
+          "checkpoint_shard": "model-00007-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.21.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            566241280,
+            849356800
+          ],
+          "checkpoint_shard": "model-00007-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 21,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 5,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.21.mlp.gate_proj.weight",
+            "model.layers.21.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.21.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 21,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.22.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            849377280,
+            1132492800
+          ],
+          "checkpoint_shard": "model-00007-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.22.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1132492800,
+            1415608320
+          ],
+          "checkpoint_shard": "model-00007-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.22.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1415608320,
+            1698723840
+          ],
+          "checkpoint_shard": "model-00007-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 22,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 6,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.22.mlp.gate_proj.weight",
+            "model.layers.22.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.22.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 22,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.23.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1824587776,
+            2107703296
+          ],
+          "checkpoint_shard": "model-00007-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.23.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2107703296,
+            2390818816
+          ],
+          "checkpoint_shard": "model-00007-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.23.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2390818816,
+            2673934336
+          ],
+          "checkpoint_shard": "model-00007-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 23,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 7,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.23.mlp.gate_proj.weight",
+            "model.layers.23.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.23.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 23,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.24.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2799798272,
+            3082913792
+          ],
+          "checkpoint_shard": "model-00007-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.24.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3082913792,
+            3366029312
+          ],
+          "checkpoint_shard": "model-00007-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.24.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3366029312,
+            3649144832
+          ],
+          "checkpoint_shard": "model-00007-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 24,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 0,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.24.mlp.gate_proj.weight",
+            "model.layers.24.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.24.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 24,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.25.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            10240,
+            283125760
+          ],
+          "checkpoint_shard": "model-00008-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.25.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            283125760,
+            566241280
+          ],
+          "checkpoint_shard": "model-00008-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.25.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            566241280,
+            849356800
+          ],
+          "checkpoint_shard": "model-00008-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 25,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 1,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.25.mlp.gate_proj.weight",
+            "model.layers.25.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.25.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 25,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.26.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            849377280,
+            1132492800
+          ],
+          "checkpoint_shard": "model-00008-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.26.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1132492800,
+            1415608320
+          ],
+          "checkpoint_shard": "model-00008-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.26.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1415608320,
+            1698723840
+          ],
+          "checkpoint_shard": "model-00008-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 26,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 2,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.26.mlp.gate_proj.weight",
+            "model.layers.26.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.26.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 26,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.27.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1824587776,
+            2107703296
+          ],
+          "checkpoint_shard": "model-00008-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.27.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2107703296,
+            2390818816
+          ],
+          "checkpoint_shard": "model-00008-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.27.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2390818816,
+            2673934336
+          ],
+          "checkpoint_shard": "model-00008-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 27,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 3,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.27.mlp.gate_proj.weight",
+            "model.layers.27.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.27.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 27,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.28.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2799798272,
+            3082913792
+          ],
+          "checkpoint_shard": "model-00008-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.28.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3082913792,
+            3366029312
+          ],
+          "checkpoint_shard": "model-00008-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.28.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3366029312,
+            3649144832
+          ],
+          "checkpoint_shard": "model-00008-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 28,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 4,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.28.mlp.gate_proj.weight",
+            "model.layers.28.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.28.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 28,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.29.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            10240,
+            283125760
+          ],
+          "checkpoint_shard": "model-00009-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.29.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            283125760,
+            566241280
+          ],
+          "checkpoint_shard": "model-00009-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.29.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            566241280,
+            849356800
+          ],
+          "checkpoint_shard": "model-00009-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 29,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 5,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.29.mlp.gate_proj.weight",
+            "model.layers.29.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.29.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 29,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.30.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            849377280,
+            1132492800
+          ],
+          "checkpoint_shard": "model-00009-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.30.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1132492800,
+            1415608320
+          ],
+          "checkpoint_shard": "model-00009-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.30.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1415608320,
+            1698723840
+          ],
+          "checkpoint_shard": "model-00009-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 30,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 6,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.30.mlp.gate_proj.weight",
+            "model.layers.30.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.30.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 30,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.31.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1824587776,
+            2107703296
+          ],
+          "checkpoint_shard": "model-00009-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.31.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2107703296,
+            2390818816
+          ],
+          "checkpoint_shard": "model-00009-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.31.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2390818816,
+            2673934336
+          ],
+          "checkpoint_shard": "model-00009-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 31,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 7,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.31.mlp.gate_proj.weight",
+            "model.layers.31.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.31.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 31,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.32.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2799798272,
+            3082913792
+          ],
+          "checkpoint_shard": "model-00009-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.32.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3082913792,
+            3366029312
+          ],
+          "checkpoint_shard": "model-00009-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.32.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3366029312,
+            3649144832
+          ],
+          "checkpoint_shard": "model-00009-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 32,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 0,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.32.mlp.gate_proj.weight",
+            "model.layers.32.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.32.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 32,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.33.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            10240,
+            283125760
+          ],
+          "checkpoint_shard": "model-00010-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.33.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            283125760,
+            566241280
+          ],
+          "checkpoint_shard": "model-00010-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.33.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            566241280,
+            849356800
+          ],
+          "checkpoint_shard": "model-00010-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 33,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 1,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.33.mlp.gate_proj.weight",
+            "model.layers.33.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.33.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 33,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.34.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            849377280,
+            1132492800
+          ],
+          "checkpoint_shard": "model-00010-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.34.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1132492800,
+            1415608320
+          ],
+          "checkpoint_shard": "model-00010-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.34.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1415608320,
+            1698723840
+          ],
+          "checkpoint_shard": "model-00010-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 34,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 2,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.34.mlp.gate_proj.weight",
+            "model.layers.34.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.34.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 34,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.35.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1824587776,
+            2107703296
+          ],
+          "checkpoint_shard": "model-00010-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.35.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2107703296,
+            2390818816
+          ],
+          "checkpoint_shard": "model-00010-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.35.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2390818816,
+            2673934336
+          ],
+          "checkpoint_shard": "model-00010-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 35,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 3,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.35.mlp.gate_proj.weight",
+            "model.layers.35.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.35.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 35,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.36.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2799798272,
+            3082913792
+          ],
+          "checkpoint_shard": "model-00010-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.36.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3082913792,
+            3366029312
+          ],
+          "checkpoint_shard": "model-00010-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.36.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3366029312,
+            3649144832
+          ],
+          "checkpoint_shard": "model-00010-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 36,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 4,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.36.mlp.gate_proj.weight",
+            "model.layers.36.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.36.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 36,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.37.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            10240,
+            283125760
+          ],
+          "checkpoint_shard": "model-00011-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.37.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            283125760,
+            566241280
+          ],
+          "checkpoint_shard": "model-00011-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.37.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            566241280,
+            849356800
+          ],
+          "checkpoint_shard": "model-00011-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 37,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 5,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.37.mlp.gate_proj.weight",
+            "model.layers.37.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.37.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 37,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.38.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            849377280,
+            1132492800
+          ],
+          "checkpoint_shard": "model-00011-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.38.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1132492800,
+            1415608320
+          ],
+          "checkpoint_shard": "model-00011-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.38.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1415608320,
+            1698723840
+          ],
+          "checkpoint_shard": "model-00011-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 38,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 6,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.38.mlp.gate_proj.weight",
+            "model.layers.38.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.38.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 38,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.39.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1824587776,
+            2107703296
+          ],
+          "checkpoint_shard": "model-00011-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.39.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2107703296,
+            2390818816
+          ],
+          "checkpoint_shard": "model-00011-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.39.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2390818816,
+            2673934336
+          ],
+          "checkpoint_shard": "model-00011-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 39,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 7,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.39.mlp.gate_proj.weight",
+            "model.layers.39.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.39.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 39,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.40.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2799798272,
+            3082913792
+          ],
+          "checkpoint_shard": "model-00011-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.40.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3082913792,
+            3366029312
+          ],
+          "checkpoint_shard": "model-00011-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.40.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3366029312,
+            3649144832
+          ],
+          "checkpoint_shard": "model-00011-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 40,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 0,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.40.mlp.gate_proj.weight",
+            "model.layers.40.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.40.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 40,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.41.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            10240,
+            283125760
+          ],
+          "checkpoint_shard": "model-00012-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.41.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            283125760,
+            566241280
+          ],
+          "checkpoint_shard": "model-00012-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.41.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            566241280,
+            849356800
+          ],
+          "checkpoint_shard": "model-00012-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 41,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 1,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.41.mlp.gate_proj.weight",
+            "model.layers.41.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.41.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 41,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.42.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            849377280,
+            1132492800
+          ],
+          "checkpoint_shard": "model-00012-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.42.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1132492800,
+            1415608320
+          ],
+          "checkpoint_shard": "model-00012-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.42.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1415608320,
+            1698723840
+          ],
+          "checkpoint_shard": "model-00012-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 42,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 2,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.42.mlp.gate_proj.weight",
+            "model.layers.42.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.42.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 42,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.43.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1824587776,
+            2107703296
+          ],
+          "checkpoint_shard": "model-00012-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.43.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2107703296,
+            2390818816
+          ],
+          "checkpoint_shard": "model-00012-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.43.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2390818816,
+            2673934336
+          ],
+          "checkpoint_shard": "model-00012-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 43,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 3,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.43.mlp.gate_proj.weight",
+            "model.layers.43.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.43.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 43,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.44.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2799798272,
+            3082913792
+          ],
+          "checkpoint_shard": "model-00012-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.44.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3082913792,
+            3366029312
+          ],
+          "checkpoint_shard": "model-00012-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.44.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3366029312,
+            3649144832
+          ],
+          "checkpoint_shard": "model-00012-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 44,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 4,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.44.mlp.gate_proj.weight",
+            "model.layers.44.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.44.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 44,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.45.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            10240,
+            283125760
+          ],
+          "checkpoint_shard": "model-00013-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.45.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            283125760,
+            566241280
+          ],
+          "checkpoint_shard": "model-00013-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.45.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            566241280,
+            849356800
+          ],
+          "checkpoint_shard": "model-00013-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 45,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 5,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.45.mlp.gate_proj.weight",
+            "model.layers.45.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.45.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 45,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.46.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            849377280,
+            1132492800
+          ],
+          "checkpoint_shard": "model-00013-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.46.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1132492800,
+            1415608320
+          ],
+          "checkpoint_shard": "model-00013-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.46.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1415608320,
+            1698723840
+          ],
+          "checkpoint_shard": "model-00013-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 46,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 6,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.46.mlp.gate_proj.weight",
+            "model.layers.46.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.46.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 46,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.47.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1824587776,
+            2107703296
+          ],
+          "checkpoint_shard": "model-00013-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.47.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2107703296,
+            2390818816
+          ],
+          "checkpoint_shard": "model-00013-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.47.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2390818816,
+            2673934336
+          ],
+          "checkpoint_shard": "model-00013-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 47,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 7,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.47.mlp.gate_proj.weight",
+            "model.layers.47.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.47.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 47,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.48.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2799798272,
+            3082913792
+          ],
+          "checkpoint_shard": "model-00013-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.48.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3082913792,
+            3366029312
+          ],
+          "checkpoint_shard": "model-00013-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.48.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3366029312,
+            3649144832
+          ],
+          "checkpoint_shard": "model-00013-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 48,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 0,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.48.mlp.gate_proj.weight",
+            "model.layers.48.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.48.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 48,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.49.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            10240,
+            283125760
+          ],
+          "checkpoint_shard": "model-00014-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.49.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            283125760,
+            566241280
+          ],
+          "checkpoint_shard": "model-00014-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.49.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            566241280,
+            849356800
+          ],
+          "checkpoint_shard": "model-00014-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 49,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 1,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.49.mlp.gate_proj.weight",
+            "model.layers.49.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.49.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 49,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.50.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            849377280,
+            1132492800
+          ],
+          "checkpoint_shard": "model-00014-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.50.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1132492800,
+            1415608320
+          ],
+          "checkpoint_shard": "model-00014-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.50.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1415608320,
+            1698723840
+          ],
+          "checkpoint_shard": "model-00014-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 50,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 2,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.50.mlp.gate_proj.weight",
+            "model.layers.50.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.50.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 50,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.51.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1824587776,
+            2107703296
+          ],
+          "checkpoint_shard": "model-00014-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.51.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2107703296,
+            2390818816
+          ],
+          "checkpoint_shard": "model-00014-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.51.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2390818816,
+            2673934336
+          ],
+          "checkpoint_shard": "model-00014-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 51,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 3,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.51.mlp.gate_proj.weight",
+            "model.layers.51.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.51.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 51,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.52.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2799798272,
+            3082913792
+          ],
+          "checkpoint_shard": "model-00014-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.52.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3082913792,
+            3366029312
+          ],
+          "checkpoint_shard": "model-00014-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.52.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3366029312,
+            3649144832
+          ],
+          "checkpoint_shard": "model-00014-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 52,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 4,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.52.mlp.gate_proj.weight",
+            "model.layers.52.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.52.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 52,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.53.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            10240,
+            283125760
+          ],
+          "checkpoint_shard": "model-00015-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.53.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            283125760,
+            566241280
+          ],
+          "checkpoint_shard": "model-00015-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.53.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            566241280,
+            849356800
+          ],
+          "checkpoint_shard": "model-00015-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 53,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 5,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.53.mlp.gate_proj.weight",
+            "model.layers.53.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.53.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 53,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.54.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            849377280,
+            1132492800
+          ],
+          "checkpoint_shard": "model-00015-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.54.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1132492800,
+            1415608320
+          ],
+          "checkpoint_shard": "model-00015-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.54.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1415608320,
+            1698723840
+          ],
+          "checkpoint_shard": "model-00015-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 54,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 6,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.54.mlp.gate_proj.weight",
+            "model.layers.54.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.54.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 54,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.55.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1824587776,
+            2107703296
+          ],
+          "checkpoint_shard": "model-00015-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.55.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2107703296,
+            2390818816
+          ],
+          "checkpoint_shard": "model-00015-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.55.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2390818816,
+            2673934336
+          ],
+          "checkpoint_shard": "model-00015-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 55,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 7,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.55.mlp.gate_proj.weight",
+            "model.layers.55.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.55.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 55,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.56.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2799798272,
+            3082913792
+          ],
+          "checkpoint_shard": "model-00015-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.56.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3082913792,
+            3366029312
+          ],
+          "checkpoint_shard": "model-00015-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.56.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3366029312,
+            3649144832
+          ],
+          "checkpoint_shard": "model-00015-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 56,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 0,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.56.mlp.gate_proj.weight",
+            "model.layers.56.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.56.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 56,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.57.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            10240,
+            283125760
+          ],
+          "checkpoint_shard": "model-00016-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.57.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            283125760,
+            566241280
+          ],
+          "checkpoint_shard": "model-00016-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.57.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            566241280,
+            849356800
+          ],
+          "checkpoint_shard": "model-00016-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 57,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 1,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.57.mlp.gate_proj.weight",
+            "model.layers.57.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.57.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 57,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.58.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            849377280,
+            1132492800
+          ],
+          "checkpoint_shard": "model-00016-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.58.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1132492800,
+            1415608320
+          ],
+          "checkpoint_shard": "model-00016-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.58.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1415608320,
+            1698723840
+          ],
+          "checkpoint_shard": "model-00016-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 58,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 2,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.58.mlp.gate_proj.weight",
+            "model.layers.58.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.58.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 58,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.59.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1824587776,
+            2107703296
+          ],
+          "checkpoint_shard": "model-00016-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.59.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2107703296,
+            2390818816
+          ],
+          "checkpoint_shard": "model-00016-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.59.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2390818816,
+            2673934336
+          ],
+          "checkpoint_shard": "model-00016-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 59,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 3,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.59.mlp.gate_proj.weight",
+            "model.layers.59.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.59.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 59,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.60.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2799798272,
+            3082913792
+          ],
+          "checkpoint_shard": "model-00016-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.60.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3082913792,
+            3366029312
+          ],
+          "checkpoint_shard": "model-00016-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.60.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            3366029312,
+            3649144832
+          ],
+          "checkpoint_shard": "model-00016-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 60,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 4,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.60.mlp.gate_proj.weight",
+            "model.layers.60.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.60.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 60,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.61.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            10240,
+            283125760
+          ],
+          "checkpoint_shard": "model-00017-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.61.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            283125760,
+            566241280
+          ],
+          "checkpoint_shard": "model-00017-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.61.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            566241280,
+            849356800
+          ],
+          "checkpoint_shard": "model-00017-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 61,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 5,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.61.mlp.gate_proj.weight",
+            "model.layers.61.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.61.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 61,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.62.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            849377280,
+            1132492800
+          ],
+          "checkpoint_shard": "model-00017-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.62.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1132492800,
+            1415608320
+          ],
+          "checkpoint_shard": "model-00017-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.62.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1415608320,
+            1698723840
+          ],
+          "checkpoint_shard": "model-00017-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 62,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 6,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.62.mlp.gate_proj.weight",
+            "model.layers.62.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.62.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 62,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    },
+    {
+      "checkpoint_components": {
+        "model.layers.63.mlp.down_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            1824587776,
+            2107703296
+          ],
+          "checkpoint_shard": "model-00017-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            5120,
+            27648
+          ]
+        },
+        "model.layers.63.mlp.gate_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2107703296,
+            2390818816
+          ],
+          "checkpoint_shard": "model-00017-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        },
+        "model.layers.63.mlp.up_proj.weight": {
+          "bytes": 283115520,
+          "checkpoint_data_offsets": [
+            2390818816,
+            2673934336
+          ],
+          "checkpoint_shard": "model-00017-of-00018.safetensors",
+          "dtype": "BF16",
+          "shape": [
+            27648,
+            5120
+          ]
+        }
+      },
+      "compatibility_group": "dense_bf16_5120_27648",
+      "layer_id": 63,
+      "logical_weight_bytes": 849346560,
+      "owner_rank": 7,
+      "reclaimable_parameter_storage_bytes": 849346560,
+      "runtime_tensors": [
+        {
+          "bytes": 566231040,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "gate_up_proj.weight",
+          "shape": [
+            55296,
+            5120
+          ],
+          "source_tensors": [
+            "model.layers.63.mlp.gate_proj.weight",
+            "model.layers.63.mlp.up_proj.weight"
+          ]
+        },
+        {
+          "bytes": 283115520,
+          "contiguous": true,
+          "dtype": "bfloat16",
+          "name": "down_proj.weight",
+          "shape": [
+            5120,
+            27648
+          ],
+          "source_tensors": [
+            "model.layers.63.mlp.down_proj.weight"
+          ]
+        }
+      ],
+      "segment_local_id": 63,
+      "storage_semantics": "distinct layer parameter storage; checkpoint gate/up packed by verified TP1 loader; allocator rounding excluded",
+      "transfer_payload_bytes": 849346560
+    }
+  ],
+  "measurement_limit": "No in-process tensor introspection; no weight contents loaded or hashed. Shapes/packing are checked against pinned BF16 TP1 code.",
+  "status": "derived_from_checkpoint_metadata_and_pinned_unquantized_loader",
+  "unique_checkpoint_ranges": true
+}

@@ -1,0 +1,1448 @@
+{
+  "mode": "torch",
+  "copy_bytes": 1048576,
+  "correct": true,
+  "requester_host_pid": 499990,
+  "trace": [
+    {
+      "label": "owner_ready_before_requester_cuda",
+      "devices": [
+        {
+          "gpu": 0,
+          "free_bytes": 14227144704,
+          "processes": [
+            {
+              "host_pid": 448926,
+              "used_bytes": 2258632704
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 83208699904
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 356515840
+            }
+          ]
+        },
+        {
+          "gpu": 1,
+          "free_bytes": 14548336640,
+          "processes": [
+            {
+              "host_pid": 448927,
+              "used_bytes": 1893728256
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 82967527424
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 500063,
+              "used_bytes": 398458880
+            }
+          ]
+        },
+        {
+          "gpu": 2,
+          "free_bytes": 15141502976,
+          "processes": [
+            {
+              "host_pid": 448928,
+              "used_bytes": 1931476992
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 82757812224
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 337641472
+            }
+          ]
+        },
+        {
+          "gpu": 3,
+          "free_bytes": 15063908352,
+          "processes": [
+            {
+              "host_pid": 448929,
+              "used_bytes": 1931476992
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 82757812224
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 356515840
+            }
+          ]
+        },
+        {
+          "gpu": 4,
+          "free_bytes": 15063908352,
+          "processes": [
+            {
+              "host_pid": 448930,
+              "used_bytes": 1931476992
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 82757812224
+            }
+          ]
+        },
+        {
+          "gpu": 5,
+          "free_bytes": 14973730816,
+          "processes": [
+            {
+              "host_pid": 448931,
+              "used_bytes": 1893728256
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 82963333120
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 337641472
+            }
+          ]
+        },
+        {
+          "gpu": 6,
+          "free_bytes": 14971633664,
+          "processes": [
+            {
+              "host_pid": 448932,
+              "used_bytes": 1893728256
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 82965430272
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 337641472
+            }
+          ]
+        },
+        {
+          "gpu": 7,
+          "free_bytes": 15141502976,
+          "processes": [
+            {
+              "host_pid": 448933,
+              "used_bytes": 1931476992
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 82757812224
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 337641472
+            }
+          ]
+        }
+      ],
+      "requester_mib_per_gpu": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "label": "requester_device0_ready",
+      "devices": [
+        {
+          "gpu": 0,
+          "free_bytes": 13881442304,
+          "processes": [
+            {
+              "host_pid": 448926,
+              "used_bytes": 2258632704
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 83208699904
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 499990,
+              "used_bytes": 339738624
+            }
+          ]
+        },
+        {
+          "gpu": 1,
+          "free_bytes": 14548336640,
+          "processes": [
+            {
+              "host_pid": 448927,
+              "used_bytes": 1893728256
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 82967527424
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 500063,
+              "used_bytes": 398458880
+            }
+          ]
+        },
+        {
+          "gpu": 2,
+          "free_bytes": 15141502976,
+          "processes": [
+            {
+              "host_pid": 448928,
+              "used_bytes": 1931476992
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 82757812224
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 337641472
+            }
+          ]
+        },
+        {
+          "gpu": 3,
+          "free_bytes": 15063908352,
+          "processes": [
+            {
+              "host_pid": 448929,
+              "used_bytes": 1931476992
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 82757812224
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 356515840
+            }
+          ]
+        },
+        {
+          "gpu": 4,
+          "free_bytes": 15063908352,
+          "processes": [
+            {
+              "host_pid": 448930,
+              "used_bytes": 1931476992
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 82757812224
+            }
+          ]
+        },
+        {
+          "gpu": 5,
+          "free_bytes": 14973730816,
+          "processes": [
+            {
+              "host_pid": 448931,
+              "used_bytes": 1893728256
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 82963333120
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 337641472
+            }
+          ]
+        },
+        {
+          "gpu": 6,
+          "free_bytes": 14971633664,
+          "processes": [
+            {
+              "host_pid": 448932,
+              "used_bytes": 1893728256
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 82965430272
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 337641472
+            }
+          ]
+        },
+        {
+          "gpu": 7,
+          "free_bytes": 15141502976,
+          "processes": [
+            {
+              "host_pid": 448933,
+              "used_bytes": 1931476992
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 82757812224
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 337641472
+            }
+          ]
+        }
+      ],
+      "requester_mib_per_gpu": [
+        324.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "label": "after_ipc_import",
+      "devices": [
+        {
+          "gpu": 0,
+          "free_bytes": 13881442304,
+          "processes": [
+            {
+              "host_pid": 448926,
+              "used_bytes": 2258632704
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 83208699904
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 499990,
+              "used_bytes": 339738624
+            }
+          ]
+        },
+        {
+          "gpu": 1,
+          "free_bytes": 14204731392,
+          "processes": [
+            {
+              "host_pid": 448927,
+              "used_bytes": 1893728256
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 82967527424
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 500063,
+              "used_bytes": 398458880
+            },
+            {
+              "host_pid": 499990,
+              "used_bytes": 337641472
+            }
+          ]
+        },
+        {
+          "gpu": 2,
+          "free_bytes": 15141502976,
+          "processes": [
+            {
+              "host_pid": 448928,
+              "used_bytes": 1931476992
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 82757812224
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 337641472
+            }
+          ]
+        },
+        {
+          "gpu": 3,
+          "free_bytes": 15063908352,
+          "processes": [
+            {
+              "host_pid": 448929,
+              "used_bytes": 1931476992
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 82757812224
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 356515840
+            }
+          ]
+        },
+        {
+          "gpu": 4,
+          "free_bytes": 15063908352,
+          "processes": [
+            {
+              "host_pid": 448930,
+              "used_bytes": 1931476992
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 82757812224
+            }
+          ]
+        },
+        {
+          "gpu": 5,
+          "free_bytes": 14973730816,
+          "processes": [
+            {
+              "host_pid": 448931,
+              "used_bytes": 1893728256
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 82963333120
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 337641472
+            }
+          ]
+        },
+        {
+          "gpu": 6,
+          "free_bytes": 14971633664,
+          "processes": [
+            {
+              "host_pid": 448932,
+              "used_bytes": 1893728256
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 82965430272
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 337641472
+            }
+          ]
+        },
+        {
+          "gpu": 7,
+          "free_bytes": 15141502976,
+          "processes": [
+            {
+              "host_pid": 448933,
+              "used_bytes": 1931476992
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 82757812224
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 337641472
+            }
+          ]
+        }
+      ],
+      "requester_mib_per_gpu": [
+        324.0,
+        322.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "label": "after_copy_and_validation",
+      "devices": [
+        {
+          "gpu": 0,
+          "free_bytes": 13820624896,
+          "processes": [
+            {
+              "host_pid": 448926,
+              "used_bytes": 2258632704
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 83208699904
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 499990,
+              "used_bytes": 400556032
+            }
+          ]
+        },
+        {
+          "gpu": 1,
+          "free_bytes": 14204731392,
+          "processes": [
+            {
+              "host_pid": 448927,
+              "used_bytes": 1893728256
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 82967527424
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 500063,
+              "used_bytes": 398458880
+            },
+            {
+              "host_pid": 499990,
+              "used_bytes": 337641472
+            }
+          ]
+        },
+        {
+          "gpu": 2,
+          "free_bytes": 15141502976,
+          "processes": [
+            {
+              "host_pid": 448928,
+              "used_bytes": 1931476992
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 82757812224
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 337641472
+            }
+          ]
+        },
+        {
+          "gpu": 3,
+          "free_bytes": 15063908352,
+          "processes": [
+            {
+              "host_pid": 448929,
+              "used_bytes": 1931476992
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 82757812224
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 356515840
+            }
+          ]
+        },
+        {
+          "gpu": 4,
+          "free_bytes": 15063908352,
+          "processes": [
+            {
+              "host_pid": 448930,
+              "used_bytes": 1931476992
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 356515840
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 82757812224
+            }
+          ]
+        },
+        {
+          "gpu": 5,
+          "free_bytes": 14973730816,
+          "processes": [
+            {
+              "host_pid": 448931,
+              "used_bytes": 1893728256
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 82963333120
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 337641472
+            }
+          ]
+        },
+        {
+          "gpu": 6,
+          "free_bytes": 14971633664,
+          "processes": [
+            {
+              "host_pid": 448932,
+              "used_bytes": 1893728256
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 82965430272
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 337641472
+            }
+          ]
+        },
+        {
+          "gpu": 7,
+          "free_bytes": 15141502976,
+          "processes": [
+            {
+              "host_pid": 448933,
+              "used_bytes": 1931476992
+            },
+            {
+              "host_pid": 450056,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450072,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450060,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450068,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450139,
+              "used_bytes": 82757812224
+            },
+            {
+              "host_pid": 450210,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450206,
+              "used_bytes": 337641472
+            },
+            {
+              "host_pid": 450064,
+              "used_bytes": 337641472
+            }
+          ]
+        }
+      ],
+      "requester_mib_per_gpu": [
+        382.0,
+        322.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

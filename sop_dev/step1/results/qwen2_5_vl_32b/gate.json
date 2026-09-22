@@ -1,0 +1,9 @@
+{
+  "action": "do_not_early_exit",
+  "observation": "insufficient_evidence",
+  "minimum_gain": 0.05,
+  "max_trial_cv": 0.03,
+  "predicts_larger_batch_gain": false,
+  "predicts_sidp_gain": false,
+  "reason": "No reproducible plateau covering the required context groups near the confirmed boundary."
+}

@@ -1,0 +1,110 @@
+# 当前任务的复现配置：Qwen2.5-VL-32B / GPU 0 / 原始视频请求 / Python wrapper。
+# 按已验证案例的实际设置填写；把关键默认参数显式写入命令。
+# run_id 使用 auto，每次复现创建新目录，不覆盖 check_logs/qwen_step1_v1。
+schema_version: 1
+task:
+  name: qwen2_5_vl_32b_wrapper_repro
+  run_id: auto
+execution:
+  mode: custom
+  agent_workdir: /Users/bytedance/Desktop/2026D/monndaisyuu/certain_direction_research/gemma4_offline/tt_test
+  runtime_workdir: /data00/kousaka/dp_comm_weight
+  python_command:
+  - python3
+  extra_instructions: |
+    本地执行入口为 /Users/bytedance/Desktop/remote_dev_workspace_codex_TRAE/remote_bin/python。
+    在 agent_workdir 调用它，将原生命令开头的 python3 替换成这个入口，其余参数保留。
+    例如原生 python3 start_server_sidp.py，实际调用为：
+    /Users/bytedance/Desktop/remote_dev_workspace_codex_TRAE/remote_bin/python start_server_sidp.py
+    SOP probe/report 也通过同一入口执行；不要使用本地 python3 启动 GPU 测试。
+    wrapper 按工作区相对路径映射到 runtime_workdir。probe、launcher、test-script
+    以及新增的依赖文件必须按 wrapper 规则显式同步，间接 import/子进程调用不自动同步。
+    当前 FORCE_SYNC_FORWARD_DIRS=sglang，ONLY_SYNC_BACK_DIRS=check_logs，SYNC_MODE=always；
+    执行前核对 wrapper 的当前配置，不能据此认为任意本地修改都会生效。
+    模型、输入 JSONL、媒体缓存和依赖程序使用容器内路径与版本。
+    service 中的 localhost URL 属于容器；健康/状态检查也应在容器内执行。
+    若需要额外环境变量，确认它们在容器内生效，不假设本地 shell 变量会自动转发。
+  instruction_files:
+  - /Users/bytedance/Desktop/remote_dev_workspace_codex_TRAE/remote_bin/README.md
+  - golden/README.md
+model:
+  path: /data00/models/Qwen2.5-VL-32B-Instruct
+resources:
+  gpu_ids:
+  - 0
+  tp: 1
+  dp: 1
+  pp: 1
+  sidp_enabled: false
+  owned_service_description: GPU 0、端口 8080 用于本实验；只重启已核实属于本实验的服务。
+service:
+  launch_command: >-
+    python3 start_server_sidp.py
+    --baseline --model-path /data00/models/Qwen2.5-VL-32B-Instruct
+    --gpu-ids 0 --dp-size 1 --mem-fraction-static 0.8
+  environment: {}
+  base_url: http://127.0.0.1:8080
+  health_url: http://127.0.0.1:8080/health
+  stop_command: ''
+workload:
+  test_command: >-
+    python3 run_test.py
+    --model /data00/models/Qwen2.5-VL-32B-Instruct
+    --input tt_full_posts_en_40M_non_overlap_sample_10000_l1.cn.jsonl
+    --workload-mode original --cache-dir /mnt/tt_data --timeout 900
+  data_paths:
+  - tt_full_posts_en_40M_non_overlap_sample_10000_l1.cn.jsonl
+  description: 原始视频请求；媒体缓存 /mnt/tt_data；保留默认生成参数和 EOS。
+  controls:
+    concurrency: --concurrency
+    request_count: --limit
+    sample_offset: --offset
+    output: --output
+  allowed_changes:
+  - concurrency
+  - request_count
+  - sample_offset
+  - output
+  output_validation: runtime_only
+  business_validation_instructions: ''
+experiment:
+  initial_concurrencies:
+  - 1
+  - 2
+  - 4
+  max_concurrency: 16
+  max_requests_per_trial: 32
+  max_trials: 24
+  trial_timeout_s: 1800
+  connection_retries: 3
+  clear_kv_cache_before_trial: true
+  capacity_repeats: 3
+  static:
+    independent_trials: 3
+    min_windows_per_point: 9
+    sample_every: 64
+    windows_per_batch_per_trial: 6
+    replays_per_window: 12
+  gate:
+    minimum_gain: 0.05
+    max_trial_cv: 0.03
+  context_bucket_tokens: 2048
+artifacts:
+  runtime_root: check_logs
+  agent_root: check_logs
+  collection_instructions: |
+    每次 wrapper 命令结束后，check_logs 中更新的文件自动回收到 agent_workdir/check_logs。
+    这不是实时同步；执行过程中以容器内运行目录为准。本地产物尚未更新时，通过 wrapper
+    读取远端状态，先确认 trial 是否已执行，避免重复提交。最终报告给出两边的绝对路径。
+lifecycle:
+  on_finish: keep_running
+notes: |
+  当前案例为单张 H20、TP1/DP1/PP1、无 SIDP；Graph 启用、最大 B=128。
+  先核对实际生效的模型、GPU、显存比例和 Graph 配置。
+  从 offset=0 的同一真实请求集合开始，按预算调整压力和独立重复；保留生成参数与 EOS。
+  首次验证结果位于 sidp/SIDP_SOP/sop_dev/step1/results/qwen2_5_vl_32b/，
+  原始记录为 check_logs/qwen_step1_v1/；仅供对照，不复用旧数据生成本次结论。
+  本配置复现当前完整 SOP；24 轮是预算上限，不要求逐条复刻首次验证的 9 轮试验。
+  本配置目录的 golden/ 保存参考报告和核心结论对照规则。
+  完成本次独立测量后，在 task_summary.md 中逐项记录 golden 对照及差异解释。
+  不复用参考数据生成本次结果，不自动覆盖 golden。

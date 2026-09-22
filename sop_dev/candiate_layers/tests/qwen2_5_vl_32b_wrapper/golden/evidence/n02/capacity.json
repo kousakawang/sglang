@@ -1,0 +1,70 @@
+{
+  "all_trials": [
+    "c56_r1",
+    "c72_r2"
+  ],
+  "batch_intervals": [
+    [
+      5,
+      5
+    ],
+    [
+      5,
+      5
+    ],
+    [
+      5,
+      5
+    ],
+    [
+      4,
+      5
+    ],
+    [
+      4,
+      5
+    ],
+    [
+      4,
+      5
+    ],
+    [
+      4,
+      5
+    ],
+    [
+      4,
+      5
+    ]
+  ],
+  "batches": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
+  ],
+  "evidence_trials": [
+    "c56_r1",
+    "c72_r2"
+  ],
+  "fetch_count": 2,
+  "final_kv_tokens": [
+    50227,
+    50227,
+    50227,
+    50227,
+    50227,
+    50227,
+    50227,
+    50227
+  ],
+  "reasons": [],
+  "requests_per_trial": 96,
+  "selection": "measured interval upper endpoint for optimistic screening; not simultaneous observed group batch",
+  "valid": true,
+  "workload_offset": 0
+}

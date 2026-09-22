@@ -1,0 +1,400 @@
+{
+  "date": "2026-09-16",
+  "conclusion": "Main cause experimentally confirmed: extra foreign-device CUDA contexts created by peer enable and source-device PyTorch IPC rebuild. Exact historical per-byte attribution and production KV recovery remain unmeasured.",
+  "model": "Qwen2.5-VL-32B-Instruct BF16",
+  "members": 8,
+  "kv_bytes_per_token": 262144,
+  "peer_enable_device_free_drop_bytes_per_target_gpu_1_to_7": [
+    341508096,
+    341508096,
+    343605248,
+    343605248,
+    341508096,
+    341508096,
+    341508096
+  ],
+  "seven_foreign_contexts_estimated_range_bytes": [
+    2390556672,
+    2405236736
+  ],
+  "source_plan_inventory": "check_logs/qwen_info_collect_v2/products/plan_inventory.json",
+  "source_plan_inventory_sha256": "59ee46752403331374f1e25818ff51d90df69a658bfeb4a1eda17549a039dd84",
+  "historical_plan_capacity": {
+    "baseline": [
+      {
+        "member_rank": 0,
+        "physical_gpu": 0,
+        "final_kv_tokens": 50227,
+        "released_parameter_bytes": 0,
+        "added_rolling_buffer_bytes": 0,
+        "structural_net_weight_saving_bytes": 0,
+        "observed_kv_delta_bytes": 0,
+        "unattributed_budget_difference_bytes": 0
+      },
+      {
+        "member_rank": 1,
+        "physical_gpu": 1,
+        "final_kv_tokens": 50227,
+        "released_parameter_bytes": 0,
+        "added_rolling_buffer_bytes": 0,
+        "structural_net_weight_saving_bytes": 0,
+        "observed_kv_delta_bytes": 0,
+        "unattributed_budget_difference_bytes": 0
+      },
+      {
+        "member_rank": 2,
+        "physical_gpu": 2,
+        "final_kv_tokens": 50227,
+        "released_parameter_bytes": 0,
+        "added_rolling_buffer_bytes": 0,
+        "structural_net_weight_saving_bytes": 0,
+        "observed_kv_delta_bytes": 0,
+        "unattributed_budget_difference_bytes": 0
+      },
+      {
+        "member_rank": 3,
+        "physical_gpu": 3,
+        "final_kv_tokens": 50227,
+        "released_parameter_bytes": 0,
+        "added_rolling_buffer_bytes": 0,
+        "structural_net_weight_saving_bytes": 0,
+        "observed_kv_delta_bytes": 0,
+        "unattributed_budget_difference_bytes": 0
+      },
+      {
+        "member_rank": 4,
+        "physical_gpu": 4,
+        "final_kv_tokens": 50227,
+        "released_parameter_bytes": 0,
+        "added_rolling_buffer_bytes": 0,
+        "structural_net_weight_saving_bytes": 0,
+        "observed_kv_delta_bytes": 0,
+        "unattributed_budget_difference_bytes": 0
+      },
+      {
+        "member_rank": 5,
+        "physical_gpu": 5,
+        "final_kv_tokens": 50227,
+        "released_parameter_bytes": 0,
+        "added_rolling_buffer_bytes": 0,
+        "structural_net_weight_saving_bytes": 0,
+        "observed_kv_delta_bytes": 0,
+        "unattributed_budget_difference_bytes": 0
+      },
+      {
+        "member_rank": 6,
+        "physical_gpu": 6,
+        "final_kv_tokens": 50227,
+        "released_parameter_bytes": 0,
+        "added_rolling_buffer_bytes": 0,
+        "structural_net_weight_saving_bytes": 0,
+        "observed_kv_delta_bytes": 0,
+        "unattributed_budget_difference_bytes": 0
+      },
+      {
+        "member_rank": 7,
+        "physical_gpu": 7,
+        "final_kv_tokens": 50227,
+        "released_parameter_bytes": 0,
+        "added_rolling_buffer_bytes": 0,
+        "structural_net_weight_saving_bytes": 0,
+        "observed_kv_delta_bytes": 0,
+        "unattributed_budget_difference_bytes": 0
+      }
+    ],
+    "plan_a_spread8": [
+      {
+        "member_rank": 0,
+        "physical_gpu": 0,
+        "final_kv_tokens": 60495,
+        "released_parameter_bytes": 6794772480,
+        "added_rolling_buffer_bytes": 1698693120,
+        "structural_net_weight_saving_bytes": 5096079360,
+        "observed_kv_delta_bytes": 2691694592,
+        "unattributed_budget_difference_bytes": 2404384768
+      },
+      {
+        "member_rank": 1,
+        "physical_gpu": 1,
+        "final_kv_tokens": 60511,
+        "released_parameter_bytes": 6794772480,
+        "added_rolling_buffer_bytes": 1698693120,
+        "structural_net_weight_saving_bytes": 5096079360,
+        "observed_kv_delta_bytes": 2695888896,
+        "unattributed_budget_difference_bytes": 2400190464
+      },
+      {
+        "member_rank": 2,
+        "physical_gpu": 2,
+        "final_kv_tokens": 60511,
+        "released_parameter_bytes": 6794772480,
+        "added_rolling_buffer_bytes": 1698693120,
+        "structural_net_weight_saving_bytes": 5096079360,
+        "observed_kv_delta_bytes": 2695888896,
+        "unattributed_budget_difference_bytes": 2400190464
+      },
+      {
+        "member_rank": 3,
+        "physical_gpu": 3,
+        "final_kv_tokens": 60511,
+        "released_parameter_bytes": 6794772480,
+        "added_rolling_buffer_bytes": 1698693120,
+        "structural_net_weight_saving_bytes": 5096079360,
+        "observed_kv_delta_bytes": 2695888896,
+        "unattributed_budget_difference_bytes": 2400190464
+      },
+      {
+        "member_rank": 4,
+        "physical_gpu": 4,
+        "final_kv_tokens": 60511,
+        "released_parameter_bytes": 6794772480,
+        "added_rolling_buffer_bytes": 1698693120,
+        "structural_net_weight_saving_bytes": 5096079360,
+        "observed_kv_delta_bytes": 2695888896,
+        "unattributed_budget_difference_bytes": 2400190464
+      },
+      {
+        "member_rank": 5,
+        "physical_gpu": 5,
+        "final_kv_tokens": 60511,
+        "released_parameter_bytes": 6794772480,
+        "added_rolling_buffer_bytes": 1698693120,
+        "structural_net_weight_saving_bytes": 5096079360,
+        "observed_kv_delta_bytes": 2695888896,
+        "unattributed_budget_difference_bytes": 2400190464
+      },
+      {
+        "member_rank": 6,
+        "physical_gpu": 6,
+        "final_kv_tokens": 60511,
+        "released_parameter_bytes": 6794772480,
+        "added_rolling_buffer_bytes": 1698693120,
+        "structural_net_weight_saving_bytes": 5096079360,
+        "observed_kv_delta_bytes": 2695888896,
+        "unattributed_budget_difference_bytes": 2400190464
+      },
+      {
+        "member_rank": 7,
+        "physical_gpu": 7,
+        "final_kv_tokens": 60511,
+        "released_parameter_bytes": 6794772480,
+        "added_rolling_buffer_bytes": 1698693120,
+        "structural_net_weight_saving_bytes": 5096079360,
+        "observed_kv_delta_bytes": 2695888896,
+        "unattributed_budget_difference_bytes": 2400190464
+      }
+    ],
+    "plan_b_tail8": [
+      {
+        "member_rank": 0,
+        "physical_gpu": 0,
+        "final_kv_tokens": 60495,
+        "released_parameter_bytes": 6794772480,
+        "added_rolling_buffer_bytes": 1698693120,
+        "structural_net_weight_saving_bytes": 5096079360,
+        "observed_kv_delta_bytes": 2691694592,
+        "unattributed_budget_difference_bytes": 2404384768
+      },
+      {
+        "member_rank": 1,
+        "physical_gpu": 1,
+        "final_kv_tokens": 60495,
+        "released_parameter_bytes": 6794772480,
+        "added_rolling_buffer_bytes": 1698693120,
+        "structural_net_weight_saving_bytes": 5096079360,
+        "observed_kv_delta_bytes": 2691694592,
+        "unattributed_budget_difference_bytes": 2404384768
+      },
+      {
+        "member_rank": 2,
+        "physical_gpu": 2,
+        "final_kv_tokens": 60495,
+        "released_parameter_bytes": 6794772480,
+        "added_rolling_buffer_bytes": 1698693120,
+        "structural_net_weight_saving_bytes": 5096079360,
+        "observed_kv_delta_bytes": 2691694592,
+        "unattributed_budget_difference_bytes": 2404384768
+      },
+      {
+        "member_rank": 3,
+        "physical_gpu": 3,
+        "final_kv_tokens": 60495,
+        "released_parameter_bytes": 6794772480,
+        "added_rolling_buffer_bytes": 1698693120,
+        "structural_net_weight_saving_bytes": 5096079360,
+        "observed_kv_delta_bytes": 2691694592,
+        "unattributed_budget_difference_bytes": 2404384768
+      },
+      {
+        "member_rank": 4,
+        "physical_gpu": 4,
+        "final_kv_tokens": 60495,
+        "released_parameter_bytes": 6794772480,
+        "added_rolling_buffer_bytes": 1698693120,
+        "structural_net_weight_saving_bytes": 5096079360,
+        "observed_kv_delta_bytes": 2691694592,
+        "unattributed_budget_difference_bytes": 2404384768
+      },
+      {
+        "member_rank": 5,
+        "physical_gpu": 5,
+        "final_kv_tokens": 60495,
+        "released_parameter_bytes": 6794772480,
+        "added_rolling_buffer_bytes": 1698693120,
+        "structural_net_weight_saving_bytes": 5096079360,
+        "observed_kv_delta_bytes": 2691694592,
+        "unattributed_budget_difference_bytes": 2404384768
+      },
+      {
+        "member_rank": 6,
+        "physical_gpu": 6,
+        "final_kv_tokens": 60495,
+        "released_parameter_bytes": 6794772480,
+        "added_rolling_buffer_bytes": 1698693120,
+        "structural_net_weight_saving_bytes": 5096079360,
+        "observed_kv_delta_bytes": 2691694592,
+        "unattributed_budget_difference_bytes": 2404384768
+      },
+      {
+        "member_rank": 7,
+        "physical_gpu": 7,
+        "final_kv_tokens": 60495,
+        "released_parameter_bytes": 6794772480,
+        "added_rolling_buffer_bytes": 1698693120,
+        "structural_net_weight_saving_bytes": 5096079360,
+        "observed_kv_delta_bytes": 2691694592,
+        "unattributed_budget_difference_bytes": 2404384768
+      }
+    ],
+    "plan_c_spread16": [
+      {
+        "member_rank": 0,
+        "physical_gpu": 0,
+        "final_kv_tokens": 86415,
+        "released_parameter_bytes": 13589544960,
+        "added_rolling_buffer_bytes": 1698693120,
+        "structural_net_weight_saving_bytes": 11890851840,
+        "observed_kv_delta_bytes": 9486467072,
+        "unattributed_budget_difference_bytes": 2404384768
+      },
+      {
+        "member_rank": 1,
+        "physical_gpu": 1,
+        "final_kv_tokens": 86431,
+        "released_parameter_bytes": 13589544960,
+        "added_rolling_buffer_bytes": 1698693120,
+        "structural_net_weight_saving_bytes": 11890851840,
+        "observed_kv_delta_bytes": 9490661376,
+        "unattributed_budget_difference_bytes": 2400190464
+      },
+      {
+        "member_rank": 2,
+        "physical_gpu": 2,
+        "final_kv_tokens": 86431,
+        "released_parameter_bytes": 13589544960,
+        "added_rolling_buffer_bytes": 1698693120,
+        "structural_net_weight_saving_bytes": 11890851840,
+        "observed_kv_delta_bytes": 9490661376,
+        "unattributed_budget_difference_bytes": 2400190464
+      },
+      {
+        "member_rank": 3,
+        "physical_gpu": 3,
+        "final_kv_tokens": 86423,
+        "released_parameter_bytes": 13589544960,
+        "added_rolling_buffer_bytes": 1698693120,
+        "structural_net_weight_saving_bytes": 11890851840,
+        "observed_kv_delta_bytes": 9488564224,
+        "unattributed_budget_difference_bytes": 2402287616
+      },
+      {
+        "member_rank": 4,
+        "physical_gpu": 4,
+        "final_kv_tokens": 86423,
+        "released_parameter_bytes": 13589544960,
+        "added_rolling_buffer_bytes": 1698693120,
+        "structural_net_weight_saving_bytes": 11890851840,
+        "observed_kv_delta_bytes": 9488564224,
+        "unattributed_budget_difference_bytes": 2402287616
+      },
+      {
+        "member_rank": 5,
+        "physical_gpu": 5,
+        "final_kv_tokens": 86431,
+        "released_parameter_bytes": 13589544960,
+        "added_rolling_buffer_bytes": 1698693120,
+        "structural_net_weight_saving_bytes": 11890851840,
+        "observed_kv_delta_bytes": 9490661376,
+        "unattributed_budget_difference_bytes": 2400190464
+      },
+      {
+        "member_rank": 6,
+        "physical_gpu": 6,
+        "final_kv_tokens": 86431,
+        "released_parameter_bytes": 13589544960,
+        "added_rolling_buffer_bytes": 1698693120,
+        "structural_net_weight_saving_bytes": 11890851840,
+        "observed_kv_delta_bytes": 9490661376,
+        "unattributed_budget_difference_bytes": 2400190464
+      },
+      {
+        "member_rank": 7,
+        "physical_gpu": 7,
+        "final_kv_tokens": 86431,
+        "released_parameter_bytes": 13589544960,
+        "added_rolling_buffer_bytes": 1698693120,
+        "structural_net_weight_saving_bytes": 11890851840,
+        "observed_kv_delta_bytes": 9490661376,
+        "unattributed_budget_difference_bytes": 2400190464
+      }
+    ]
+  },
+  "probes": {
+    "ipc_raw": {
+      "copy_correct": true,
+      "requester_mib_per_gpu_after_import": [
+        324.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "ipc_torch": {
+      "copy_correct": true,
+      "requester_mib_per_gpu_after_import": [
+        324.0,
+        322.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "evidence_sha256": {
+    "device_guard.json": "c12b60d437c3b452f97eff43805056acabbc38c5cabe1cff4b57f06ad5186760",
+    "enable_peers.json": "7a0f154aa5861600721de0b9b747bd0eb9f6b62e203ac244e6cee0ebfce1fe07",
+    "ipc_raw.json": "f846dda26b5a89b452f5c721cc3370d2f7ba88f67ae6cc651ac4f11f0ae87572",
+    "ipc_torch.json": "fc0fd7d55f14733ffee5fe866a5aa12f281f4a2d926522b22dcb07dc9f43101c",
+    "postcheck.json": "ce5529125860cbbaf44c13e95bc744b1746b5ba1688339bc349121dadca5e639",
+    "query_peers.json": "f7308946f193c1beba12fe400415413e58688d948befaee246c5b51a0443c619"
+  },
+  "probe_source_sha256": {
+    "probe_ipc_mapping.py": "40e01151b125d73c4d1aa9dd5ec4dd12ad30dca1ed793bc11a7e9c53a8c7a4b7",
+    "probe_peer_contexts.py": "b80cd535a9c67eb83bae5c2a788af8966a7cbfc6415f0c2600f2e849bb1250f9"
+  },
+  "framework_source_sha256": {
+    "sglang/python/sglang/srt/layers/sidp/sidp_manager.py": "e1f6aefc272035467e8d52dd400fd5b3b0d03a99ca1d3dd65e5f176e177ac4ba",
+    "sglang/python/sglang/srt/layers/sidp/cuda_memcpy.py": "fa83527fa7557471e6c9bb8ccb7a212df6a17a69bf2cbbc5c440796363ca1ad5",
+    "sglang/python/sglang/srt/mem_cache/kv_cache_configurator.py": "a99b6e25efcd7c56a72c215fcd98ba7fe70bd53a37e8e4b8cec6205d3c45bdaf",
+    "sglang/python/sglang/srt/model_executor/pool_configurator.py": "afb83cba19b4d11c49c2886c71f1796730c7598f72dc3f2d9bf32314b04a992d"
+  },
+  "production_code_changed_in_investigation": false,
+  "production_kv_recovery_measured": false
+}

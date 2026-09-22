@@ -1,0 +1,61 @@
+{
+  "scope": "Required info_collect bandwidth stage: replay of previously measured raw DMA evidence, not a new GPU measurement or full model-information collection.",
+  "raw_probe_sha256": "686bcfd54eb3450352c497f638aef8dcf71d20ac7b34b35b78d584b2d80e2f50",
+  "summary_generator_sha256": "7f37502aa7eec43ad69adbeb8c92b1927ca7ac4688c09eb456aeb4765232a597",
+  "independent_archive_compositions_equal": true,
+  "standalone_bandwidth_replay_equal": true,
+  "idempotent_report_and_summary": true,
+  "unit_conversion_checked": true,
+  "historical_six_json_unchanged": true,
+  "positive": {
+    "equal": true,
+    "compared_files": 8,
+    "differences": []
+  },
+  "negative_checks": [
+    {
+      "name": "incomplete_probe",
+      "returncode": 1,
+      "error": "ValueError: Need a completed isolated DMA measurement",
+      "invalid_product_not_written": true
+    },
+    {
+      "name": "missing_scenario",
+      "returncode": 1,
+      "error": "ValueError: Expected the complete 63-case Qwen calibration",
+      "invalid_product_not_written": true
+    },
+    {
+      "name": "corrupt_payload",
+      "returncode": 1,
+      "error": "ValueError: Incorrect payload accounting",
+      "invalid_product_not_written": true
+    },
+    {
+      "name": "missing_required_bandwidth_product",
+      "returncode": 1,
+      "comparison": {
+        "equal": false,
+        "compared_files": 8,
+        "differences": [
+          {
+            "file": "bandwidth.json",
+            "reason": "missing_actual"
+          }
+        ]
+      }
+    }
+  ],
+  "current_golden_sha256": {
+    "bandwidth.json": "2371a3cdbcca0558ebcd2725c94f8d2c78fb15f41a71e444ce02cfdb937d0133",
+    "candidate_context.json": "83d43d49d6e3d7b86de141ee8eb80a5eb3b0b215cc793c98bee060c683a792ca",
+    "capacity_estimates.json": "9985d989b5a92f9ea6a1a7c716514fd0b378b971c139fcf5c734213dc33e8b6a",
+    "plan_inventory.json": "59ee46752403331374f1e25818ff51d90df69a658bfeb4a1eda17549a039dd84",
+    "provenance.json": "651c5997b9992ffb7f241f47f5842d1e51fbc934e8317840571e08f88157060f",
+    "report.md": "8d7aa6649d58b57451dbb22dac8c674428c02e3f8f3fcf26b648d99ea54a5e98",
+    "weight_inventory.json": "2baf2cf6e94a233c04e15cd9c3584c8e49265f5b2c9dc6c9237be09ea9a240a1",
+    "workload.json": "385d90c8f59d6ce7486f7159f038fb3c17bbda8d9cb1290463ead86c288b7ad4"
+  },
+  "yaml_configs_validated_with": "Ruby YAML.safe_load (local Python has no PyYAML)",
+  "edited_document_links_validated": true
+}

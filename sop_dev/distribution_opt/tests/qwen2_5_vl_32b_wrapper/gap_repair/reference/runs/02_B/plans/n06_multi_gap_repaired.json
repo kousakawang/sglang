@@ -1,0 +1,76 @@
+{
+  "fetch_layers": {
+    "0": [
+      1,
+      10,
+      19,
+      36,
+      45,
+      54
+    ],
+    "1": [
+      2,
+      11,
+      20,
+      37,
+      46,
+      55
+    ],
+    "2": [
+      3,
+      12,
+      21,
+      30,
+      39,
+      48
+    ],
+    "3": [
+      4,
+      13,
+      22,
+      31,
+      40,
+      49
+    ],
+    "4": [
+      5,
+      14,
+      23,
+      32,
+      41,
+      50
+    ],
+    "5": [
+      6,
+      15,
+      24,
+      33,
+      42,
+      51
+    ],
+    "6": [
+      7,
+      16,
+      25,
+      34,
+      43,
+      52
+    ],
+    "7": [
+      0,
+      9,
+      18,
+      35,
+      44,
+      53
+    ]
+  },
+  "meta": {
+    "dp_size": 8,
+    "family": "multi_gap_repaired",
+    "fetch_count": 6,
+    "note": "Isolated AB experiment: preserve owner sequence and endpoints; repair adjacent fetches with minimum changes, min gap >=9",
+    "num_layers": 64,
+    "owner_rule": "layer_id % world"
+  }
+}

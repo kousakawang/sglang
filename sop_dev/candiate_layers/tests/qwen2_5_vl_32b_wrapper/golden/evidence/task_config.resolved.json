@@ -1,0 +1,171 @@
+{
+  "adapter": "qwen2_5_vl_bf16_8x_tp1_pp1",
+  "artifacts": {
+    "golden_update": false,
+    "new_run_required": true,
+    "runtime_root": "check_logs"
+  },
+  "capacity": {
+    "max_batch_variation": 1,
+    "min_boundary_fraction": 0.02,
+    "min_kv_usage": 0.9,
+    "min_queued_samples": 64,
+    "min_samples_at_boundary": 24,
+    "sample_every": 8,
+    "warmup_decode_steps": 32
+  },
+  "deployment": {
+    "gpu_groups": [
+      [
+        0
+      ],
+      [
+        1
+      ],
+      [
+        2
+      ],
+      [
+        3
+      ],
+      [
+        4
+      ],
+      [
+        5
+      ],
+      [
+        6
+      ],
+      [
+        7
+      ]
+    ],
+    "rdzv_host": "127.0.0.1",
+    "rdzv_port": 29500,
+    "router": {
+      "base_url": "http://127.0.0.1:8080",
+      "policy": "round_robin"
+    },
+    "service_ports": [
+      8100,
+      8101,
+      8102,
+      8103,
+      8104,
+      8105,
+      8106,
+      8107
+    ]
+  },
+  "execution": {
+    "agent_workdir": "/Users/bytedance/Desktop/2026D/monndaisyuu/certain_direction_research/gemma4_offline/tt_test",
+    "extra_instructions": "使用 /Users/bytedance/Desktop/remote_dev_workspace_codex_TRAE/remote_bin/python 代替 python3 执行 GPU 工具。\ncandidate_run.py、candidate_core.py、capacity_probe.py、adaptation run_case.py、本 YAML、bandwidth.json、\nrun_test.py 必须作为命令行文件参数显式传入；间接 import/调用不会自动同步。\n核对 FORCE_SYNC_FORWARD_DIRS=sglang、ONLY_SYNC_BACK_DIRS=check_logs、SYNC_MODE=always。\nrun_jsonl_chat_batch.py 使用远端版本，prepare 记录 hash；不修改请求脚本。\nwrapper 中断时先查看远端 progress 和进程，不重复提交 scan。网络可有限重试。\n",
+    "instruction_files": [
+      "/Users/bytedance/Desktop/remote_dev_workspace_codex_TRAE/remote_bin/README.md"
+    ],
+    "mode": "custom",
+    "python_command": [
+      "python3"
+    ],
+    "runtime_workdir": "/data00/kousaka/dp_comm_weight"
+  },
+  "inputs": {
+    "adaptation_reference": "../../../info_collect/investigations/kv_gap/fix/report.md",
+    "bandwidth": "../../../info_collect/tests/qwen2_5_vl_32b_wrapper/golden/bandwidth.json",
+    "note": "Step1 的单服务 B=5 只作历史参考。修复后容量不使用旧 info_collect golden 数字。\n本轮重新测完整原生服务组的容量和 decode forward 时间。\n已获用户授权在 raw IPC 修复后继续性能研究；保留旧正确性验收的文本差异记录，不改写 ready。\n",
+    "step1_reference": "../../../step1/tests/qwen2_5_vl_32b_wrapper/golden/report.md"
+  },
+  "lifecycle": {
+    "on_finish": "stop_owned"
+  },
+  "model": {
+    "path": "/data00/models/Qwen2.5-VL-32B-Instruct"
+  },
+  "pressure": {
+    "increment_per_member": 2,
+    "initial_batch_hint": 5,
+    "initial_extra_per_member": 2,
+    "max_concurrency": 256,
+    "max_requests": 512,
+    "max_trials_per_count": 3,
+    "min_requests": 64,
+    "trial_timeout_s": 1800
+  },
+  "schema_version": 1,
+  "search": {
+    "bandwidth_reference": "isolated_directed_pairs.receiver_bytes_per_second.max",
+    "consecutive_failures": 3,
+    "early_stop_requires_communication_dominated": true,
+    "fetch_counts": [
+      2,
+      4,
+      6,
+      8,
+      10,
+      12,
+      14,
+      16,
+      18,
+      20,
+      22,
+      24,
+      26,
+      28,
+      30,
+      32,
+      34,
+      36,
+      38,
+      40,
+      42,
+      44,
+      46,
+      48,
+      50,
+      52,
+      54,
+      56
+    ],
+    "seed_plan": "balanced_owner_midpoint_v1"
+  },
+  "service": {
+    "args": [
+      "--mem-fraction-static",
+      "0.8",
+      "--mm-attention-backend",
+      "fa3",
+      "--cuda-graph-max-bs",
+      "128"
+    ],
+    "environment": {
+      "CUDA_VISIBLE_DEVICES": "0,1,2,3,4,5,6,7",
+      "FLASHINFER_DISABLE_VERSION_CHECK": "1",
+      "SGLANG_VLM_CACHE_SIZE_MB": "0"
+    },
+    "startup_timeout_s": 1800
+  },
+  "sidp": {
+    "coordination": "none",
+    "copy": "dma",
+    "graph": "native",
+    "prefetch": "compute",
+    "sync": "event"
+  },
+  "task": {
+    "name": "qwen2_5_vl_32b_candidate_layers"
+  },
+  "workload": {
+    "extra_args": [
+      "--cache-dir",
+      "/mnt/tt_data",
+      "--timeout",
+      "900"
+    ],
+    "input": "tt_full_posts_en_40M_non_overlap_sample_10000_l1.cn.jsonl",
+    "mode": "original",
+    "offset": 0,
+    "output_validation": "runtime_only",
+    "test_script": "run_test.py"
+  }
+}

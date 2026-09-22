@@ -1,0 +1,21 @@
+{
+  "versions": {
+    "torch": "2.11.0+cu130",
+    "sglang": "0.5.17",
+    "sglang-router": "0.3.2",
+    "transformers": "5.12.1"
+  },
+  "sha256": {
+    "run_test.py": "1ed0598252022b391365e78977351dbafb42a5689d964acc263f146f21a447b0",
+    "run_jsonl_chat_batch.py": "49bafdd808dd2f0fd0a303be71097dc90c65a7792235b25df7a33837aa41519d",
+    "/data00/models/Qwen2.5-VL-32B-Instruct/config.json": "6a6152f97a7c91db7574ba13a6586fd2846438088befcce811511ad430d82280"
+  },
+  "input": {
+    "path": "tt_full_posts_en_40M_non_overlap_sample_10000_l1.cn.jsonl",
+    "selected_first_lines": 16,
+    "sha256": "3f79f5313864925282c0896dda149b860abf1d73530d194a2bbea465d60ae2e1"
+  },
+  "sglang_base_commit": "8f275f995edfc96990a40522f0a7d7464e2b611c",
+  "runner_sha256": "fdb9d6c589dbc47a28bbefbe88fa5b41b28fa07469eba9ce806bddac14d0987e",
+  "verification_script_sha256": "27a51708d407fff3de9cf3fc42ed3f240a54fd07a5da69e256871bdc8863bedf"
+}

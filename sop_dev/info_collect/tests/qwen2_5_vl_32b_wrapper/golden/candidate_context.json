@@ -1,0 +1,579 @@
+{
+  "adapter": "qwen2_5_vl_bf16_tp1_pp1",
+  "cache": {
+    "budget_rule": "available_memory_after_load_and_SIDP - pre_model_load_memory*(1-mem_fraction_static)",
+    "bytes_per_token": 262144,
+    "dtype": "bfloat16",
+    "dummy_pages": 1,
+    "dynamic_admission_must_be_measured": true,
+    "head_dim": 128,
+    "kind": "single_full_attention_GQA_pool",
+    "kv_heads": 8,
+    "layers": 64,
+    "nominal_static_fraction_is_not_free_memory": true,
+    "page_size": 1,
+    "pool_allocation_rule": "(final_token_capacity + 1) * bytes_per_token",
+    "prefix_cache_enabled": true,
+    "request_index_rule": "(request_limit + 1) * (context_length + 4) * 4 bytes; separate from KV storage"
+  },
+  "data_files": [
+    "weight_inventory.json",
+    "plan_inventory.json",
+    "workload.json",
+    "capacity_estimates.json",
+    "provenance.json"
+  ],
+  "deployment": {
+    "dp": 1,
+    "gpu_ids": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "member_count": 8,
+    "pp": 1,
+    "tp": 1
+  },
+  "execution": {
+    "context_length": 128000,
+    "coordination": "none",
+    "copy": "dma",
+    "effective_request_limit": 2048,
+    "graph_max_batch": 128,
+    "mem_fraction_static": 0.8,
+    "native_decode_graph": true,
+    "precision": "bfloat16",
+    "prefetch": "compute",
+    "request_limit_rule": "min(max(min(int(K/context_len*512),4096),2048),K//2) when no explicit limit",
+    "request_limit_status": "measured_in_frozen_startup_logs_and_derived_current_rule",
+    "sync": "event"
+  },
+  "hardware": {
+    "devices": [
+      {
+        "driver_version": "535.161.08",
+        "index": 0,
+        "memory_total_bytes": 102625181696,
+        "name": "NVIDIA H20"
+      },
+      {
+        "driver_version": "535.161.08",
+        "index": 1,
+        "memory_total_bytes": 102625181696,
+        "name": "NVIDIA H20"
+      },
+      {
+        "driver_version": "535.161.08",
+        "index": 2,
+        "memory_total_bytes": 102625181696,
+        "name": "NVIDIA H20"
+      },
+      {
+        "driver_version": "535.161.08",
+        "index": 3,
+        "memory_total_bytes": 102625181696,
+        "name": "NVIDIA H20"
+      },
+      {
+        "driver_version": "535.161.08",
+        "index": 4,
+        "memory_total_bytes": 102625181696,
+        "name": "NVIDIA H20"
+      },
+      {
+        "driver_version": "535.161.08",
+        "index": 5,
+        "memory_total_bytes": 102625181696,
+        "name": "NVIDIA H20"
+      },
+      {
+        "driver_version": "535.161.08",
+        "index": 6,
+        "memory_total_bytes": 102625181696,
+        "name": "NVIDIA H20"
+      },
+      {
+        "driver_version": "535.161.08",
+        "index": 7,
+        "memory_total_bytes": 102625181696,
+        "name": "NVIDIA H20"
+      }
+    ],
+    "gpu_link_matrix": {
+      "GPU0": [
+        "X",
+        "NV18",
+        "NV18",
+        "NV18",
+        "NV18",
+        "NV18",
+        "NV18",
+        "NV18"
+      ],
+      "GPU1": [
+        "NV18",
+        "X",
+        "NV18",
+        "NV18",
+        "NV18",
+        "NV18",
+        "NV18",
+        "NV18"
+      ],
+      "GPU2": [
+        "NV18",
+        "NV18",
+        "X",
+        "NV18",
+        "NV18",
+        "NV18",
+        "NV18",
+        "NV18"
+      ],
+      "GPU3": [
+        "NV18",
+        "NV18",
+        "NV18",
+        "X",
+        "NV18",
+        "NV18",
+        "NV18",
+        "NV18"
+      ],
+      "GPU4": [
+        "NV18",
+        "NV18",
+        "NV18",
+        "NV18",
+        "X",
+        "NV18",
+        "NV18",
+        "NV18"
+      ],
+      "GPU5": [
+        "NV18",
+        "NV18",
+        "NV18",
+        "NV18",
+        "NV18",
+        "X",
+        "NV18",
+        "NV18"
+      ],
+      "GPU6": [
+        "NV18",
+        "NV18",
+        "NV18",
+        "NV18",
+        "NV18",
+        "NV18",
+        "X",
+        "NV18"
+      ],
+      "GPU7": [
+        "NV18",
+        "NV18",
+        "NV18",
+        "NV18",
+        "NV18",
+        "NV18",
+        "NV18",
+        "X"
+      ]
+    },
+    "link_labels_are_not_measured_bandwidth": true,
+    "status": "observed_current_hardware"
+  },
+  "model": {
+    "config": {
+      "architectures": [
+        "Qwen2_5_VLForConditionalGeneration"
+      ],
+      "attention_dropout": 0.0,
+      "eos_token_id": 151645,
+      "hidden_act": "silu",
+      "hidden_size": 5120,
+      "image_token_id": 151655,
+      "initializer_range": 0.02,
+      "intermediate_size": 27648,
+      "max_position_embeddings": 128000,
+      "max_window_layers": 64,
+      "model_type": "qwen2_5_vl",
+      "num_attention_heads": 40,
+      "num_hidden_layers": 64,
+      "num_key_value_heads": 8,
+      "pad_token_id": 151643,
+      "rms_norm_eps": 1e-06,
+      "rope_scaling": {
+        "mrope_section": [
+          16,
+          24,
+          24
+        ],
+        "rope_type": "default",
+        "type": "default"
+      },
+      "rope_theta": 1000000.0,
+      "sliding_window": 32768,
+      "tie_word_embeddings": false,
+      "torch_dtype": "bfloat16",
+      "transformers_version": "4.49.0",
+      "use_cache": true,
+      "use_sliding_window": false,
+      "video_token_id": 151656,
+      "vision_config": {
+        "hidden_size": 1280,
+        "in_chans": 3,
+        "intermediate_size": 3456,
+        "model_type": "qwen2_5_vl",
+        "out_hidden_size": 5120,
+        "spatial_patch_size": 14,
+        "tokens_per_second": 2,
+        "torch_dtype": "bfloat16"
+      },
+      "vision_end_token_id": 151653,
+      "vision_start_token_id": 151652,
+      "vision_token_id": 151654,
+      "vocab_size": 152064
+    },
+    "metadata_status": "observed_checkpoint_config"
+  },
+  "predicts_sidp_throughput_gain": false,
+  "schema_version": 1,
+  "sharing": {
+    "excluded_modules": [
+      "attention",
+      "vision",
+      "embedding",
+      "lm_head",
+      "norm"
+    ],
+    "fetch_count_multiple": 2,
+    "module": "decoder_ffn",
+    "nonempty_fetch_slots": 2,
+    "ordering": "sorted layer IDs",
+    "owner_always_resident": true,
+    "owner_rule": "L%8 (PP1)",
+    "resident_rule": "all decoder layers minus fetched layers",
+    "topology_scope": "PP1 measured; PP not claimed tested",
+    "zero_fetch_has_no_slots": true
+  },
+  "status": "ready_for_capacity_measurement",
+  "step1": {
+    "capacity": [
+      {
+        "active_kv_peak_fraction": 0.9540325950689511,
+        "batch_max": 5,
+        "batch_p50": 5,
+        "batch_p95": 5,
+        "concurrency": 16,
+        "context_p50": 13971,
+        "context_p90": 14817,
+        "decode_steps": 2824,
+        "max_total_tokens": 50253,
+        "min_free_plus_evictable_tokens": 2310,
+        "requests": 16,
+        "retract_delta": 0,
+        "returncode": 0,
+        "trial": "capacity_c16_r1",
+        "waiting_max": 12,
+        "waiting_step_fraction": 0.75
+      },
+      {
+        "active_kv_peak_fraction": 0.33120410721747956,
+        "batch_max": 1,
+        "batch_p50": 1,
+        "batch_p95": 1,
+        "concurrency": 1,
+        "context_p50": 14787,
+        "context_p90": 16221,
+        "decode_steps": 4228,
+        "max_total_tokens": 50253,
+        "min_free_plus_evictable_tokens": 33609,
+        "requests": 4,
+        "retract_delta": 0,
+        "returncode": 0,
+        "trial": "capacity_c1_r1",
+        "waiting_max": 0,
+        "waiting_step_fraction": 0.0
+      },
+      {
+        "active_kv_peak_fraction": 0.5109943684954132,
+        "batch_max": 2,
+        "batch_p50": 2,
+        "batch_p95": 2,
+        "concurrency": 2,
+        "context_p50": 14423,
+        "context_p90": 15939,
+        "decode_steps": 3639,
+        "max_total_tokens": 50253,
+        "min_free_plus_evictable_tokens": 24574,
+        "requests": 8,
+        "retract_delta": 0,
+        "returncode": 0,
+        "trial": "capacity_c2_r1",
+        "waiting_max": 0,
+        "waiting_step_fraction": 0.0
+      },
+      {
+        "active_kv_peak_fraction": 0.8359301932222952,
+        "batch_max": 4,
+        "batch_p50": 4,
+        "batch_p95": 4,
+        "concurrency": 4,
+        "context_p50": 14186,
+        "context_p90": 14968,
+        "decode_steps": 1473,
+        "max_total_tokens": 50253,
+        "min_free_plus_evictable_tokens": 8245,
+        "requests": 8,
+        "retract_delta": 0,
+        "returncode": 0,
+        "trial": "capacity_c4_r1",
+        "waiting_max": 0,
+        "waiting_step_fraction": 0.0
+      },
+      {
+        "active_kv_peak_fraction": 0.9549081646866854,
+        "batch_max": 5,
+        "batch_p50": 5,
+        "batch_p95": 5,
+        "concurrency": 8,
+        "context_p50": 13966,
+        "context_p90": 14803,
+        "decode_steps": 2813,
+        "max_total_tokens": 50253,
+        "min_free_plus_evictable_tokens": 2266,
+        "requests": 16,
+        "retract_delta": 0,
+        "returncode": 0,
+        "trial": "capacity_c8_r1",
+        "waiting_max": 4,
+        "waiting_step_fraction": 0.7397795947387131
+      },
+      {
+        "active_kv_peak_fraction": 0.959126818299405,
+        "batch_max": 5,
+        "batch_p50": 4,
+        "batch_p95": 5,
+        "concurrency": 8,
+        "context_p50": 13961,
+        "context_p90": 14804,
+        "decode_steps": 2861,
+        "max_total_tokens": 50253,
+        "min_free_plus_evictable_tokens": 2054,
+        "requests": 16,
+        "retract_delta": 0,
+        "returncode": 0,
+        "trial": "capacity_c8_r2",
+        "waiting_max": 4,
+        "waiting_step_fraction": 0.7389024816497728
+      }
+    ],
+    "capacity_evidence": {
+      "confirmed": true,
+      "largest_stable_batch": 5,
+      "limitations": [
+        "Per-queued-request marginal KV admission requirements were not exported; cache/admission is the supported operating-limit explanation, not a mathematical proof for all request orders.",
+        "Real prompt/EOS/context mixture is preserved; sample counts and sequence order differ across pressure trials.",
+        "Client cached_token reporting was not enabled; capacity uses scheduler pool statistics, not the client cache_hit_rate field."
+      ],
+      "reason": "Three pressure trials (C=8/16/8) all had maximum and p95 actual B=5, with 1407–1470 recorded B=5 steps each. Waiting queues reached 4/12/4; 73.9–75.0% of recorded decode steps had queued work. Active KV peaked at 95.40–95.91% of the 50253-token pool; minimum free+evictable capacity was 2054–2310 tokens. No retraction or failed requests. Increasing offered concurrency did not increase actual B. max_running_requests=2048 and graph max B=128 are not admission limits here.",
+      "required_context_bucket_starts": [
+        12288,
+        14336
+      ],
+      "scope": "Observed operating boundary for the first 16 original multimodal requests, default scheduler and mem_fraction_static=0.8, TP1/DP1/PP1 on GPU0. Not a hardware maximum for arbitrary request mixtures.",
+      "source_trials": [
+        "capacity_c8_r1",
+        "capacity_c16_r1",
+        "capacity_c8_r2"
+      ]
+    },
+    "curve": [
+      {
+        "batch_size": 1,
+        "context_bucket_end": 14336,
+        "context_bucket_start": 12288,
+        "context_max": 13518,
+        "context_min": 13198,
+        "context_p50": 13326,
+        "context_p90": 13454,
+        "cuda_graph": true,
+        "executed_batch": 1,
+        "forward_ms": 22.8160646226671,
+        "independent_trials": 1,
+        "q_trial_cv": null,
+        "q_trial_max": 43.82876786764221,
+        "q_trial_min": 43.82876786764221,
+        "q_window_max": 44.216364854278034,
+        "q_window_min": 43.55584197759402,
+        "tokens_per_second": 43.82876786764221,
+        "trial_ids": [
+          "static_c1_r1"
+        ],
+        "windows": 6
+      },
+      {
+        "batch_size": 1,
+        "context_bucket_end": 16384,
+        "context_bucket_start": 14336,
+        "context_max": 14710,
+        "context_min": 14390,
+        "context_p50": 14518,
+        "context_p90": 14646,
+        "cuda_graph": true,
+        "executed_batch": 1,
+        "forward_ms": 23.07385296291775,
+        "independent_trials": 1,
+        "q_trial_cv": null,
+        "q_trial_max": 43.339099092254386,
+        "q_trial_min": 43.339099092254386,
+        "q_window_max": 43.80646174721848,
+        "q_window_min": 42.666199079198456,
+        "tokens_per_second": 43.339099092254386,
+        "trial_ids": [
+          "static_c3_r1"
+        ],
+        "windows": 6
+      },
+      {
+        "batch_size": 2,
+        "context_bucket_end": 14336,
+        "context_bucket_start": 12288,
+        "context_max": 14437,
+        "context_min": 12476,
+        "context_p50": 12796,
+        "context_p90": 14309,
+        "cuda_graph": true,
+        "executed_batch": 2,
+        "forward_ms": 26.600543975830078,
+        "independent_trials": 1,
+        "q_trial_cv": null,
+        "q_trial_max": 75.1864323457915,
+        "q_trial_min": 75.1864323457915,
+        "q_window_max": 79.64745887952009,
+        "q_window_min": 72.973793044574,
+        "tokens_per_second": 75.1864323457915,
+        "trial_ids": [
+          "static_c8_r1"
+        ],
+        "windows": 6
+      },
+      {
+        "batch_size": 3,
+        "context_bucket_end": 14336,
+        "context_bucket_start": 12288,
+        "context_max": 14980,
+        "context_min": 13198,
+        "context_p50": 13899,
+        "context_p90": 14852,
+        "cuda_graph": true,
+        "executed_batch": 4,
+        "forward_ms": 30.62616644965278,
+        "independent_trials": 1,
+        "q_trial_cv": null,
+        "q_trial_max": 97.95545273130364,
+        "q_trial_min": 97.95545273130364,
+        "q_window_max": 98.25909559331386,
+        "q_window_min": 97.62875882531462,
+        "tokens_per_second": 97.95545273130364,
+        "trial_ids": [
+          "static_c3_r1"
+        ],
+        "windows": 6
+      },
+      {
+        "batch_size": 4,
+        "context_bucket_end": 14336,
+        "context_bucket_start": 12288,
+        "context_max": 14724,
+        "context_min": 13771,
+        "context_p50": 14071,
+        "context_p90": 14660,
+        "cuda_graph": true,
+        "executed_batch": 4,
+        "forward_ms": 33.36444091796875,
+        "independent_trials": 1,
+        "q_trial_cv": null,
+        "q_trial_max": 119.88811710750892,
+        "q_trial_min": 119.88811710750892,
+        "q_window_max": 120.09544633976145,
+        "q_window_min": 119.68150249568542,
+        "tokens_per_second": 119.88811710750892,
+        "trial_ids": [
+          "static_c8_r1"
+        ],
+        "windows": 2
+      },
+      {
+        "batch_size": 4,
+        "context_bucket_end": 16384,
+        "context_bucket_start": 14336,
+        "context_max": 14980,
+        "context_min": 13899,
+        "context_p50": 14327,
+        "context_p90": 14852,
+        "cuda_graph": true,
+        "executed_batch": 4,
+        "forward_ms": 33.50637690226237,
+        "independent_trials": 1,
+        "q_trial_cv": null,
+        "q_trial_max": 119.38026041036737,
+        "q_trial_min": 119.38026041036737,
+        "q_window_max": 119.62658674848727,
+        "q_window_min": 118.90175174886868,
+        "tokens_per_second": 119.38026041036737,
+        "trial_ids": [
+          "static_c8_r1"
+        ],
+        "windows": 4
+      },
+      {
+        "batch_size": 5,
+        "context_bucket_end": 14336,
+        "context_bucket_start": 12288,
+        "context_max": 14706,
+        "context_min": 12376,
+        "context_p50": 13467,
+        "context_p90": 14514,
+        "cuda_graph": true,
+        "executed_batch": 8,
+        "forward_ms": 37.57128567165799,
+        "independent_trials": 1,
+        "q_trial_cv": null,
+        "q_trial_max": 133.08035406868618,
+        "q_trial_min": 133.08035406868618,
+        "q_window_max": 133.84633105781137,
+        "q_window_min": 132.4004799355776,
+        "tokens_per_second": 133.08035406868618,
+        "trial_ids": [
+          "static_c8_r1"
+        ],
+        "windows": 6
+      }
+    ],
+    "gate": {
+      "action": "do_not_early_exit",
+      "max_trial_cv": 0.03,
+      "minimum_gain": 0.05,
+      "observation": "insufficient_evidence",
+      "predicts_larger_batch_gain": false,
+      "predicts_sidp_gain": false,
+      "reason": "No reproducible plateau covering the required context groups near the confirmed boundary."
+    }
+  },
+  "unknowns": [
+    "SIDP stable batch >1",
+    "marginal KV demand with prefix sharing and admission",
+    "activation/workspace peak at larger batch",
+    "attribution of structural saving vs KV delta gap",
+    "effective DMA bandwidth under concurrent real compute",
+    "optimal layer distribution"
+  ]
+}

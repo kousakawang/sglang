@@ -1,0 +1,55 @@
+# Agent 读取的适配任务规格；填写占位符和空的 GPU/端口列表。
+schema_version: 1
+task:
+  name: "<适配任务名称>"
+  run_id: auto
+source_task_config: "<已有 Step 1 任务 YAML 的路径>"
+step1_report: "<已有 Step 1 报告路径>"
+
+# null 表示复用来源配置；覆盖时填写 Step 1 同名 block 的完整结构。
+# 仅复用执行环境，不继承 Step 1 的独立实验/golden 验收要求。
+execution: null
+artifacts: null
+
+deployment:
+  # 每项是一个完整服务的 GPU 列表；N = len(gpu_groups)。
+  # 例：8×DP1 为 [[0],[1],[2],[3],[4],[5],[6],[7]]；4×PP2 为 [[0,1],[2,3],[4,5],[6,7]]。
+  gpu_groups: []
+  service_ports: []              # 与 gpu_groups 一一对应，例如 8100..8107
+  owned_service_description: "<本次可使用的 GPU、端口和可重启服务>"
+  router:
+    policy: round_robin
+    base_url: http://127.0.0.1:8080 # 运行环境地址
+  rdzv_host: 127.0.0.1
+  rdzv_port: 29500               # PP 时还需确保各 stage 对应端口可用
+
+sidp:
+  shared_weights: ffn
+  prefetch_policy: compute
+  copy_backend: dma
+  slot_sync: event
+  coordination: none
+  cuda_graph: native
+  fetch_plan:
+    mode: agent_generate        # 默认 A/B 同层数异分布；C 使用不同层数
+    per_stage_fetch_multiple: 2
+    owner_always_resident: true
+
+validation:
+  # 固定同一批真实请求供所有部署复用，两项均按实际预算填写。
+  request_count: 32
+  concurrency: 16
+  sample_offset: 0
+  generation_policy: preserve_source
+  output_comparison: per_request_exact
+  # 沿用原始测试命令及其超时/缓存策略；必要的可复现参数变更需明确记录。
+  plan_limit: 3
+  repetitions: 1
+  trial_timeout_s: 1800
+  connection_retries: 3
+  memory_metric: final_kv_tokens_delta
+  timing_policy: compare_and_investigate_anomalies
+
+lifecycle:
+  on_finish: keep_running        # 保留最后一组服务并报告状态，或 stop
+notes: ""

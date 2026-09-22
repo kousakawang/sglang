@@ -1,0 +1,61 @@
+{
+  "gpus": [
+    {
+      "free_bytes": 102245138432,
+      "gpu": 0,
+      "name": "NVIDIA H20",
+      "processes": [],
+      "uuid": "GPU-46a95617-1dfb-ab7c-e8f9-92fda8ee5476"
+    },
+    {
+      "free_bytes": 102245138432,
+      "gpu": 1,
+      "name": "NVIDIA H20",
+      "processes": [],
+      "uuid": "GPU-2b7cceac-b76c-945d-805f-eba1d0648aea"
+    },
+    {
+      "free_bytes": 102245138432,
+      "gpu": 2,
+      "name": "NVIDIA H20",
+      "processes": [],
+      "uuid": "GPU-6dd35e2b-beab-aa0c-e00d-31ba9b9bffc8"
+    },
+    {
+      "free_bytes": 102245138432,
+      "gpu": 3,
+      "name": "NVIDIA H20",
+      "processes": [],
+      "uuid": "GPU-e82a1af8-de28-f2ab-25da-b1f59410a7b5"
+    },
+    {
+      "free_bytes": 102245138432,
+      "gpu": 4,
+      "name": "NVIDIA H20",
+      "processes": [],
+      "uuid": "GPU-a17cc792-983f-2636-b0fa-52112085ccb0"
+    },
+    {
+      "free_bytes": 102245138432,
+      "gpu": 5,
+      "name": "NVIDIA H20",
+      "processes": [],
+      "uuid": "GPU-d21c99fa-819a-24fa-a43d-89134e3ea6ce"
+    },
+    {
+      "free_bytes": 102245138432,
+      "gpu": 6,
+      "name": "NVIDIA H20",
+      "processes": [],
+      "uuid": "GPU-e83909fd-cb9e-0a91-f4f2-02d179b57a6d"
+    },
+    {
+      "free_bytes": 102245138432,
+      "gpu": 7,
+      "name": "NVIDIA H20",
+      "processes": [],
+      "uuid": "GPU-8322c1f9-5c6f-3ec2-44aa-5b89afabe9be"
+    }
+  ],
+  "timestamp": 1789656858.0953436
+}

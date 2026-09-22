@@ -1,0 +1,20 @@
+{
+  "confirmed": true,
+  "largest_stable_batch": 5,
+  "source_trials": [
+    "capacity_c8_r1",
+    "capacity_c16_r1",
+    "capacity_c8_r2"
+  ],
+  "required_context_bucket_starts": [
+    12288,
+    14336
+  ],
+  "scope": "Observed operating boundary for the first 16 original multimodal requests, default scheduler and mem_fraction_static=0.8, TP1/DP1/PP1 on GPU0. Not a hardware maximum for arbitrary request mixtures.",
+  "reason": "Three pressure trials (C=8/16/8) all had maximum and p95 actual B=5, with 1407–1470 recorded B=5 steps each. Waiting queues reached 4/12/4; 73.9–75.0% of recorded decode steps had queued work. Active KV peaked at 95.40–95.91% of the 50253-token pool; minimum free+evictable capacity was 2054–2310 tokens. No retraction or failed requests. Increasing offered concurrency did not increase actual B. max_running_requests=2048 and graph max B=128 are not admission limits here.",
+  "limitations": [
+    "Per-queued-request marginal KV admission requirements were not exported; cache/admission is the supported operating-limit explanation, not a mathematical proof for all request orders.",
+    "Real prompt/EOS/context mixture is preserved; sample counts and sequence order differ across pressure trials.",
+    "Client cached_token reporting was not enabled; capacity uses scheduler pool statistics, not the client cache_hit_rate field."
+  ]
+}

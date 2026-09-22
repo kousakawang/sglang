@@ -1,0 +1,13 @@
+{
+  "all_trials": [
+    "c56_r1",
+    "c72_r2",
+    "c88_r3"
+  ],
+  "fetch_count": 0,
+  "reasons": [
+    "batch_boundary_changed_with_pressure"
+  ],
+  "requests_per_trial": 96,
+  "valid": false
+}

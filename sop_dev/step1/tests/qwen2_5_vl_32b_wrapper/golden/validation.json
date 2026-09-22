@@ -1,0 +1,27 @@
+{
+  "date": "2026-09-16",
+  "source_run": "check_logs/qwen_step1_v1",
+  "model": "/data00/models/Qwen2.5-VL-32B-Instruct",
+  "gpu": "NVIDIA H20",
+  "topology": "GPU0 TP1/DP1/PP1 SIDP disabled",
+  "mem_fraction_static": 0.8,
+  "model_weight_gib_from_startup_log": 62.46,
+  "kv_tokens": 50253,
+  "trials": 9,
+  "successful_requests": 89,
+  "video_requests": 89,
+  "static_windows": 36,
+  "replays_per_window": 12,
+  "max_abs_logit_diff": 0.0,
+  "framework_git_commit": "8f275f995e",
+  "max_relative_static_dynamic_difference": 0.024691695601983366,
+  "quality_policy": "Output JSON format and business correctness excluded by explicit user instruction.",
+  "decision": "do_not_early_exit",
+  "saturation_statement": "Throughput rises in the measured range; no reproducible plateau demonstrated. No prediction beyond B=5 or of SIDP gain.",
+  "limitations": [
+    "Each static B/context point has one independent trial; repeated frozen-state windows are not independent workload trials.",
+    "Graph executed batch differs from useful batch (B=3 uses 4; B=5 uses 8).",
+    "Context buckets summarize distributions, not identical request sets.",
+    "Capacity evidence is specific to the current cache budget, workload and scheduling policy."
+  ]
+}

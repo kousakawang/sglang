@@ -1,0 +1,441 @@
+{
+  "analysis_revision": "v2: raw rates retained; common-input rates rank placements to remove observed batch-mixture confounding",
+  "complete": true,
+  "matched": {
+    "4": {
+      "common_strata": [
+        {
+          "key": [
+            5,
+            8,
+            12
+          ],
+          "weight": 0.070851609515252
+        },
+        {
+          "key": [
+            5,
+            8,
+            13
+          ],
+          "weight": 0.7687876437174885
+        },
+        {
+          "key": [
+            5,
+            8,
+            14
+          ],
+          "weight": 0.09809162319397324
+        },
+        {
+          "key": [
+            6,
+            8,
+            13
+          ],
+          "weight": 0.062269123573286164
+        }
+      ],
+      "context_bucket_tokens": 1024,
+      "device_pooling": true,
+      "minimum_coverage": 0.9402654867256637,
+      "reason": "matched_support",
+      "results": {
+        "n04_multi_pairs": [
+          {
+            "coverage": 0.9630314232902033,
+            "normalized_group_token_s": 1017.777233308449,
+            "trial": "r1",
+            "weighted_forward_ms": 39.790782956443735
+          },
+          {
+            "coverage": 0.9402654867256637,
+            "normalized_group_token_s": 1023.6033939513361,
+            "trial": "r2",
+            "weighted_forward_ms": 39.56430120093139
+          }
+        ],
+        "n04_single_tail": [
+          {
+            "coverage": 0.9742362900257637,
+            "normalized_group_token_s": 1042.261338708594,
+            "trial": "r1",
+            "weighted_forward_ms": 38.85604452983473
+          },
+          {
+            "coverage": 0.9528892160471107,
+            "normalized_group_token_s": 1041.2760797539163,
+            "trial": "r2",
+            "weighted_forward_ms": 38.89281025081953
+          }
+        ],
+        "n04_single_uniform": [
+          {
+            "coverage": 0.9944403261675315,
+            "normalized_group_token_s": 1042.8593160764224,
+            "trial": "r1",
+            "weighted_forward_ms": 38.83376440549391
+          },
+          {
+            "coverage": 0.9596744358120607,
+            "normalized_group_token_s": 1043.1595432699403,
+            "trial": "r2",
+            "weighted_forward_ms": 38.82258782931587
+          }
+        ]
+      },
+      "scope": "Same-count diagnostic with GPUs pooled; finite context buckets do not guarantee identical requests or memory-bandwidth contention",
+      "valid": true
+    },
+    "6": {
+      "common_strata": [
+        {
+          "key": [
+            5,
+            8,
+            13
+          ],
+          "weight": 0.24172480462815277
+        },
+        {
+          "key": [
+            6,
+            8,
+            12
+          ],
+          "weight": 0.0781683831516722
+        },
+        {
+          "key": [
+            6,
+            8,
+            13
+          ],
+          "weight": 0.680106812220175
+        }
+      ],
+      "context_bucket_tokens": 1024,
+      "device_pooling": true,
+      "minimum_coverage": 0.7867132867132867,
+      "reason": "matched_support",
+      "results": {
+        "n06_multi_pairs": [
+          {
+            "coverage": 0.950875211744777,
+            "normalized_group_token_s": 1123.016786041911,
+            "trial": "r1",
+            "weighted_forward_ms": 41.02004719389438
+          },
+          {
+            "coverage": 0.861671469740634,
+            "normalized_group_token_s": 1126.4653954227076,
+            "trial": "r2",
+            "weighted_forward_ms": 40.89446666551916
+          }
+        ],
+        "n06_multi_uniform": [
+          {
+            "coverage": 0.8575624082232012,
+            "normalized_group_token_s": 1150.611033450859,
+            "trial": "r1",
+            "weighted_forward_ms": 40.03629395488689
+          },
+          {
+            "coverage": 0.7867132867132867,
+            "normalized_group_token_s": 1148.0756216598245,
+            "trial": "r2",
+            "weighted_forward_ms": 40.124710161840035
+          }
+        ],
+        "n06_single_tail": [
+          {
+            "coverage": 0.912401055408971,
+            "normalized_group_token_s": 1158.1911383948757,
+            "trial": "r1",
+            "weighted_forward_ms": 39.77426526231017
+          },
+          {
+            "coverage": 0.8978036754818467,
+            "normalized_group_token_s": 1157.7138041201563,
+            "trial": "r2",
+            "weighted_forward_ms": 39.7906644967271
+          }
+        ],
+        "n06_single_uniform": [
+          {
+            "coverage": 0.9583333333333334,
+            "normalized_group_token_s": 1157.8202635198145,
+            "trial": "r1",
+            "weighted_forward_ms": 39.787005819825524
+          },
+          {
+            "coverage": 0.9505045651129265,
+            "normalized_group_token_s": 1155.6853560857119,
+            "trial": "r2",
+            "weighted_forward_ms": 39.86050469567277
+          }
+        ]
+      },
+      "scope": "Same-count diagnostic with GPUs pooled; finite context buckets do not guarantee identical requests or memory-bandwidth contention",
+      "valid": true
+    },
+    "baseline": {
+      "common_strata": [
+        {
+          "key": [
+            4,
+            4,
+            12
+          ],
+          "weight": 0.024771187026574746
+        },
+        {
+          "key": [
+            4,
+            4,
+            13
+          ],
+          "weight": 0.5484050011788544
+        },
+        {
+          "key": [
+            4,
+            4,
+            14
+          ],
+          "weight": 0.14108085877324691
+        },
+        {
+          "key": [
+            5,
+            8,
+            12
+          ],
+          "weight": 0.048833288720047795
+        },
+        {
+          "key": [
+            5,
+            8,
+            13
+          ],
+          "weight": 0.23690966430127616
+        }
+      ],
+      "context_bucket_tokens": 1024,
+      "device_pooling": true,
+      "minimum_coverage": 0.9965433805737989,
+      "reason": "matched_support",
+      "results": {
+        "baseline": [
+          {
+            "coverage": 0.9966044142614601,
+            "normalized_group_token_s": 995.9935098905994,
+            "trial": "r1",
+            "weighted_forward_ms": 34.42386248875917
+          },
+          {
+            "coverage": 0.9965433805737989,
+            "normalized_group_token_s": 998.1272722863762,
+            "trial": "r2",
+            "weighted_forward_ms": 34.350272331135635
+          }
+        ]
+      },
+      "scope": "Same-count diagnostic with GPUs pooled; finite context buckets do not guarantee identical requests or memory-bandwidth contention",
+      "valid": true
+    }
+  },
+  "metric": "Within-count B/Graph/context standardized decode-forward rate; not end-to-end throughput",
+  "ranking": [
+    "n06_single_tail",
+    "n06_single_uniform",
+    "n06_multi_uniform",
+    "n06_multi_pairs",
+    "n04_single_uniform",
+    "n04_single_tail",
+    "n04_multi_pairs"
+  ],
+  "raw_ranking": [
+    "n06_single_uniform",
+    "n06_single_tail",
+    "n06_multi_uniform",
+    "n06_multi_pairs",
+    "n04_single_tail",
+    "n04_multi_pairs",
+    "n04_single_uniform"
+  ],
+  "scores": {
+    "baseline": {
+      "maximum": 999.3193742951307,
+      "mean": 996.9656228822049,
+      "minimum": 994.6118714692791,
+      "relative_range": 0.004721830640701884,
+      "retractions": 0,
+      "trials": 2,
+      "valid": true
+    },
+    "n04_multi_pairs": {
+      "maximum": 1041.3813367817563,
+      "mean": 1038.880123545698,
+      "minimum": 1036.3789103096399,
+      "relative_range": 0.0048152104932406995,
+      "retractions": 0,
+      "trials": 2,
+      "valid": true
+    },
+    "n04_multi_uniform": {
+      "maximum": 1065.5478995755795,
+      "mean": 1058.7964046755003,
+      "minimum": 1052.044909775421,
+      "relative_range": 0.012753150407888754,
+      "retractions": 1,
+      "trials": 2,
+      "valid": false
+    },
+    "n04_single_tail": {
+      "maximum": 1053.132329492063,
+      "mean": 1047.5802855273466,
+      "minimum": 1042.0282415626302,
+      "relative_range": 0.010599748852512117,
+      "retractions": 0,
+      "trials": 2,
+      "valid": true
+    },
+    "n04_single_uniform": {
+      "maximum": 1043.6198678036938,
+      "mean": 1038.2547493673012,
+      "minimum": 1032.8896309309087,
+      "relative_range": 0.010334878679171912,
+      "retractions": 0,
+      "trials": 2,
+      "valid": true
+    },
+    "n06_multi_pairs": {
+      "maximum": 1144.1469686895568,
+      "mean": 1133.5232456064668,
+      "minimum": 1122.8995225233766,
+      "relative_range": 0.018744605590167888,
+      "retractions": 0,
+      "trials": 2,
+      "valid": true
+    },
+    "n06_multi_uniform": {
+      "maximum": 1157.1818863393135,
+      "mean": 1152.82869695903,
+      "minimum": 1148.4755075787466,
+      "relative_range": 0.007552187747869936,
+      "retractions": 0,
+      "trials": 2,
+      "valid": true
+    },
+    "n06_single_tail": {
+      "maximum": 1169.338223529743,
+      "mean": 1156.6796821463536,
+      "minimum": 1144.0211407629645,
+      "relative_range": 0.021887721516642897,
+      "retractions": 0,
+      "trials": 2,
+      "valid": true
+    },
+    "n06_single_uniform": {
+      "maximum": 1187.0074889025936,
+      "mean": 1170.9332219409762,
+      "minimum": 1154.858954979359,
+      "relative_range": 0.02745548022793672,
+      "retractions": 0,
+      "trials": 2,
+      "valid": true
+    }
+  },
+  "selection": "Matched per-count workload mixture, mean of repetitions. Baseline matched within its own repeats. Different counts retain their measured B mixtures; near-ties need final business validation",
+  "selection_ready": true,
+  "selection_scores": {
+    "baseline": {
+      "maximum": 998.1272722863762,
+      "mean": 997.0603910884878,
+      "minimum": 995.9935098905994,
+      "minimum_common_coverage": 0.9965433805737989,
+      "relative_range": 0.002140053315574358,
+      "retractions": 0,
+      "trials": 2,
+      "valid": true
+    },
+    "n04_multi_pairs": {
+      "maximum": 1023.6033939513361,
+      "mean": 1020.6903136298926,
+      "minimum": 1017.777233308449,
+      "minimum_common_coverage": 0.9402654867256637,
+      "relative_range": 0.005708059109689645,
+      "retractions": 0,
+      "trials": 2,
+      "valid": true
+    },
+    "n04_single_tail": {
+      "maximum": 1042.261338708594,
+      "mean": 1041.7687092312551,
+      "minimum": 1041.2760797539163,
+      "minimum_common_coverage": 0.9528892160471107,
+      "relative_range": 0.0009457559494224896,
+      "retractions": 0,
+      "trials": 2,
+      "valid": true
+    },
+    "n04_single_uniform": {
+      "maximum": 1043.1595432699403,
+      "mean": 1043.0094296731813,
+      "minimum": 1042.8593160764224,
+      "minimum_common_coverage": 0.9596744358120607,
+      "relative_range": 0.00028784705581423766,
+      "retractions": 0,
+      "trials": 2,
+      "valid": true
+    },
+    "n06_multi_pairs": {
+      "maximum": 1126.4653954227076,
+      "mean": 1124.7410907323092,
+      "minimum": 1123.016786041911,
+      "minimum_common_coverage": 0.861671469740634,
+      "relative_range": 0.0030661362061123218,
+      "retractions": 0,
+      "trials": 2,
+      "valid": true
+    },
+    "n06_multi_uniform": {
+      "maximum": 1150.611033450859,
+      "mean": 1149.3433275553416,
+      "minimum": 1148.0756216598245,
+      "minimum_common_coverage": 0.7867132867132867,
+      "relative_range": 0.0022059655546330798,
+      "retractions": 0,
+      "trials": 2,
+      "valid": true
+    },
+    "n06_single_tail": {
+      "maximum": 1158.1911383948757,
+      "mean": 1157.952471257516,
+      "minimum": 1157.7138041201563,
+      "minimum_common_coverage": 0.8978036754818467,
+      "relative_range": 0.00041222268319961343,
+      "retractions": 0,
+      "trials": 2,
+      "valid": true
+    },
+    "n06_single_uniform": {
+      "maximum": 1157.8202635198145,
+      "mean": 1156.7528098027633,
+      "minimum": 1155.6853560857119,
+      "minimum_common_coverage": 0.9505045651129265,
+      "relative_range": 0.0018456038455325957,
+      "retractions": 0,
+      "trials": 2,
+      "valid": true
+    }
+  },
+  "top3": [
+    "n06_single_tail",
+    "n06_single_uniform",
+    "n06_multi_uniform"
+  ]
+}

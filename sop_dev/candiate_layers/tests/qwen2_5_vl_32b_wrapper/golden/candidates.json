@@ -1,0 +1,220 @@
+{
+  "decision": {
+    "consecutive_failures": 0,
+    "history": [
+      {
+        "consecutive_failures": 0,
+        "fetch_count": 2
+      },
+      {
+        "consecutive_failures": 0,
+        "fetch_count": 4
+      }
+    ],
+    "next_count": 6,
+    "reason": "capacity_unresolved",
+    "stop": true
+  },
+  "not_a_global_optimum_proof": true,
+  "points": [
+    {
+      "balanced_reference_tokens_per_second": 1055.6401382167371,
+      "baseline_tokens_per_second": 1055.6401382167371,
+      "batch_intervals": [
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          5
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      "batches": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "capacity_evidence": "n02/capacity.json",
+      "capacity_valid": true,
+      "communication_dominated": false,
+      "communication_ms_reference": 4.286143779754639,
+      "decision": "screen_out_reference",
+      "evidence_trials": [
+        "c56_r1",
+        "c72_r2"
+      ],
+      "exceeds_baseline": false,
+      "fetch_count": 2,
+      "final_kv_tokens": [
+        50227,
+        50227,
+        50227,
+        50227,
+        50227,
+        50227,
+        50227,
+        50227
+      ],
+      "interpretation": "Empirical optimistic reference, not measured SIDP throughput or a proven bound",
+      "optimistic_tokens_per_second": 1055.6401382167371,
+      "receive_bytes_per_forward": 1698693120,
+      "reference_forward_ms": [
+        37.762046813964844,
+        37.60377502441406,
+        37.62260627746582,
+        38.33555221557617,
+        37.5242862701416,
+        37.802513122558594,
+        38.35251235961914,
+        38.1511344909668
+      ],
+      "relative_gain": 0.0,
+      "source_outgoing_bytes_per_logical_round": [
+        1698693120,
+        1698693120,
+        1698693120,
+        1698693120,
+        1698693120,
+        1698693120,
+        1698693120,
+        1698693120
+      ],
+      "structural_net_saving_bytes": 0
+    },
+    {
+      "balanced_reference_tokens_per_second": 1134.7887395114262,
+      "baseline_tokens_per_second": 1055.6401382167371,
+      "batch_intervals": [
+        [
+          6,
+          6
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          5
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "batches": [
+        6,
+        6,
+        5,
+        5,
+        5,
+        5,
+        6,
+        5
+      ],
+      "capacity_evidence": "n04/capacity.json",
+      "capacity_valid": true,
+      "communication_dominated": false,
+      "communication_ms_reference": 8.572287559509277,
+      "decision": "retain",
+      "evidence_trials": [
+        "c64_r1",
+        "c80_r2"
+      ],
+      "exceeds_baseline": true,
+      "fetch_count": 4,
+      "final_kv_tokens": [
+        56707,
+        56707,
+        56707,
+        56707,
+        56707,
+        56707,
+        56707,
+        56707
+      ],
+      "interpretation": "Empirical optimistic reference, not measured SIDP throughput or a proven bound",
+      "optimistic_tokens_per_second": 1134.7887395114262,
+      "receive_bytes_per_forward": 3397386240,
+      "reference_forward_ms": [
+        37.762046813964844,
+        37.60377502441406,
+        37.62260627746582,
+        38.33555221557617,
+        37.5242862701416,
+        37.802513122558594,
+        38.35251235961914,
+        38.1511344909668
+      ],
+      "relative_gain": 0.0749768774692412,
+      "source_outgoing_bytes_per_logical_round": [
+        3397386240,
+        3397386240,
+        3397386240,
+        3397386240,
+        3397386240,
+        3397386240,
+        3397386240,
+        3397386240
+      ],
+      "structural_net_saving_bytes": 1698693120
+    },
+    {
+      "capacity_valid": false,
+      "decision": "unresolved",
+      "fetch_count": 6,
+      "reasons": [
+        "member_capacity_evidence_incomplete"
+      ]
+    }
+  ],
+  "retained_counts": [
+    4
+  ]
+}

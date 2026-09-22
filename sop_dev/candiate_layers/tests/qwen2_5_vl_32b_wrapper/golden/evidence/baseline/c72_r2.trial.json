@@ -1,0 +1,265 @@
+{
+  "all_requests_succeeded": true,
+  "argv": [
+    "/usr/bin/python3",
+    "run_test.py",
+    "--model",
+    "/data00/models/Qwen2.5-VL-32B-Instruct",
+    "--base-url",
+    "http://127.0.0.1:8080",
+    "--input",
+    "tt_full_posts_en_40M_non_overlap_sample_10000_l1.cn.jsonl",
+    "--workload-mode",
+    "original",
+    "--offset",
+    "0",
+    "--limit",
+    "96",
+    "--concurrency",
+    "72",
+    "--output",
+    "/data00/kousaka/dp_comm_weight/check_logs/qwen_candidate_layers_v1/baseline/c72_r2.results.jsonl",
+    "--cache-dir",
+    "/mnt/tt_data",
+    "--timeout",
+    "900"
+  ],
+  "concurrency": 72,
+  "finished": 1789639334.8813202,
+  "members": [
+    {
+      "active_kv_peak": 0.8447448583431222,
+      "batch": 4,
+      "batch_histogram": {
+        "3": 1,
+        "4": 179,
+        "5": 3
+      },
+      "batch_max": 5,
+      "batch_p50": 4,
+      "batch_p95": 4,
+      "boundary_samples": 179,
+      "context_p10": 12715,
+      "context_p50": 13721,
+      "context_p90": 15153,
+      "decode_samples": 272,
+      "final_kv_tokens": 50227,
+      "forward_ms_p50": 32.82179260253906,
+      "forward_ms_p95": 33.93641662597656,
+      "free_plus_evictable_p10": 8963,
+      "graph_batches": [
+        4
+      ],
+      "interpretation": "Supported boundary under this fixed workload and scheduler, not an arbitrary-mixture hardware maximum",
+      "queued_samples": 183,
+      "reasons": [],
+      "retract_delta": 0,
+      "valid": true
+    },
+    {
+      "active_kv_peak": 0.928225854620025,
+      "batch": 5,
+      "batch_histogram": {
+        "4": 80,
+        "5": 94
+      },
+      "batch_max": 5,
+      "batch_p50": 4,
+      "batch_p95": 5,
+      "boundary_samples": 94,
+      "context_p10": 12536,
+      "context_p50": 13628,
+      "context_p90": 14353,
+      "decode_samples": 267,
+      "final_kv_tokens": 50227,
+      "forward_ms_p50": 37.60377502441406,
+      "forward_ms_p95": 38.09212875366211,
+      "free_plus_evictable_p10": 3885,
+      "graph_batches": [
+        8
+      ],
+      "interpretation": "Supported boundary under this fixed workload and scheduler, not an arbitrary-mixture hardware maximum",
+      "queued_samples": 174,
+      "reasons": [],
+      "retract_delta": 0,
+      "valid": true
+    },
+    {
+      "active_kv_peak": 0.9311923865649949,
+      "batch": 5,
+      "batch_histogram": {
+        "4": 91,
+        "5": 94
+      },
+      "batch_max": 5,
+      "batch_p50": 4,
+      "batch_p95": 5,
+      "boundary_samples": 94,
+      "context_p10": 12479,
+      "context_p50": 13240,
+      "context_p90": 14962,
+      "decode_samples": 280,
+      "final_kv_tokens": 50227,
+      "forward_ms_p50": 37.43638229370117,
+      "forward_ms_p95": 37.778846740722656,
+      "free_plus_evictable_p10": 3816,
+      "graph_batches": [
+        8
+      ],
+      "interpretation": "Supported boundary under this fixed workload and scheduler, not an arbitrary-mixture hardware maximum",
+      "queued_samples": 185,
+      "reasons": [],
+      "retract_delta": 0,
+      "valid": true
+    },
+    {
+      "active_kv_peak": 0.9698966691221853,
+      "batch": 5,
+      "batch_histogram": {
+        "3": 1,
+        "4": 108,
+        "5": 78
+      },
+      "batch_max": 5,
+      "batch_p50": 4,
+      "batch_p95": 5,
+      "boundary_samples": 78,
+      "context_p10": 13011,
+      "context_p50": 13869,
+      "context_p90": 15084,
+      "decode_samples": 345,
+      "final_kv_tokens": 50227,
+      "forward_ms_p50": 38.359710693359375,
+      "forward_ms_p95": 38.69807815551758,
+      "free_plus_evictable_p10": 1792,
+      "graph_batches": [
+        8
+      ],
+      "interpretation": "Supported boundary under this fixed workload and scheduler, not an arbitrary-mixture hardware maximum",
+      "queued_samples": 187,
+      "reasons": [],
+      "retract_delta": 0,
+      "valid": true
+    },
+    {
+      "active_kv_peak": 0.9534513309574532,
+      "batch": 5,
+      "batch_histogram": {
+        "4": 89,
+        "5": 93
+      },
+      "batch_max": 5,
+      "batch_p50": 4,
+      "batch_p95": 5,
+      "boundary_samples": 93,
+      "context_p10": 12536,
+      "context_p50": 13344,
+      "context_p90": 15122,
+      "decode_samples": 269,
+      "final_kv_tokens": 50227,
+      "forward_ms_p50": 37.55158233642578,
+      "forward_ms_p95": 37.880897521972656,
+      "free_plus_evictable_p10": 2658,
+      "graph_batches": [
+        8
+      ],
+      "interpretation": "Supported boundary under this fixed workload and scheduler, not an arbitrary-mixture hardware maximum",
+      "queued_samples": 182,
+      "reasons": [],
+      "retract_delta": 0,
+      "valid": true
+    },
+    {
+      "active_kv_peak": 0.9642821589981484,
+      "batch": 5,
+      "batch_histogram": {
+        "3": 1,
+        "4": 101,
+        "5": 75
+      },
+      "batch_max": 5,
+      "batch_p50": 4,
+      "batch_p95": 5,
+      "boundary_samples": 75,
+      "context_p10": 12828,
+      "context_p50": 14062,
+      "context_p90": 14866,
+      "decode_samples": 274,
+      "final_kv_tokens": 50227,
+      "forward_ms_p50": 38.1044807434082,
+      "forward_ms_p95": 38.43257522583008,
+      "free_plus_evictable_p10": 2074,
+      "graph_batches": [
+        8
+      ],
+      "interpretation": "Supported boundary under this fixed workload and scheduler, not an arbitrary-mixture hardware maximum",
+      "queued_samples": 177,
+      "reasons": [],
+      "retract_delta": 0,
+      "valid": true
+    },
+    {
+      "active_kv_peak": 0.9798315646962789,
+      "batch": 5,
+      "batch_histogram": {
+        "4": 96,
+        "5": 91
+      },
+      "batch_max": 5,
+      "batch_p50": 4,
+      "batch_p95": 5,
+      "boundary_samples": 91,
+      "context_p10": 13048,
+      "context_p50": 13954,
+      "context_p90": 14739,
+      "decode_samples": 269,
+      "final_kv_tokens": 50227,
+      "forward_ms_p50": 38.35251235961914,
+      "forward_ms_p95": 38.73353576660156,
+      "free_plus_evictable_p10": 1373,
+      "graph_batches": [
+        8
+      ],
+      "interpretation": "Supported boundary under this fixed workload and scheduler, not an arbitrary-mixture hardware maximum",
+      "queued_samples": 187,
+      "reasons": [],
+      "retract_delta": 0,
+      "valid": true
+    },
+    {
+      "active_kv_peak": 0.8445059430186951,
+      "batch": 4,
+      "batch_histogram": {
+        "4": 189
+      },
+      "batch_max": 4,
+      "batch_p50": 4,
+      "batch_p95": 4,
+      "boundary_samples": 189,
+      "context_p10": 13991,
+      "context_p50": 14463,
+      "context_p90": 14946,
+      "decode_samples": 276,
+      "final_kv_tokens": 50227,
+      "forward_ms_p50": 33.50262451171875,
+      "forward_ms_p95": 33.8460807800293,
+      "free_plus_evictable_p10": 8130,
+      "graph_batches": [
+        4
+      ],
+      "interpretation": "Supported boundary under this fixed workload and scheduler, not an arbitrary-mixture hardware maximum",
+      "queued_samples": 189,
+      "reasons": [],
+      "retract_delta": 0,
+      "valid": true
+    }
+  ],
+  "raw_evidence_sha256": {
+    "c72_r2.client.log": "15925dd3ea36e16cd0039f85ff49e94dd34df5567b0f22c25aea0d803409a537",
+    "c72_r2.results.jsonl": "703ae8e66197802c21260484d8cb4fa77da8e3aaf6105538e76f2bd3ae76d2b9"
+  },
+  "request_count": 96,
+  "returncode": 0,
+  "started": 1789639179.7971044,
+  "trial": "c72_r2"
+}

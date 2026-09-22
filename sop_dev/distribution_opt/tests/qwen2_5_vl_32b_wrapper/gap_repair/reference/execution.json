@@ -1,0 +1,38 @@
+{
+  "started": 1789724406.9418797,
+  "phase": "complete",
+  "order": [
+    "n06_multi_uniform",
+    "n06_multi_gap_repaired",
+    "n06_multi_gap_repaired",
+    "n06_multi_uniform"
+  ],
+  "blocks": [
+    {
+      "block": "00_A",
+      "variant": "n06_multi_uniform",
+      "valid": true,
+      "result_path": "runs/00_A/n06_multi_uniform/result.json"
+    },
+    {
+      "block": "01_B",
+      "variant": "n06_multi_gap_repaired",
+      "valid": true,
+      "result_path": "runs/01_B/n06_multi_gap_repaired/result.json"
+    },
+    {
+      "block": "02_B",
+      "variant": "n06_multi_gap_repaired",
+      "valid": true,
+      "result_path": "runs/02_B/n06_multi_gap_repaired/result.json"
+    },
+    {
+      "block": "03_A",
+      "variant": "n06_multi_uniform",
+      "valid": true,
+      "result_path": "runs/03_A/n06_multi_uniform/result.json"
+    }
+  ],
+  "active_block": "03_A",
+  "finished": 1789725250.4216475
+}

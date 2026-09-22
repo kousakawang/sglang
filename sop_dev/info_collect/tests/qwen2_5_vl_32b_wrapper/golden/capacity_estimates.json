@@ -1,0 +1,899 @@
+{
+  "caveat": "Step1 observed B=5 with real scheduler/prefix reuse is not contradicted by a uniform no-sharing budget; SIDP stable batch is still unmeasured.",
+  "kv_bytes_per_token_per_service": 262144,
+  "original_step1_observed_boundary": {
+    "confirmed": true,
+    "largest_stable_batch": 5,
+    "limitations": [
+      "Per-queued-request marginal KV admission requirements were not exported; cache/admission is the supported operating-limit explanation, not a mathematical proof for all request orders.",
+      "Real prompt/EOS/context mixture is preserved; sample counts and sequence order differ across pressure trials.",
+      "Client cached_token reporting was not enabled; capacity uses scheduler pool statistics, not the client cache_hit_rate field."
+    ],
+    "reason": "Three pressure trials (C=8/16/8) all had maximum and p95 actual B=5, with 1407–1470 recorded B=5 steps each. Waiting queues reached 4/12/4; 73.9–75.0% of recorded decode steps had queued work. Active KV peaked at 95.40–95.91% of the 50253-token pool; minimum free+evictable capacity was 2054–2310 tokens. No retraction or failed requests. Increasing offered concurrency did not increase actual B. max_running_requests=2048 and graph max B=128 are not admission limits here.",
+    "required_context_bucket_starts": [
+      12288,
+      14336
+    ],
+    "scope": "Observed operating boundary for the first 16 original multimodal requests, default scheduler and mem_fraction_static=0.8, TP1/DP1/PP1 on GPU0. Not a hardware maximum for arbitrary request mixtures.",
+    "source_trials": [
+      "capacity_c8_r1",
+      "capacity_c16_r1",
+      "capacity_c8_r2"
+    ]
+  },
+  "scenarios": {
+    "baseline": [
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 0,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 0,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 0,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 1,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 1,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 1,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 2,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 2,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 2,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 3,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 3,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 3,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 4,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 4,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 4,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 5,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 5,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 5,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 6,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 6,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 6,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 7,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 7,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 7,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      }
+    ],
+    "plan_a_spread8": [
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 0,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 0,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 0,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 1,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 1,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 1,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 2,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 2,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 2,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 3,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 3,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 3,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 4,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 4,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 4,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 5,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 5,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 5,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 6,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 6,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 6,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 7,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 7,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 7,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      }
+    ],
+    "plan_b_tail8": [
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 0,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 0,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 0,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 1,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 1,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 1,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 2,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 2,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 2,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 3,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 3,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 3,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 4,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 4,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 4,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 5,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 5,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 5,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 6,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 6,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 6,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 7,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 4,
+        "member_rank": 7,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 4,
+        "kv_only_batch_budget": 3,
+        "member_rank": 7,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      }
+    ],
+    "plan_c_spread16": [
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 8,
+        "kv_only_batch_budget": 7,
+        "member_rank": 0,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 8,
+        "kv_only_batch_budget": 6,
+        "member_rank": 0,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 8,
+        "kv_only_batch_budget": 5,
+        "member_rank": 0,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 8,
+        "kv_only_batch_budget": 7,
+        "member_rank": 1,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 8,
+        "kv_only_batch_budget": 6,
+        "member_rank": 1,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 8,
+        "kv_only_batch_budget": 5,
+        "member_rank": 1,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 8,
+        "kv_only_batch_budget": 7,
+        "member_rank": 2,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 8,
+        "kv_only_batch_budget": 6,
+        "member_rank": 2,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 8,
+        "kv_only_batch_budget": 5,
+        "member_rank": 2,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 8,
+        "kv_only_batch_budget": 7,
+        "member_rank": 3,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 8,
+        "kv_only_batch_budget": 6,
+        "member_rank": 3,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 8,
+        "kv_only_batch_budget": 5,
+        "member_rank": 3,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 8,
+        "kv_only_batch_budget": 7,
+        "member_rank": 4,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 8,
+        "kv_only_batch_budget": 6,
+        "member_rank": 4,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 8,
+        "kv_only_batch_budget": 5,
+        "member_rank": 4,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 8,
+        "kv_only_batch_budget": 7,
+        "member_rank": 5,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 8,
+        "kv_only_batch_budget": 6,
+        "member_rank": 5,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 8,
+        "kv_only_batch_budget": 5,
+        "member_rank": 5,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 8,
+        "kv_only_batch_budget": 7,
+        "member_rank": 6,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 8,
+        "kv_only_batch_budget": 6,
+        "member_rank": 6,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 8,
+        "kv_only_batch_budget": 5,
+        "member_rank": 6,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 8,
+        "kv_only_batch_budget": 7,
+        "member_rank": 7,
+        "resident_tokens_per_request": 12288,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 8,
+        "kv_only_batch_budget": 6,
+        "member_rank": 7,
+        "resident_tokens_per_request": 14336,
+        "status": "estimated_needs_runtime_probe"
+      },
+      {
+        "assumes_no_prefix_sharing": true,
+        "excludes": "activation/workspace growth, dynamic admission, evolving contexts and runtime stability",
+        "graph_execution_batch": 8,
+        "kv_only_batch_budget": 5,
+        "member_rank": 7,
+        "resident_tokens_per_request": 16384,
+        "status": "estimated_needs_runtime_probe"
+      }
+    ]
+  },
+  "status": "estimates_only"
+}

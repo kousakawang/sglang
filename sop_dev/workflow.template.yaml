@@ -1,0 +1,60 @@
+# 总任务文件：由 Agent 按 entrance.md 读写，现有各 step CLI 不直接加载。
+# 用户复制到 case 工作目录为 workflow.yaml 并填写 inputs；Agent 完成一步后填写对应结果。
+# 结果中的 null = 尚未得到可用结果；候补列表 [] = 已完成，但没有候补。不要用 0 代替未知。
+# 不另记 current_step / next_step / 总进度；按以下顺序和结果决定是否继续。
+# 细节放 inputs.output_dir/<step名>/；工程目录只保存可复用工具、模板和固定 testcase。
+schema_version: 1
+
+inputs:
+  workspace: "<Agent 可访问的工作区绝对路径>"
+  output_dir: "check_logs/<本次任务目录>" # 相对 workspace；各 step 使用同名子目录
+  # 默认 Agent 在运行环境内、以 workspace 为工作目录直接执行下面的命令。
+  # wrapper/SSH/容器等额外方式在此说明，也可写说明文件路径；需含远端工作目录和产物回收方式。
+  execution_instructions: ""
+  # 用户已验证可用的原生服务命令；模型、精度、TP/DP/PP 等沿用命令或其引用脚本，不重复填写。
+  service_command: |
+    python3 <服务启动脚本及参数>
+  # 真实业务命令；数据、生成参数和缓存策略沿用命令或其引用脚本。
+  test_command: |
+    python3 <真实请求测试脚本及参数>
+  # 本任务可用的完整服务组：每项为一个服务的物理 GPU 列表。
+  # 例如 8×DP1: [[0],[1],[2],[3],[4],[5],[6],[7]]；4×PP2: [[0,1],[2,3],[4,5],[6,7]]。
+  # step1 使用其中一个服务、记录单副本 batch，后续比较使用整组；TP/DP/PP 须与启动命令一致。
+  gpu_groups: []
+  # 可选：可重启服务/端口范围、实验预算、精度验收标准等特殊约束；详细内容可引用文件。
+  constraints: ""
+
+step1:
+  # 单个模型副本在当前真实负载/缓存策略下，容量已确认的最大稳定 decode batch。
+  # 不是客户端 concurrency，也不是整组服务的 batch 之和。
+  max_decode_batch_size: null
+  curve_path: null                 # batch / decode 吞吐数据文件；计时口径等在同目录报告中
+  decision: null                   # continue 或 stop；依据不足保留 null，不预测更大 batch 的收益
+
+sidp_adaptation:
+  status: null                     # success 或 failed；尚未完成保留 null
+  # 已实际执行的验收 UT 命令（包含配置参数）；执行环境同 inputs 中的命令。
+  # UT 须检查多服务输出正确性以及释放显存带来的 KV 容量增加；日志留在本 step 子目录。
+  ut_command: null
+
+info_collect:
+  report_path: null                # 最终信息收集报告；报告链接各明细文件和原始证据
+  # 单卡、当前 TP/PP 切分及精度下，一层待通信 FFN 的实际 payload，单位 bytes。
+  # 各层等大填整数；不等大填 {全局 layer_id: bytes}，不写平均值；不是整层全部权重或净节省。
+  layer_weight_bytes: null
+  # 只摘录后续用到的实测参考：{bandwidth.json 中 references 下的完整键路径: bytes/s}。
+  # 键保留场景、收发口径和统计量；例如 isolated_directed_pairs.receiver_bytes_per_second.max。
+  # 不复制全部场景；不把实测最大值写成物理带宽上界。明细从 report_path 进入。
+  bandwidth_bytes_per_second: null
+
+candiate_layers:
+  # 每个 SIDP rank 实际需从远端拉取的层数候补，如 [4, 6]；不含本地 owner 常驻层。
+  # PP 按 rank 所在 stage 计数；本格式的一个 n 表示各 rank/stage 都取 n 层。
+  # 只填层数；容量实测、排除证据和测试中使用的 plan 均留在本 step 子目录。
+  offload_layer_counts: null
+
+distribution_opt:
+  plan_paths: null                 # 最终保留的完整服务组 fetch-plan JSON 路径列表，最多 3 套
+
+test_and_summary:
+  report_path: null                # 最终业务复核报告，包含 baseline 比较及各 rank 分布图

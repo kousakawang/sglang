@@ -1,0 +1,28 @@
+schema_version: 1
+adapter: qwen2_5_vl_bf16_8x_tp1_pp1
+task:
+  name: qwen2_5_vl_32b_business_report_replay
+  mode: report_only
+execution:
+  mode: direct
+  python_command: [python3]
+  instruction_files: []
+  extra_instructions: |
+    在工作区根目录运行，仅使用本地 Python 标准库。
+    不使用 wrapper，不访问 GPU，不启动/停止服务，不发业务请求。
+    所有相对路径均相对于工作区根目录。这个 case 是已有真实实验的报告重放。
+inputs:
+  distribution_products: sidp/SIDP_SOP/sop_dev/test_and_summary/tests/qwen2_5_vl_32b_replay/inputs/distribution_products
+  existing_business_run: sidp/SIDP_SOP/sop_dev/test_and_summary/tests/qwen2_5_vl_32b_replay/inputs/business_evidence
+  original_full_run: check_logs/qwen_candidates_vs_baseline_v1  # 来源说明；重放不依赖其存在
+analysis:
+  evidence_level: compact
+artifacts:
+  output_dir: check_logs/qwen_test_and_summary_replay
+  golden: sidp/SIDP_SOP/sop_dev/test_and_summary/tests/qwen2_5_vl_32b_replay/golden
+  golden_update: false
+acceptance:
+  expected_best: n06_single_uniform
+  expected_gain_percent: 9.524758629858198
+  successful_requests: 2048
+  layout: 'C=resident FFN; digit=source rank; red=buffer1/slot0; blue=buffer2/slot1'

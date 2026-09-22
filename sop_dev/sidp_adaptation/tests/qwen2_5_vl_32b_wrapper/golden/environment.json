@@ -1,0 +1,9 @@
+{
+  "python": "3.12.3 (main, Jun 19 2026, 12:46:00) [GCC 13.3.0]",
+  "cwd": "/data00/kousaka/dp_comm_weight",
+  "source_sha256": {
+    "sglang/python/sglang/srt/models/qwen2.py": "7b96864a5d86e75c5a928c0287a1b3d55a25e7310b72e3a6529f02b3e59ce575",
+    "sglang/python/sglang/srt/model_executor/model_runner.py": "f0e44d951a9fb561d59b91869cee74bbcbcf8d901483c16f6104405b4c90003d",
+    "sglang/python/sglang/srt/layers/sidp/sidp_manager.py": "e1f6aefc272035467e8d52dd400fd5b3b0d03a99ca1d3dd65e5f176e177ac4ba"
+  }
+}

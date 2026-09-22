@@ -1,0 +1,6 @@
+{
+  "torch_version": "2.11.0+cu130",
+  "torch_git_version": "70d99e998b4955e0049d13a98d77ae1b14db1f45",
+  "cuda_version": "13.0",
+  "reductions_file": "/usr/local/lib/python3.12/dist-packages/torch/multiprocessing/reductions.py"
+}

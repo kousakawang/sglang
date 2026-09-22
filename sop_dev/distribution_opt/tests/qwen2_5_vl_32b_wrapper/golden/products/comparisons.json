@@ -1,0 +1,27 @@
+{
+  "comparisons": {
+    "4": {
+      "best": "n04_single_tail",
+      "matched_best": "n04_single_uniform",
+      "matched_relative_gap": 0.02186668742247111,
+      "matched_valid": true,
+      "matched_worst": "n04_multi_pairs",
+      "relative_gap": 0.008981934506659739,
+      "repetition_ranges_separated": false,
+      "worst": "n04_single_uniform"
+    },
+    "6": {
+      "best": "n06_single_uniform",
+      "matched_best": "n06_single_tail",
+      "matched_relative_gap": 0.029528022759071737,
+      "matched_valid": true,
+      "matched_worst": "n06_multi_pairs",
+      "relative_gap": 0.0330032723012168,
+      "repetition_ranges_separated": true,
+      "worst": "n06_multi_pairs"
+    }
+  },
+  "ranking_sha256": "f84e7a10848922305611497a7ac22b14902488cf66f3ff086437f4a763df333a",
+  "source_sha256": "7812e18ca7a311cd19251a207f857fec4a30811c55d44423f49a2ff61895bf98",
+  "total_request_executions": 1728
+}

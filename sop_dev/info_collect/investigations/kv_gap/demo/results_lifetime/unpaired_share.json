@@ -1,0 +1,26 @@
+{
+  "torch_version": "2.11.0+cu130",
+  "torch_git_version": "70d99e998b4955e0049d13a98d77ae1b14db1f45",
+  "consumer_created": false,
+  "trace": [
+    {
+      "label": "after_share_cuda",
+      "allocated_bytes": 67108864,
+      "reserved_bytes": 67108864,
+      "free_bytes": 14542045184
+    },
+    {
+      "label": "after_delete_and_collect_without_consumer",
+      "allocated_bytes": 67108864,
+      "reserved_bytes": 67108864,
+      "free_bytes": 14542045184
+    },
+    {
+      "label": "after_cancel_unconsumed_export_and_collect",
+      "allocated_bytes": 0,
+      "reserved_bytes": 0,
+      "free_bytes": 14609154048
+    }
+  ],
+  "free_increase_after_cancel_bytes": 67108864
+}

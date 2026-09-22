@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="650" viewBox="0 0 1000 650">
+<rect width="100%" height="100%" fill="white"/>
+<text x="25" y="32" font-family="sans-serif" font-size="20">Same-count matched decode forward latency (ms)</text>
+<text x="25" y="65" font-family="sans-serif" font-size="16">4 fetch layers / rank; common coverage 94.0%; valid=True</text>
+<path d="M230.00,79 V259" stroke="#dddddd"/>
+<text x="212.00" y="282" font-family="sans-serif" font-size="12">38.70</text>
+<path d="M392.50,79 V259" stroke="#dddddd"/>
+<text x="374.50" y="282" font-family="sans-serif" font-size="12">39.00</text>
+<path d="M555.00,79 V259" stroke="#dddddd"/>
+<text x="537.00" y="282" font-family="sans-serif" font-size="12">39.30</text>
+<path d="M717.50,79 V259" stroke="#dddddd"/>
+<text x="699.50" y="282" font-family="sans-serif" font-size="12">39.60</text>
+<path d="M880.00,79 V259" stroke="#dddddd"/>
+<text x="862.00" y="282" font-family="sans-serif" font-size="12">39.90</text>
+<text x="25" y="108" font-family="sans-serif" font-size="14">n04_multi_pairs</text>
+<path d="M698.16,103 H820.84" stroke="#a36626" stroke-width="3"/>
+<circle cx="759.50" cy="103" r="5" fill="#a36626"/>
+<text x="900" y="108" font-family="sans-serif" font-size="13">39.678</text>
+<text x="25" y="150" font-family="sans-serif" font-size="14">n04_single_tail</text>
+<path d="M314.52,145 H334.44" stroke="#197f80" stroke-width="3"/>
+<circle cx="324.48" cy="145" r="5" fill="#197f80"/>
+<text x="900" y="150" font-family="sans-serif" font-size="13">38.874</text>
+<text x="25" y="192" font-family="sans-serif" font-size="14">n04_single_uniform</text>
+<path d="M296.40,187 H302.46" stroke="#197f80" stroke-width="3"/>
+<circle cx="299.43" cy="187" r="5" fill="#197f80"/>
+<text x="900" y="192" font-family="sans-serif" font-size="13">38.828</text>
+<text x="25" y="335" font-family="sans-serif" font-size="16">6 fetch layers / rank; common coverage 78.7%; valid=True</text>
+<path d="M230.00,349 V529" stroke="#dddddd"/>
+<text x="212.00" y="552" font-family="sans-serif" font-size="12">39.60</text>
+<path d="M392.50,349 V529" stroke="#dddddd"/>
+<text x="374.50" y="552" font-family="sans-serif" font-size="12">40.00</text>
+<path d="M555.00,349 V529" stroke="#dddddd"/>
+<text x="537.00" y="552" font-family="sans-serif" font-size="12">40.40</text>
+<path d="M717.50,349 V529" stroke="#dddddd"/>
+<text x="699.50" y="552" font-family="sans-serif" font-size="12">40.80</text>
+<path d="M880.00,349 V529" stroke="#dddddd"/>
+<text x="862.00" y="552" font-family="sans-serif" font-size="12">41.20</text>
+<text x="25" y="378" font-family="sans-serif" font-size="14">n06_multi_pairs</text>
+<path d="M755.88,373 H806.89" stroke="#a36626" stroke-width="3"/>
+<circle cx="781.39" cy="373" r="5" fill="#a36626"/>
+<text x="900" y="378" font-family="sans-serif" font-size="13">40.957</text>
+<text x="25" y="420" font-family="sans-serif" font-size="14">n06_multi_uniform</text>
+<path d="M407.24,415 H443.16" stroke="#a36626" stroke-width="3"/>
+<circle cx="425.20" cy="415" r="5" fill="#a36626"/>
+<text x="900" y="420" font-family="sans-serif" font-size="13">40.081</text>
+<text x="25" y="462" font-family="sans-serif" font-size="14">n06_single_tail</text>
+<path d="M300.80,457 H307.46" stroke="#197f80" stroke-width="3"/>
+<circle cx="304.13" cy="457" r="5" fill="#197f80"/>
+<text x="900" y="462" font-family="sans-serif" font-size="13">39.782</text>
+<text x="25" y="504" font-family="sans-serif" font-size="14">n06_single_uniform</text>
+<path d="M305.97,499 H335.83" stroke="#197f80" stroke-width="3"/>
+<circle cx="320.90" cy="499" r="5" fill="#197f80"/>
+<text x="900" y="504" font-family="sans-serif" font-size="13">39.824</text>
+<text x="25" y="626" font-family="sans-serif" font-size="12">Zoomed independent axes. Point: repeat mean. Line: min/max, not confidence interval. Lower is faster.</text></svg>

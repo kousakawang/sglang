@@ -1,0 +1,13 @@
+{
+  "analysis_source_sha256": {
+    "analyze_results.py": "7812e18ca7a311cd19251a207f857fec4a30811c55d44423f49a2ff61895bf98",
+    "distribution_core.py": "80e4b9481d1e1f2b2bd84a7bbe059435a38d0276846eaf9e9cab921e9ec5ecf4",
+    "finalize_report.py": "2d72c61e1b5e1beb689357f263124a0140784e94ee88248e6cd33cf2c321cba3"
+  },
+  "prior_products": "products_raw_v1",
+  "raw_measurements_changed": false,
+  "reason": "Observed batch/context mixture confounded same-count raw rankings; compare placements under a common measured mixture",
+  "revision": "v2: raw rates retained; common-input rates rank placements to remove observed batch-mixture confounding",
+  "selection_ready": true,
+  "timestamp": 1789656958.4745297
+}

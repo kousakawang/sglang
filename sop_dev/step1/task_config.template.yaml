@@ -1,0 +1,80 @@
+# 复制后填写所有 <...>；其余默认值可按实验需求修改。
+# 这是 Agent 读取的任务规格，现有 probe/report CLI 不直接加载此 YAML。
+schema_version: 1
+
+task:
+  name: "<实验名称>"
+  run_id: auto                     # auto：Agent 生成新的 ID；也可指定未使用的 ID
+
+execution:
+  mode: direct                     # direct：Agent 已在运行环境；custom：按附加说明执行
+  agent_workdir: "<Agent 可访问的工作区绝对路径>"
+  runtime_workdir: "<服务与测试运行的工作区绝对路径>"
+  python_command: [python3]         # 运行环境内执行 SOP 工具所用的 Python 命令
+  extra_instructions: ""           # custom 时填写：如何从 Agent 环境执行运行环境内的命令
+  instruction_files: []             # 可选；Agent 可读的补充文件，相对路径以本配置所在目录为准
+
+model:
+  path: "<运行环境内的模型路径或模型标识>"
+
+resources:
+  gpu_ids: [0]                      # 运行环境中的物理 GPU 编号；Agent 核对实际映射
+  tp: 1
+  dp: 1
+  pp: 1
+  sidp_enabled: false
+  owned_service_description: "<哪些 GPU/端口/现有服务属于本实验，可以重启>"
+
+service:
+  # 原生启动命令：在 runtime_workdir 内执行，不包含 wrapper/SSH 等传输前缀。
+  launch_command: |
+    python3 <服务启动脚本或模块及其参数>
+  environment: {}                   # 运行环境内所需的环境变量；不写明文凭证
+  base_url: http://127.0.0.1:8080     # 从运行环境访问；不假设 Agent 本机可直接访问
+  health_url: http://127.0.0.1:8080/health
+  stop_command: ""                 # 可选，运行环境内的停止命令；空值由 Agent 按本次进程归属停止
+
+workload:
+  # 同样是运行环境内的原生命令。保持真实数据、媒体、采样和停止规则。
+  test_command: |
+    python3 <真实测试脚本及固定参数>
+  data_paths: ["<运行环境可访问的数据路径或 URL>"]
+  description: "<请求内容、媒体访问或缓存条件等必要说明>"
+  controls:                        # 填现有脚本如何接收这些参数；不支持时写 null
+    concurrency: --concurrency
+    request_count: --limit
+    sample_offset: --offset
+    output: --output
+  allowed_changes: [concurrency, request_count, sample_offset, output]
+  output_validation: runtime_only  # runtime_only：忽略业务质量；business：还需按下述标准检查
+  business_validation_instructions: ""
+
+experiment:
+  initial_concurrencies: [1, 2, 4]
+  max_concurrency: 16
+  max_requests_per_trial: 32
+  max_trials: 24                    # capacity + static trial 总数上限；冒烟另计
+  trial_timeout_s: 1800
+  connection_retries: 3             # 最多额外重试 3 次；先确认上次命令是否已执行
+  clear_kv_cache_before_trial: true # 不清媒体缓存；各可比 trial 保持相同策略
+  capacity_repeats: 3               # 边界附近的独立压力 trial
+  static:
+    independent_trials: 3          # 每个 B/context 工作点；当前 report 底线为 3，不可降低
+    min_windows_per_point: 9        # 当前 report 底线为 9；更严格要求由 Agent 额外检查
+    sample_every: 64
+    windows_per_batch_per_trial: 6
+    replays_per_window: 12
+  gate:
+    minimum_gain: 0.05             # 比例，0.05 = 5%；映射 report --minimum-gain
+    max_trial_cv: 0.03             # 比例，0.03 = 3%；映射 report --max-cv
+  context_bucket_tokens: 2048
+
+artifacts:
+  runtime_root: check_logs          # 相对 runtime_workdir；最终目录为 root/run_id
+  agent_root: check_logs            # 相对 agent_workdir；direct 时与 runtime_root 指向同处
+  collection_instructions: ""      # direct 同路径可空；custom 说明如何回收、何时可见
+
+lifecycle:
+  on_finish: keep_running           # keep_running 或 stop；只管理本次实验拥有的服务
+
+notes: ""                          # 其他任务约束；不在 prompt 中重复配置值

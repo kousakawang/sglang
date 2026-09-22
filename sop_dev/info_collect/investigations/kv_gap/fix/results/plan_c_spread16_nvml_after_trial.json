@@ -1,0 +1,175 @@
+{
+  "devices": [
+    {
+      "gpu": 0,
+      "free_bytes": 15127937024,
+      "used_bytes": 87497244672,
+      "processes": [
+        {
+          "host_pid": 616711,
+          "used_bytes": 1931476992
+        },
+        {
+          "host_pid": 617846,
+          "used_bytes": 85173731328
+        }
+      ]
+    },
+    {
+      "gpu": 1,
+      "free_bytes": 14955970560,
+      "used_bytes": 87669211136,
+      "processes": [
+        {
+          "host_pid": 616712,
+          "used_bytes": 1893728256
+        },
+        {
+          "host_pid": 618123,
+          "used_bytes": 85383446528
+        }
+      ]
+    },
+    {
+      "gpu": 2,
+      "free_bytes": 15127937024,
+      "used_bytes": 87497244672,
+      "processes": [
+        {
+          "host_pid": 616713,
+          "used_bytes": 1931476992
+        },
+        {
+          "host_pid": 617981,
+          "used_bytes": 85173731328
+        }
+      ]
+    },
+    {
+      "gpu": 3,
+      "free_bytes": 15127937024,
+      "used_bytes": 87497244672,
+      "processes": [
+        {
+          "host_pid": 616714,
+          "used_bytes": 1931476992
+        },
+        {
+          "host_pid": 617842,
+          "used_bytes": 85173731328
+        }
+      ]
+    },
+    {
+      "gpu": 4,
+      "free_bytes": 14960164864,
+      "used_bytes": 87665016832,
+      "processes": [
+        {
+          "host_pid": 616715,
+          "used_bytes": 1893728256
+        },
+        {
+          "host_pid": 618115,
+          "used_bytes": 85379252224
+        }
+      ]
+    },
+    {
+      "gpu": 5,
+      "free_bytes": 15127937024,
+      "used_bytes": 87497244672,
+      "processes": [
+        {
+          "host_pid": 616716,
+          "used_bytes": 1931476992
+        },
+        {
+          "host_pid": 618048,
+          "used_bytes": 85173731328
+        }
+      ]
+    },
+    {
+      "gpu": 6,
+      "free_bytes": 14958067712,
+      "used_bytes": 87667113984,
+      "processes": [
+        {
+          "host_pid": 616717,
+          "used_bytes": 1893728256
+        },
+        {
+          "host_pid": 618119,
+          "used_bytes": 85381349376
+        }
+      ]
+    },
+    {
+      "gpu": 7,
+      "free_bytes": 14349893632,
+      "used_bytes": 88275288064,
+      "processes": [
+        {
+          "host_pid": 616718,
+          "used_bytes": 2258632704
+        },
+        {
+          "host_pid": 617850,
+          "used_bytes": 85624619008
+        }
+      ]
+    }
+  ],
+  "process_gpu_membership": {
+    "616711": [
+      0
+    ],
+    "617846": [
+      0
+    ],
+    "616712": [
+      1
+    ],
+    "618123": [
+      1
+    ],
+    "616713": [
+      2
+    ],
+    "617981": [
+      2
+    ],
+    "616714": [
+      3
+    ],
+    "617842": [
+      3
+    ],
+    "616715": [
+      4
+    ],
+    "618115": [
+      4
+    ],
+    "616716": [
+      5
+    ],
+    "618048": [
+      5
+    ],
+    "616717": [
+      6
+    ],
+    "618119": [
+      6
+    ],
+    "616718": [
+      7
+    ],
+    "617850": [
+      7
+    ]
+  },
+  "multi_gpu_processes": {}
+}
