@@ -4610,6 +4610,9 @@ class Scheduler(
         )
         ret["startup_time"] = self.startup_time
         ret["effective_max_running_requests_per_dp"] = self.max_running_requests
+        ret["scheduler_accelerator_active"] = (
+            self.tp_worker.model_runner.scheduler_accelerator_active
+        )
 
         if get_exec().moe.elastic_ep_backend is not None:
             from sglang.srt.elastic_ep.elastic_ep import ElasticEPStateManager
@@ -4646,6 +4649,18 @@ class Scheduler(
 
     def set_internal_state(self, recv_req: SetInternalStateReq):
         server_args_dict = recv_req.server_args
+        if "scheduler_accelerator_ready" in server_args_dict:
+            # A one-way startup notification, sent after HTTP/custom warmups.
+            # Reuse the control channel; do not put this state in ServerArgs.
+            activation_requested = server_args_dict == {"scheduler_accelerator_ready": 1}
+            updated = envs.SGLANG_SCHEDULER_ACCELERATOR.get() and activation_requested
+            if updated:
+                self.tp_worker.model_runner.scheduler_accelerator_active = True
+                logger.info(
+                    "Scheduler accelerator active: retaining graphs, "
+                    "bypassing replay and model compute"
+                )
+            return SetInternalStateReqOutput(updated=updated)
         args_allow_update = set(
             [
                 "pp_max_micro_batch_size",

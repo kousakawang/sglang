@@ -2158,6 +2158,34 @@ async def _send_disaggregation_warmup_requests(
         )
 
 
+def _activate_scheduler_accelerator(server_args: ServerArgs):
+    if not envs.SGLANG_SCHEDULER_ACCELERATOR.get():
+        return
+    headers = {}
+    key = server_args.admin_api_key or server_args.api_key
+    if key:
+        headers["Authorization"] = f"Bearer {key}"
+    # With --skip-server-warmup the HTTP listener may still be starting.
+    for attempt in range(120):
+        try:
+            res = requests.post(
+                server_args.url() + "/set_internal_state",
+                json={"server_args": {"scheduler_accelerator_ready": 1}},
+                headers=headers,
+                timeout=60,
+                verify=server_args.ssl_verify(),
+            )
+            res.raise_for_status()
+            updated = res.json()
+            if not updated or not all(updated):
+                raise RuntimeError("Scheduler accelerator activation was rejected")
+            return
+        except requests.ConnectionError:
+            if attempt == 119:
+                raise
+            time.sleep(1)
+
+
 def _execute_server_warmup(server_args: ServerArgs):
     headers = {}
     url = server_args.url()
@@ -2284,6 +2312,7 @@ def _execute_server_warmup(server_args: ServerArgs):
             assert res.status_code == 200, f"{res.text}"
             # Skip server_status update for Rust server
             if not envs.SGLANG_RUST_SERVER.get():
+                _activate_scheduler_accelerator(server_args)
                 _global_state.tokenizer_manager.server_status = ServerStatus.Up
 
         else:
@@ -2349,6 +2378,12 @@ def _wait_and_warmup(
         if not execute_warmup_func(server_args):
             return
     else:
+        try:
+            _activate_scheduler_accelerator(server_args)
+        except Exception:
+            logger.exception("Scheduler accelerator activation failed")
+            kill_process_tree(os.getpid())
+            return
         _global_state.tokenizer_manager.server_status = ServerStatus.Up
 
     # The server is ready for requests
