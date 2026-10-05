@@ -75,26 +75,10 @@ class TokenToKVPoolAllocator(BaseTokenToKVPoolAllocator):
         else:
             self.free_group.append(free_index)
 
-    def get_cpu_copy(
-        self,
-        indices,
-        mamba_indices=None,
-        async_copy: bool = False,
-        pin_memory: bool = False,
-    ):
-        return self._kvcache.get_cpu_copy(
-            indices,
-            mamba_indices=mamba_indices,
-            async_copy=async_copy,
-            pin_memory=pin_memory,
-        )
+    def get_cpu_copy(self, indices, mamba_indices=None):
+        return self._kvcache.get_cpu_copy(indices, mamba_indices=mamba_indices)
 
-    def load_cpu_copy(
-        self, kv_cache_cpu, indices, mamba_indices=None, async_copy: bool = False
-    ):
+    def load_cpu_copy(self, kv_cache_cpu, indices, mamba_indices=None):
         return self._kvcache.load_cpu_copy(
-            kv_cache_cpu,
-            indices,
-            mamba_indices=mamba_indices,
-            async_copy=async_copy,
+            kv_cache_cpu, indices, mamba_indices=mamba_indices
         )
