@@ -337,7 +337,12 @@ def alloc_for_extend(
 
     # Allocate KV cache (throws exception on failure)
     alloc_page_size = _alloc_page_size(batch)
-    if reuse_kv is not None and any(reuse_kv):
+    fixed_extend = getattr(
+        batch.tree_cache.token_to_kv_pool_allocator, "allocate_fixed_extend", None
+    )
+    if fixed_extend is not None:
+        out_cache_loc = fixed_extend(batch)
+    elif reuse_kv is not None and any(reuse_kv):
         out_cache_loc = _alloc_extend_loc_with_kv_reuse(
             batch,
             reuse_kv,
@@ -549,7 +554,12 @@ def alloc_for_decode(batch: ScheduleBatch, token_per_req: int) -> torch.Tensor:
     seq_lens_gpu = batch.seq_lens
     bs = seq_lens_gpu.shape[0]
 
-    if _alloc_page_size(batch) == 1:
+    fixed_decode = getattr(
+        batch.tree_cache.token_to_kv_pool_allocator, "allocate_fixed_decode", None
+    )
+    if fixed_decode is not None:
+        out_cache_loc = fixed_decode(batch, token_per_req)
+    elif _alloc_page_size(batch) == 1:
         # Non-paged allocation
         out_cache_loc = alloc_token_slots(batch.tree_cache, bs * token_per_req)
     else:

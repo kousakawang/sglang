@@ -170,6 +170,10 @@ class FlashAttentionBackend(AttentionBackend):
         # corresponding ForwardBatch fields.
         self.req_to_token_pool = model_runner.req_to_token_pool
         self.token_to_kv_pool = model_runner.token_to_kv_pool
+        if getattr(self.token_to_kv_pool, "requires_layerwise_indices", False):
+            # The scheduler's context limit includes generation guard tokens.
+            # The fixed request table contains only the reserved KV extent.
+            self.max_context_len = self.token_to_kv_pool.layout.max_tokens_per_request
         self.req_to_token = model_runner.req_to_token_pool.req_to_token
         self.kv_cache_dtype = model_runner.kv_cache_dtype
         self.kv_cache_dtype_str = model_runner.kv_cache_dtype_str
@@ -1119,6 +1123,29 @@ class FlashAttentionBackend(AttentionBackend):
 
         self.forward_metadata = metadata
 
+    def _fixed_pp_pool_for_forward(self, layer, forward_batch):
+        pool = self.token_to_kv_pool
+        if not getattr(pool, "requires_layerwise_indices", False):
+            return None
+        if (
+            self.fa_impl_ver != 3
+            or self.use_mla
+            or self.has_local_attention
+            or self.has_swa
+            or self.is_encoder_decoder
+            or self.attn_cp_size != 1
+            or self.fa_skip_kv_cache
+            or forward_batch.spec_info is not None
+            or forward_batch.forward_mode not in (ForwardMode.EXTEND, ForwardMode.DECODE)
+            or layer.is_cross_attention
+            or layer.attn_type != AttentionType.DECODER
+            or (layer.sliding_window_size is not None and layer.sliding_window_size > -1)
+        ):
+            raise NotImplementedError(
+                "Fixed PP KV supports eager FA3 plain decoder prefill/decode only"
+            )
+        return pool
+
     def forward_extend(
         self,
         q: torch.Tensor,
@@ -1141,6 +1168,7 @@ class FlashAttentionBackend(AttentionBackend):
     ):
         if score_mod is not None and self.fa_impl_ver != 4:
             raise RuntimeError("score_mod is only supported by the FA4 backend.")
+        fixed_pp_pool = self._fixed_pp_pool_for_forward(layer, forward_batch)
         is_cp_mode = (
             forward_batch.forward_mode.is_context_parallel_extend()
             and forward_batch.attn_cp_metadata is not None
@@ -1330,6 +1358,11 @@ class FlashAttentionBackend(AttentionBackend):
             cache_seqlens = metadata.cache_seqlens_int32
             max_seqlen_q = metadata.max_seq_len_q
             cu_seqlens_k = metadata.cu_seqlens_k
+
+        if fixed_pp_pool is not None:
+            # Another layer may map these same logical requests differently.
+            # Do not overwrite the metadata shared by all decoder layers.
+            page_table = fixed_pp_pool.map_page_table(layer.layer_id, page_table)
 
         # Use Flash Attention for prefill
         if not self.use_mla:
@@ -1731,6 +1764,7 @@ class FlashAttentionBackend(AttentionBackend):
     ) -> torch.Tensor:
         if score_mod is not None and self.fa_impl_ver != 4:
             raise RuntimeError("score_mod is only supported by the FA4 backend.")
+        fixed_pp_pool = self._fixed_pp_pool_for_forward(layer, forward_batch)
         if k is not None:
             assert v is not None
             if save_kv_cache:
@@ -1888,6 +1922,8 @@ class FlashAttentionBackend(AttentionBackend):
                 )
             else:
                 page_table = metadata.page_table
+                if fixed_pp_pool is not None:
+                    page_table = fixed_pp_pool.map_page_table(layer.layer_id, page_table)
                 if is_swa_layer and self.use_sliding_window_kv_pool:
                     if metadata.swa_page_table is not None:
                         page_table = metadata.swa_page_table
