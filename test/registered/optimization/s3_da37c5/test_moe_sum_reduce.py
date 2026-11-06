@@ -17,6 +17,7 @@ CASES = (
     {"name": "bf16_vector_topk10", "rows": 795, "topk": 10, "hidden": 2560, "dtype": "bfloat16", "scale": 1.0},
     {"name": "fp16_warp_topk8_scaled", "rows": 160, "topk": 8, "hidden": 640, "dtype": "float16", "scale": 1.7},
     {"name": "fp32_small_topk4_scaled", "rows": 32, "topk": 4, "hidden": 640, "dtype": "float32", "scale": 0.75},
+    {"name": "bf16_tail_hidden264", "rows": 300, "topk": 10, "hidden": 264, "dtype": "bfloat16", "scale": 1.3, "reference_mode": "chunked_general"},
 )
 
 
@@ -82,10 +83,21 @@ def main():
         dtype = getattr(torch, case["dtype"])
         torch.manual_seed(250 + index)
         x = torch.randn(case["rows"], case["topk"], case["hidden"], device="cuda", dtype=dtype)
-        out_aot = torch.empty(case["rows"], case["hidden"], device="cuda", dtype=dtype)
+        out_aot = torch.full((case["rows"], case["hidden"]), 23.0, device="cuda", dtype=dtype)
         invoke(x, out_aot, case["scale"], False)
         reference = x.float().sum(dim=1).mul(case["scale"]).to(dtype)
-        torch.testing.assert_close(out_aot, reference, rtol=2e-2, atol=2e-2)
+        reference_mode = case.get("reference_mode", "direct_aot")
+        aot_reference = out_aot
+        if reference_mode == "chunked_general":
+            # The original BF16 vector path also has a 16-element tail assumption.
+            # Obtain a known-good AOT reference through its general small-token path.
+            aot_reference = torch.empty_like(out_aot)
+            for start in range(0, case["rows"], 128):
+                end = min(start + 128, case["rows"])
+                invoke(x[start:end], aot_reference[start:end], case["scale"], False)
+        else:
+            assert reference_mode == "direct_aot"
+        torch.testing.assert_close(aot_reference, reference, rtol=2e-2, atol=2e-2)
         trace = args.trace_dir / f"case_{index}_aot.json" if args.trace_dir else None
         original_route = activation(lambda: invoke(x, out_aot, case["scale"], False), "moe_sum_reduce", trace)
         if args.original_only:
@@ -93,7 +105,7 @@ def main():
         else:
             out_jit = torch.full_like(out_aot, 19.0)
             invoke(x, out_jit, case["scale"], True)
-            torch.testing.assert_close(out_jit, out_aot, rtol=0, atol=0)
+            torch.testing.assert_close(out_jit, aot_reference, rtol=0, atol=0)
             candidate_trace = args.trace_dir / f"case_{index}_jit.json" if args.trace_dir else None
             candidate_route = activation(lambda: invoke(x, out_jit, case["scale"], True), "moe_sum_reduce", candidate_trace)
             timing = measure_pair(lambda: invoke(x, out_aot, case["scale"], False), lambda: invoke(x, out_jit, case["scale"], True))

@@ -202,7 +202,7 @@ struct MoeSumReduceKernel {
     if (token_num == 0 || hidden_dim == 0) return;
 
     if constexpr (std::is_same_v<scalar_t, bf16_t>) {
-      if (token_num > 256 && hidden_dim % 8 == 0) {
+      if (token_num > 256 && hidden_dim % 16 == 0) {
         constexpr int WARPS_PER_BLOCK = 8;
         constexpr int THREADS = WARPS_PER_BLOCK * 32;
         const int64_t n_chunks = hidden_dim / 8;
