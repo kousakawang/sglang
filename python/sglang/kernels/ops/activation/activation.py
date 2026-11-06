@@ -168,6 +168,11 @@ def run_activation(
         if expert_ids.dtype != torch.int32:
             expert_ids = expert_ids.to(torch.int32)
         if sorted_token_ids is None:
+            from sglang.srt.layers.optimization import get_activation
+
+            optimized = get_activation(op_name, input, out, expert_ids, expert_step)
+            if optimized is not None:
+                return optimized(op_name, input, out, expert_ids, expert_step)
             _run_activation_filtered_inplace(
                 op_name, input, out, expert_ids, expert_step
             )

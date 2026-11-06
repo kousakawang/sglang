@@ -609,6 +609,13 @@ def sglang_per_token_group_quant_fp8(
     output_q: Optional[torch.Tensor] = None,
     output_s: Optional[torch.Tensor] = None,
 ):
+    from sglang.srt.layers.optimization import get_quant
+
+    arguments = locals()
+    arguments.pop("get_quant")
+    optimized = get_quant(arguments)
+    if optimized is not None:
+        return optimized(**arguments)
     assert x.shape[-1] % group_size == 0, (
         "the last dimension of `x` cannot be divisible by `group_size`"
     )

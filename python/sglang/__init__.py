@@ -13,6 +13,14 @@ from sglang.srt.environ import (
 
 _redirect_third_party_caches()
 
+# Default-off avoids importing the optimization router or any winner source.
+import os as _os
+
+if _os.environ.get("SGLANG_OPT_MODE", "off").strip().lower() != "off":
+    from sglang.srt.layers.optimization import configure_mm as _configure_opt_mm
+
+    _configure_opt_mm()
+
 if _sys.platform == "darwin" and _platform.machine() == "arm64":
     from sglang._platform_stubs import install_platform_stubs as _install_platform_stubs
 

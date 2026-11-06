@@ -72,6 +72,12 @@ def moe_align_block_size(
     - The padding ensures that the total number of tokens is now divisible
         by block_size for proper block matrix operations.
     """
+    from sglang.srt.layers.optimization import get_align
+
+    optimized = get_align(topk_ids, block_size, num_experts, ignore_invalid_expert)
+    if optimized is not None:
+        return optimized(topk_ids, block_size, num_experts, ignore_invalid_expert)
+
     # ===== TO BE REFACTORED ====
     if _SGLANG_EXPERIMENTAL_LORA_OPTI:
         from sglang.srt.lora.trtllm_lora_temp.environ import lora_envs

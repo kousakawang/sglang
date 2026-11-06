@@ -169,6 +169,12 @@ def moe_sum_reduce(
             f"got {switch!r}"
         )
     backend = KernelBackend.JIT if switch == "1" else KernelBackend.AOT
+    if backend == KernelBackend.JIT:
+        from sglang.srt.layers.optimization import get_sum_reduce
+
+        optimized = get_sum_reduce(input_tensor, output_tensor, routed_scaling_factor)
+        if optimized is not None:
+            return optimized(input_tensor, output_tensor, routed_scaling_factor)
     return get_kernel("moe.moe_sum_reduce", backend)(
         input_tensor, output_tensor, routed_scaling_factor
     )

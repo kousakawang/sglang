@@ -278,6 +278,8 @@ class Envs:
     SGLANG_ROLE_NAMESPACES_OUT = EnvStr(None)
     IS_H200 = EnvBool(False)
     SGLANG_ENABLE_TORCH_INFERENCE_MODE = EnvBool(False)
+    # S6 integration master switch. Branch-specific validation is fail-loud.
+    SGLANG_OPT_MODE = EnvStr("off")
 
     # ===================================================================
     # Model configuration, discovery, and weight loading

@@ -263,6 +263,13 @@ def outplace_fused_experts(
     a1_q: Optional[torch.Tensor] = None,
     fuse_swiglu_interleaved: bool = False,
 ) -> torch.Tensor:
+    from sglang.srt.layers.optimization import get_fused_experts
+
+    arguments = locals()
+    arguments.pop("get_fused_experts")
+    optimized = get_fused_experts(arguments)
+    if optimized is not None:
+        return optimized(**arguments)
     return fused_experts_impl(
         hidden_states,
         w1,
