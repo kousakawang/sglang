@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from typing import TYPE_CHECKING, Optional
 
 from sglang.kernels.registry import register_kernel
@@ -56,6 +57,31 @@ register_kernel(
 )
 register_kernel(
     KernelSpec(
+        op="moe.moe_sum_reduce",
+        backend=KernelBackend.AOT,
+        target="sgl_kernel:moe_sum_reduce",
+        format_signature=FormatSignature(
+            in_place=True,
+            description="sum top-k expert outputs and apply routed scaling",
+        ),
+        description="MoE sum/reduce (sgl_kernel wheel).",
+    )
+)
+register_kernel(
+    KernelSpec(
+        op="moe.moe_sum_reduce",
+        backend=KernelBackend.JIT,
+        target="sglang.kernels.ops.moe.moe_sum_reduce:moe_sum_reduce",
+        capabilities=_CUDA,
+        format_signature=FormatSignature(
+            in_place=True,
+            description="MoE sum/reduce (source-built JIT variant)",
+        ),
+        description="MoE sum/reduce (sglang.kernels.jit).",
+    )
+)
+register_kernel(
+    KernelSpec(
         op="moe.topk_softmax",
         backend=KernelBackend.AOT,
         target="sgl_kernel:topk_softmax",
@@ -93,9 +119,20 @@ def moe_align_block_size(
     pad_sorted_token_ids: bool = False,
     ignore_invalid_expert: bool = False,
 ) -> None:
-    """Align and sort expert token ids into block-padded output buffers."""
-    kernel = get_kernel("moe.moe_align_block_size", KernelBackend.AOT)
-    if ignore_invalid_expert:
+    """Align and sort expert token ids into block-padded output buffers.
+
+    The S3 conversion is strictly opt-in. The default path neither imports nor
+    builds the JIT implementation; enabled build/runtime failures propagate.
+    """
+    switch = os.environ.get("SGLANG_MOE_ALIGN_BLOCK_SIZE_USE_JIT", "0")
+    if switch not in ("0", "1"):
+        raise ValueError(
+            "SGLANG_MOE_ALIGN_BLOCK_SIZE_USE_JIT must be unset, '0', or '1'; "
+            f"got {switch!r}"
+        )
+    backend = KernelBackend.JIT if switch == "1" else KernelBackend.AOT
+    kernel = get_kernel("moe.moe_align_block_size", backend)
+    if backend == KernelBackend.JIT or ignore_invalid_expert:
         return kernel(
             topk_ids,
             num_experts,
@@ -116,6 +153,24 @@ def moe_align_block_size(
         num_tokens_post_pad,
         cumsum_buffer,
         pad_sorted_token_ids,
+    )
+
+
+def moe_sum_reduce(
+    input_tensor: torch.Tensor,
+    output_tensor: torch.Tensor,
+    routed_scaling_factor: float = 0.0,
+) -> None:
+    """Sum expert outputs with a lazy, default-off source-built alternative."""
+    switch = os.environ.get("SGLANG_MOE_SUM_REDUCE_USE_JIT", "0")
+    if switch not in ("0", "1"):
+        raise ValueError(
+            "SGLANG_MOE_SUM_REDUCE_USE_JIT must be unset, '0', or '1'; "
+            f"got {switch!r}"
+        )
+    backend = KernelBackend.JIT if switch == "1" else KernelBackend.AOT
+    return get_kernel("moe.moe_sum_reduce", backend)(
+        input_tensor, output_tensor, routed_scaling_factor
     )
 
 
@@ -168,7 +223,12 @@ def situ_and_mul_masked_post_quant(
     )
 
 
-__all__ = ["situ_and_mul_masked_post_quant", "moe_align_block_size", "topk_softmax"]
+__all__ = [
+    "situ_and_mul_masked_post_quant",
+    "moe_align_block_size",
+    "moe_sum_reduce",
+    "topk_softmax",
+]
 
 
 # Triton kernels migrated from srt/layers/moe (RFC #29630, Phase 2.5);

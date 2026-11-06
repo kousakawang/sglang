@@ -42,11 +42,13 @@ __global__ void count_and_sort_expert_tokens_kernel(
     const scalar_t* __restrict__ topk_ids,
     int32_t* __restrict__ sorted_token_ids,
     int32_t* __restrict__ cumsum_buffer,
-    size_t numel) {
+    size_t numel,
+    bool ignore_invalid_expert) {
   const size_t tid = blockIdx.x * blockDim.x + threadIdx.x;
   const size_t stride = blockDim.x * gridDim.x;
 
   for (size_t i = tid; i < numel; i += stride) {
+    if (ignore_invalid_expert && topk_ids[i] < 0) continue;
     int32_t expert_id = topk_ids[i] + 1;
     int32_t rank_post_pad = atomicAdd(&cumsum_buffer[expert_id], 1);
     sorted_token_ids[rank_post_pad] = i;
@@ -64,6 +66,7 @@ __global__ void moe_align_block_size_kernel(
     size_t numel,
     int32_t* __restrict__ cumsum,
     bool pad_sorted_token_ids,
+    bool ignore_invalid_expert,
     const int32_t scan_size,
     int32_t max_num_tokens_padded) {
   // Use a separate thread block to populate sorted_token_ids
@@ -100,6 +103,7 @@ __global__ void moe_align_block_size_kernel(
   __syncthreads();
 
   for (size_t i = tid; i < numel; i += stride) {
+    if (ignore_invalid_expert && topk_ids[i] < 0) continue;
     int expert_id = topk_ids[i] + 1;
     atomicAdd(&shared_counts[expert_id], 1);
   }
@@ -247,6 +251,7 @@ __global__ void moe_align_block_size_small_batch_expert_kernel(
     int32_t block_size,
     size_t numel,
     bool pad_sorted_token_ids,
+    bool ignore_invalid_expert,
     int32_t max_num_tokens_padded) {
   // Adapted from
   // https://github.com/vllm-project/vllm/pull/29642/files#diff-5647b1413f4ae9aacba904eca8f8a8aee9079321eadff4c10101a2c6962dcc53R226
@@ -280,6 +285,7 @@ __global__ void moe_align_block_size_small_batch_expert_kernel(
   }
 
   for (size_t i = tid; i < numel; i += stride) {
+    if (ignore_invalid_expert && topk_ids[i] < 0) continue;
     int32_t expert_id = topk_ids[i] + 1;
     ++tokens_cnts[(tid + 1) * num_experts + expert_id];
   }
@@ -312,6 +318,7 @@ __global__ void moe_align_block_size_small_batch_expert_kernel(
   }
 
   for (size_t i = tid; i < numel; i += stride) {
+    if (ignore_invalid_expert && topk_ids[i] < 0) continue;
     int32_t expert_id = topk_ids[i] + 1;
     int32_t rank_post_pad = tokens_cnts[tid * num_experts + expert_id] + cumsum[expert_id];
     sorted_token_ids[rank_post_pad] = i;
@@ -340,6 +347,7 @@ __global__ void moe_align_block_size_kernel_v2(
     size_t numel,
     int32_t* __restrict__ cumsum,
     bool pad_sorted_token_ids,
+    bool ignore_invalid_expert,
     int32_t max_num_tokens_padded) {
   // Use a separate thread block to populate sorted_token_ids
   if (blockIdx.x == 1) {
@@ -377,6 +385,7 @@ __global__ void moe_align_block_size_kernel_v2(
   __syncthreads();
 
   for (size_t i = tid; i < numel; i += blockDim.x) {
+    if (ignore_invalid_expert && topk_ids[i] < 0) continue;
     int expert_id = topk_ids[i] + 1;  // +1 offset convention
     if (expert_id < num_experts) {
       atomicAdd(&shared_counts[expert_id], 1);
@@ -456,7 +465,8 @@ struct MoeAlignBlockSizeKernel {
       tvm::ffi::TensorView expert_ids,
       tvm::ffi::TensorView num_tokens_post_pad,
       tvm::ffi::TensorView cumsum_buffer,
-      bool pad_sorted_token_ids) {
+      bool pad_sorted_token_ids,
+      bool ignore_invalid_expert) {
     using namespace host;
 
     auto device = topk_ids.device();
@@ -498,6 +508,7 @@ struct MoeAlignBlockSizeKernel {
           (int32_t)block_size,
           numel,
           pad_sorted_token_ids,
+          ignore_invalid_expert,
           (int32_t)max_num_tokens_padded);
     } else if (num_experts <= 1024) {
       const size_t scan_size = host::round_up_pow2(static_cast<uint32_t>(num_experts));
@@ -515,6 +526,7 @@ struct MoeAlignBlockSizeKernel {
           numel,
           cumsum_buffer_ptr,
           pad_sorted_token_ids,
+          ignore_invalid_expert,
           (int32_t)scan_size,
           (int32_t)max_num_tokens_padded);
 
@@ -525,7 +537,7 @@ struct MoeAlignBlockSizeKernel {
 
       auto sort_kernel = moe::count_and_sort_expert_tokens_kernel<scalar_t>;
       LaunchKernel(dim3(actual_blocks), dim3(block_threads), stream)(
-          sort_kernel, topk_ids_ptr, sorted_token_ids_ptr, cumsum_buffer_ptr, numel);
+          sort_kernel, topk_ids_ptr, sorted_token_ids_ptr, cumsum_buffer_ptr, numel, ignore_invalid_expert);
     } else {
       // v2 path for >1024 experts: two-level warp scan with EXPERTS_PER_THREAD
       int64_t padded_num_experts = ((num_experts + WARP_SIZE - 1) / WARP_SIZE) * WARP_SIZE;
@@ -546,6 +558,7 @@ struct MoeAlignBlockSizeKernel {
             numel,
             cumsum_buffer_ptr,
             pad_sorted_token_ids,
+            ignore_invalid_expert,
             (int32_t)max_num_tokens_padded);
       };
 
@@ -564,7 +577,7 @@ struct MoeAlignBlockSizeKernel {
 
       auto sort_kernel = moe::count_and_sort_expert_tokens_kernel<scalar_t>;
       LaunchKernel(dim3(actual_blocks), dim3(block_threads), stream)(
-          sort_kernel, topk_ids_ptr, sorted_token_ids_ptr, cumsum_buffer_ptr, numel);
+          sort_kernel, topk_ids_ptr, sorted_token_ids_ptr, cumsum_buffer_ptr, numel, ignore_invalid_expert);
     }
   }
 };

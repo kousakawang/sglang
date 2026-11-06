@@ -32,6 +32,7 @@ def moe_align_block_size(
     num_tokens_post_pad: torch.Tensor,
     cumsum_buffer: torch.Tensor,
     pad_sorted_token_ids: bool = False,
+    ignore_invalid_expert: bool = False,
 ) -> None:
     module = _jit_moe_align_module(topk_ids.dtype)
     module.moe_align_block_size(
@@ -43,4 +44,5 @@ def moe_align_block_size(
         num_tokens_post_pad,
         cumsum_buffer,
         pad_sorted_token_ids,
+        ignore_invalid_expert,
     )

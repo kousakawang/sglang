@@ -56,7 +56,7 @@ _is_musa = is_musa()
 
 
 if _is_cuda:
-    from sgl_kernel import moe_sum_reduce
+    from sglang.kernels.ops.moe import moe_sum_reduce
 
     from sglang.kernels.ops.activation.activation import (
         gelu_and_mul,
