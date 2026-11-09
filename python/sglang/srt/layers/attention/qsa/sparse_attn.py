@@ -6,6 +6,8 @@ import torch
 import triton
 import triton.language as tl
 
+from sglang.srt.environ import s6_optimized_enabled
+
 _H20_CONFIGS = [
     (32, (32, 8, 2)),
     (64, (64, 8, 2)),
@@ -366,7 +368,7 @@ def pack_qsa_prefill_kv(
     return packed_k, packed_v
 
 
-def sparse_gqa_fwd_interface_triton_ck(q, k, v, indices, cu_q, cu_k, kv_lens, scale):
+def _sparse_gqa_fwd_interface_triton_ck_original(q, k, v, indices, cu_q, cu_k, kv_lens, scale):
     k, v = k.contiguous(), v.contiguous()
     total_q, num_q_heads, head_dim = q.shape
     num_kv_heads = k.shape[1]
@@ -410,6 +412,17 @@ def sparse_gqa_fwd_interface_triton_ck(q, k, v, indices, cu_q, cu_k, kv_lens, sc
         num_stages=stages,
     )
     return out
+
+
+def sparse_gqa_fwd_interface_triton_ck(q, k, v, indices, cu_q, cu_k, kv_lens, scale):
+    original = lambda: _sparse_gqa_fwd_interface_triton_ck_original(
+        q, k, v, indices, cu_q, cu_k, kv_lens, scale
+    )
+    if s6_optimized_enabled():
+        from sglang.srt.layers.s6_opt.router import route_sparse
+
+        return route_sparse(original, q, k, v, indices, cu_q, cu_k, kv_lens, scale)
+    return original()
 
 
 def sparse_gqa_packed_decode_triton(q, k, v, indices, cu_q, cu_k, kv_lens, scale):

@@ -7,6 +7,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from sglang.kernels.ops.gemm.hc_mix import fused_hc_mix, fused_hc_mix_supported
+from sglang.srt.environ import s6_optimized_enabled
 
 
 @lru_cache(None)
@@ -283,6 +284,23 @@ class GatedResidual(HyperConnectionBase):
             self.input_mix_weight_up.weight,
         ):
             mixed_input = fused_hc_mix(
+                hyper_input_normed,
+                self.input_mix_weight_down.weight,
+                self.input_mix_weight_up.weight,
+                self.hc_count,
+                self.hidden_size,
+            ).to(self.params_dtype)
+        elif s6_optimized_enabled():
+            from sglang.srt.layers.s6_opt.router import route_hyper_mix
+
+            mixed_input = route_hyper_mix(
+                lambda: self._mix_compute(
+                    hyper_input_normed,
+                    self.input_mix_weight_down.weight,
+                    self.input_mix_weight_up.weight,
+                    self.hc_count,
+                    self.hidden_size,
+                ),
                 hyper_input_normed,
                 self.input_mix_weight_down.weight,
                 self.input_mix_weight_up.weight,

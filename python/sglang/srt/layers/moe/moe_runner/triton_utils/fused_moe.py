@@ -22,6 +22,7 @@ from sglang.kernels.ops.moe.fused_moe_triton_kernels import (
     support_tensor_descriptor,
 )
 from sglang.srt.batch_invariant_ops import is_batch_invariant_mode_enabled
+from sglang.srt.environ import s6_optimized_enabled
 from sglang.srt.distributed.device_communicators.pynccl_allocator import (
     use_symmetric_memory,
 )
@@ -263,7 +264,7 @@ def outplace_fused_experts(
     a1_q: Optional[torch.Tensor] = None,
     fuse_swiglu_interleaved: bool = False,
 ) -> torch.Tensor:
-    return fused_experts_impl(
+    original = lambda: fused_experts_impl(
         hidden_states,
         w1,
         w2,
@@ -297,6 +298,40 @@ def outplace_fused_experts(
         a1_q=a1_q,
         fuse_swiglu_interleaved=fuse_swiglu_interleaved,
     )
+    if s6_optimized_enabled():
+        from sglang.srt.layers.s6_opt.router import route_fused_moe
+
+        args = (hidden_states, w1, w2, topk_weights, topk_ids)
+        kwargs = dict(
+            b1=b1,
+            b2=b2,
+            activation=activation,
+            is_gated=is_gated,
+            apply_router_weight_on_input=apply_router_weight_on_input,
+            use_fp8_w8a8=use_fp8_w8a8,
+            use_int8_w8a8=use_int8_w8a8,
+            use_int8_w8a16=use_int8_w8a16,
+            use_int4_w4a16=use_int4_w4a16,
+            per_channel_quant=per_channel_quant,
+            w1_scale=w1_scale,
+            w2_scale=w2_scale,
+            w1_zp=w1_zp,
+            w2_zp=w2_zp,
+            a1_scale=a1_scale,
+            a2_scale=a2_scale,
+            block_shape=block_shape,
+            no_combine=no_combine,
+            routed_scaling_factor=routed_scaling_factor,
+            gemm1_alpha=gemm1_alpha,
+            gemm1_limit=gemm1_limit,
+            filter_expert=filter_expert,
+            swiglu_limit=swiglu_limit,
+            gate_up_interleaved=gate_up_interleaved,
+            a1_q=a1_q,
+            fuse_swiglu_interleaved=fuse_swiglu_interleaved,
+        )
+        return route_fused_moe(original, args, kwargs)
+    return original()
 
 
 def fused_experts(

@@ -150,6 +150,24 @@ class EnvBool(EnvField):
         raise ValueError(f'"{value}" is not a valid boolean value')
 
 
+def _s6_bool(name: str) -> bool:
+    """Strict boolean parsing for S6; invalid switches fail instead of silently routing."""
+    value = os.getenv(name, "0").strip().lower()
+    if value in ("1", "true", "yes", "on"):
+        return True
+    if value in ("0", "false", "no", "off", ""):
+        return False
+    raise ValueError(f"{name} must be a boolean, got {value!r}")
+
+
+def s6_optimized_enabled() -> bool:
+    return _s6_bool("SGLANG_S6_OPTIMIZED")
+
+
+def s6_route_counters_enabled() -> bool:
+    return _s6_bool("SGLANG_S6_ROUTE_COUNTERS")
+
+
 class EnvInt(EnvField):
     def parse(self, value: str) -> int:
         try:

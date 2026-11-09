@@ -12,7 +12,7 @@ from torch.nn.parameter import Parameter
 
 from sglang.kernels.fused_op import BaseFusedOp
 from sglang.srt.batch_invariant_ops import is_batch_invariant_mode_enabled
-from sglang.srt.environ import envs
+from sglang.srt.environ import envs, s6_optimized_enabled
 from sglang.srt.layers.amx_utils import (
     CPUQuantMethod,
     _amx_process_weight_after_loading,
@@ -492,6 +492,20 @@ class UnquantizedLinearMethod(LinearMethodBase):
             _amx_process_weight_after_loading(layer, ["weight"])
 
     def apply(
+        self,
+        layer: torch.nn.Module,
+        x: torch.Tensor,
+        bias: Optional[torch.Tensor] = None,
+    ) -> torch.Tensor:
+        if s6_optimized_enabled():
+            from sglang.srt.layers.s6_opt.router import route_linear
+
+            return route_linear(
+                lambda: self._apply_original(layer, x, bias), x, layer.weight, bias
+            )
+        return self._apply_original(layer, x, bias)
+
+    def _apply_original(
         self,
         layer: torch.nn.Module,
         x: torch.Tensor,
