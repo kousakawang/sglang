@@ -25,7 +25,9 @@ def main():
     torch.manual_seed(180)
     set_switch(1)
     os.environ["SGLANG_S6_ROUTE_COUNTERS"] = "1"
-    check_default_off_and_invalid("import sglang.srt.layers.quantization.unquant")
+    check_default_off_and_invalid(
+        "import sglang.srt.layers.quantization.unquant; import sglang.srt.layers.hyperconnection"
+    )
     check_overlap_and_track_isolation()
     method = UnquantizedLinearMethod()
     rows = []
@@ -75,10 +77,37 @@ def main():
     method.apply_into(SimpleNamespace(weight=w), x, out)
     expected = torch.nn.functional.linear(x, w)
     torch.testing.assert_close(out, expected, rtol=0, atol=0)
+    del x, w, out, expected
+    torch.cuda.empty_cache()
+
+    # The production hyperconnection uses nn.Parameter weights. Its optimized
+    # forward must detach those weights without changing the original fallback.
+    from sglang.srt.layers.hyperconnection import GatedResidual, HyperConnectionConfig
+
+    hyper = GatedResidual(
+        HyperConnectionConfig(
+            hc_count=4, hidden_size=2560, hc_lowrank=320, hc_per_branch_norm=True
+        ),
+        use_combine=False,
+    ).cuda()
+    hyper_input = torch.randn(8162, 10240, device="cuda", dtype=torch.bfloat16) * 0.02
+    hyper_normed = torch.randn_like(hyper_input)
+    with torch.no_grad():
+        set_switch(0)
+        hyper_expected, _ = hyper.mix(hyper_input, hyper_normed)
+        set_switch(1)
+        hyper_actual, _ = hyper.mix(hyper_input, hyper_normed)
+    torch.testing.assert_close(hyper_actual, hyper_expected, rtol=0.03, atol=0.03)
+    counters = get_route_counters()
+    assert any(
+        row["cluster_id"] == "s2-prefill-08-c01-k320-n10240"
+        and row["status"] == "cluster_optimized"
+        for row in counters
+    ), counters
     result = {
         "test": "test_gemm_wide",
         "status": "passed",
-        "production_entry": "UnquantizedLinearMethod.apply; apply_into remains original",
+        "production_entry": "UnquantizedLinearMethod.apply and GatedResidual.mix; apply_into remains original",
         "cases": rows,
         "graph": graph_result,
         "fallbacks": ["default_off", "out_of_range", "metadata_mismatch", "explicit_out_original"],

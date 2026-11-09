@@ -351,11 +351,11 @@ def route_hyper_mix(original: Callable, hyper_input_normed, down_weight, up_weig
         return original()
     lowrank = route_linear(
         lambda: torch.nn.functional.linear(hyper_input_normed, down_weight),
-        hyper_input_normed, down_weight,
+        hyper_input_normed, down_weight.data,
     )
     mixed = torch.nn.functional.silu(lowrank / hc)
     expanded = route_linear(
-        lambda: torch.nn.functional.linear(mixed, up_weight), mixed, up_weight,
+        lambda: torch.nn.functional.linear(mixed, up_weight), mixed, up_weight.data,
     )
     weights = torch.sigmoid(expanded).unflatten(-1, (hc, hs))
     return (weights * hyper_input_normed.unflatten(-1, (hc, hs))).mean(dim=-2)
