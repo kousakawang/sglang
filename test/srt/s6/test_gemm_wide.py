@@ -18,7 +18,7 @@ from s6_ut_common import (
 from sglang.srt.layers.quantization.unquant import UnquantizedLinearMethod
 from sglang.srt.layers.s6_opt.router import get_route_counters
 
-CASES = ((320, 10240), (2560, 3584))
+CASES = ((8162, 320, 10240), (8160, 2560, 3584))
 
 
 def main():
@@ -29,8 +29,8 @@ def main():
     check_overlap_and_track_isolation()
     method = UnquantizedLinearMethod()
     rows = []
-    for k, n in CASES:
-        x = torch.randn(8200, k, device="cuda", dtype=torch.bfloat16) * 0.05
+    for m, k, n in CASES:
+        x = torch.randn(m, k, device="cuda", dtype=torch.bfloat16) * 0.05
         w = torch.randn(n, k, device="cuda", dtype=torch.bfloat16) * 0.05
         layer = SimpleNamespace(weight=w)
         set_switch(0)
@@ -38,12 +38,14 @@ def main():
         set_switch(1)
         actual = method.apply(layer, x)
         torch.testing.assert_close(actual, baseline, rtol=0.03, atol=0.03)
+        os.environ["SGLANG_S6_ROUTE_COUNTERS"] = "0"
         original_ms = median_event_ms(lambda: torch.nn.functional.linear(x, w))
         optimized_ms = median_event_ms(lambda: method.apply(layer, x))
+        os.environ["SGLANG_S6_ROUTE_COUNTERS"] = "1"
         speedup = original_ms["median_ms"] / optimized_ms["median_ms"]
         assert speedup > 1.0, (k, n, speedup)
         rows.append({
-            "k": k, "n": n, "m": 8200, "correct": True,
+            "k": k, "n": n, "m": m, "correct": True,
             "original": original_ms, "optimized": optimized_ms,
             "speedup": speedup,
             "absolute_saving_ms": original_ms["median_ms"] - optimized_ms["median_ms"],

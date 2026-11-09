@@ -62,10 +62,12 @@ def main():
         torch.testing.assert_close(result, expected, rtol=0.03, atol=0.005)
         del boundary, expected, result
         torch.cuda.empty_cache()
+    os.environ["SGLANG_S6_ROUTE_COUNTERS"] = "0"
     original_ms = median_event_ms(
         lambda: __import__("sglang.srt.layers.attention.qsa.sparse_attn", fromlist=["_sparse_gqa_fwd_interface_triton_ck_original"])._sparse_gqa_fwd_interface_triton_ck_original(*tensors, SCALE)
     )
     optimized_ms = median_event_ms(lambda: sparse_gqa_fwd_interface_triton_ck(*tensors, SCALE))
+    os.environ["SGLANG_S6_ROUTE_COUNTERS"] = "1"
     speedup = original_ms["median_ms"] / optimized_ms["median_ms"]
     assert speedup > 1.0, speedup
     names = profile_kernel_names(

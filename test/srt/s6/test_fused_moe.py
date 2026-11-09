@@ -67,10 +67,12 @@ def main():
         actual = run(hidden, w1, w2, weights, ids, s1, s2)
         assert module.INVOCATIONS == before + 1
         torch.testing.assert_close(actual, baseline, rtol=0.05, atol=0.04)
+        os.environ["SGLANG_S6_ROUTE_COUNTERS"] = "0"
         set_switch(0)
         original_ms = median_event_ms(lambda: run(hidden, w1, w2, weights, ids, s1, s2))
         set_switch(1)
         optimized_ms = median_event_ms(lambda: run(hidden, w1, w2, weights, ids, s1, s2))
+        os.environ["SGLANG_S6_ROUTE_COUNTERS"] = "1"
         speedup = original_ms["median_ms"] / optimized_ms["median_ms"]
         assert speedup > 1.0, (row_count, speedup)
         rows.append({

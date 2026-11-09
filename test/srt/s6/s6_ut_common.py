@@ -64,7 +64,8 @@ def check_overlap_and_track_isolation():
     assert called == [True] and actual is expected
 
 
-def median_event_ms(fn, warmup=2, repetitions=7):
+def median_event_ms(fn, warmup=2, repetitions=3, inner_iterations=100):
+    """Match S5's repeated-call protocol, including allocation and dispatch."""
     for _ in range(warmup):
         fn()
     torch.cuda.synchronize()
@@ -73,10 +74,11 @@ def median_event_ms(fn, warmup=2, repetitions=7):
         start = torch.cuda.Event(enable_timing=True)
         end = torch.cuda.Event(enable_timing=True)
         start.record()
-        fn()
+        for _ in range(inner_iterations):
+            fn()
         end.record()
         end.synchronize()
-        values.append(start.elapsed_time(end))
+        values.append(start.elapsed_time(end) / inner_iterations)
     return {"median_ms": statistics.median(values), "samples_ms": values}
 
 

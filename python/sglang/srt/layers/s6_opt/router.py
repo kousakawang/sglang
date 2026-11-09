@@ -143,7 +143,8 @@ def _counter_loop() -> None:
 
     while True:
         time.sleep(1.0)
-        dump_route_counters()
+        if s6_route_counters_enabled():
+            dump_route_counters()
 
 
 atexit.register(dump_route_counters)
