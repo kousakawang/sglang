@@ -53,6 +53,7 @@ from sglang.srt.model_executor.runner.base_runner import BaseRunner
 from sglang.srt.model_executor.runner_utils import (
     maybe_publish_prefill_shared_read_done,
 )
+from sglang.srt.model_executor.runner_utils.forward_batch import set_forward_batch
 from sglang.srt.runtime_context import (
     get_exec,
     get_parallel,
@@ -338,7 +339,9 @@ class EagerRunner(BaseRunner):
             if forward_batch.forward_mode.is_target_verify()
             else "extend"
         )
-        with device_timer_ctx(model_runner.device_timer, category):
+        with device_timer_ctx(model_runner.device_timer, category), set_forward_batch(
+            forward_batch
+        ):
             if cp_active and (
                 not get_parallel().enable_cp_tp_group_sharing
                 or getattr(model_runner.model, "prepare_cp_inputs", None) is not None

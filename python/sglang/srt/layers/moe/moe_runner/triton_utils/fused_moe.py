@@ -25,13 +25,11 @@ from sglang.srt.batch_invariant_ops import is_batch_invariant_mode_enabled
 from sglang.srt.distributed.device_communicators.pynccl_allocator import (
     use_symmetric_memory,
 )
-from sglang.srt.layers.dp_attention import (
-    get_is_extend_in_batch,
-    is_allocation_symmetric,
-)
+from sglang.srt.layers.dp_attention import is_allocation_symmetric
 from sglang.srt.layers.moe.moe_runner import MoeRunnerConfig
 from sglang.srt.layers.moe.utils import get_moe_padding_size, get_moe_runner_backend
 from sglang.srt.layers.qwen_next_optimization import (
+    current_phase,
     moe_routing_class,
     observe_route,
     optimization_enabled,
@@ -709,7 +707,7 @@ def fused_experts(
             a1_q=a1_q,
             fuse_swiglu_interleaved=fuse_swiglu_interleaved,
             layer_id=moe_runner_config.layer_id,
-            is_prefill=get_is_extend_in_batch(),
+            is_prefill=current_phase() == "prefill",
         )
 
 

@@ -13,7 +13,6 @@ from pathlib import Path
 import torch
 
 from sglang.srt.environ import envs
-from sglang.srt.runtime_context import get_forward
 
 _WRITE_LOCK = threading.Lock()
 _MOE_CLASS_01 = frozenset((4, 5, 12, 14, 15, 22, 23, 27, 34, 36, 38, 42, 43, 46, 47))
@@ -34,7 +33,13 @@ def optimization_enabled() -> bool:
 
 
 def current_phase() -> str:
-    return "prefill" if get_forward().is_extend_in_batch else "decode"
+    from sglang.srt.model_executor.runner_utils.forward_batch import get_forward_batch
+
+    try:
+        forward_mode = get_forward_batch().forward_mode
+    except RuntimeError:
+        return "unknown"
+    return "prefill" if forward_mode.is_extend() else "decode"
 
 
 def moe_routing_class(layer_id: int | None) -> str | None:
