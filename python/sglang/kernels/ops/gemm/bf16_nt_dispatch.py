@@ -9,6 +9,7 @@ from sglang.srt.layers.qwen_next_optimization import (
     observe_route,
     tensor_signature,
 )
+from sglang.srt.utils.custom_op import register_custom_op
 
 _CASE_170_CONFIG = (64, 64, 64, 4, 4, 8, False, 1)
 _OPERATOR_ID = "gemm.bf16.no_bias.none.nt.fp32acc"
@@ -85,8 +86,6 @@ def _decision(status: str, **kwargs) -> dict:
 
 
 def bf16_nt_route_details(x: torch.Tensor, weight: torch.Tensor) -> dict:
-    if torch.compiler.is_compiling():
-        return _decision("production_entry_unsupported_original")
     if not _metadata_supported(x, weight):
         return _decision("metadata_mismatch_original")
     m, k = x.shape
@@ -131,19 +130,52 @@ def _run_optimized(route: str, x: torch.Tensor, weight: torch.Tensor) -> torch.T
         return gemm(x, weight)
 
 
-def bf16_nt_gemm_with_fallback(x, weight, original):
+def _bf16_nt_optimized_fake(
+    x: torch.Tensor, weight: torch.Tensor, route: str
+) -> torch.Tensor:
+    return x.new_empty((*x.shape[:-1], weight.shape[0]))
+
+
+@register_custom_op(fake_impl=_bf16_nt_optimized_fake)
+def bf16_nt_optimized_op(
+    x: torch.Tensor, weight: torch.Tensor, route: str
+) -> torch.Tensor:
     decision = bf16_nt_route_details(x, weight)
-    signature = bf16_nt_signature(x, weight)
+    if decision["route"] != route or route is None:
+        raise RuntimeError(f"BF16 NT route changed before execution: {route}")
     with observe_route(
         operator_id=_OPERATOR_ID,
         production_entry=_PRODUCTION_ENTRY,
         function_signature=_FUNCTION_SIGNATURE,
         production_contract=_CONTRACT,
-        signatures=[{"canonical": signature}],
+        signatures=[{"canonical": bf16_nt_signature(x, weight)}],
         route=decision,
     ):
-        if decision["route"] is not None:
+        return _run_optimized(route, x, weight)
+
+
+def bf16_nt_gemm_with_fallback(x, weight, original):
+    decision = bf16_nt_route_details(x, weight)
+    if decision["route"] is not None:
+        if torch.compiler.is_compiling():
+            return bf16_nt_optimized_op(x, weight, decision["route"])
+        with observe_route(
+            operator_id=_OPERATOR_ID,
+            production_entry=_PRODUCTION_ENTRY,
+            function_signature=_FUNCTION_SIGNATURE,
+            production_contract=_CONTRACT,
+            signatures=[{"canonical": bf16_nt_signature(x, weight)}],
+            route=decision,
+        ):
             return _run_optimized(decision["route"], x, weight)
+    with observe_route(
+        operator_id=_OPERATOR_ID,
+        production_entry=_PRODUCTION_ENTRY,
+        function_signature=_FUNCTION_SIGNATURE,
+        production_contract=_CONTRACT,
+        signatures=[{"canonical": bf16_nt_signature(x, weight)}],
+        route=decision,
+    ):
         return original()
 
 
