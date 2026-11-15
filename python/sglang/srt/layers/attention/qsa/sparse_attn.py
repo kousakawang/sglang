@@ -1,15 +1,33 @@
 """Validated sparse GQA operators migrated from the QSA reference branch."""
 
+from types import SimpleNamespace
 from typing import Optional
 
 import torch
 import triton
 import triton.language as tl
 
-from .qsa_cached_prefix_tolerant_optimized import (
-    optimized as _cached_prefix_optimized,
+from sglang.srt.layers.qwen_next_optimization import (
+    observe_route,
+    optimization_enabled,
+    tensor_signature,
 )
-from .qsa_no_prefix_optimized import optimized as _no_prefix_outlier_optimized
+
+
+def _cached_prefix_sparse_gqa(*args):
+    from .qsa_cached_prefix_tolerant_optimized import optimized
+
+    return optimized.sparse_gqa(*args)
+
+
+def _no_prefix_outlier_sparse_gqa(*args):
+    from .qsa_no_prefix_optimized import optimized
+
+    return optimized.sparse_gqa(*args)
+
+
+_cached_prefix_optimized = SimpleNamespace(sparse_gqa=_cached_prefix_sparse_gqa)
+_no_prefix_outlier_optimized = SimpleNamespace(sparse_gqa=_no_prefix_outlier_sparse_gqa)
 
 _H20_CONFIGS = [
     (32, (32, 8, 2)),
@@ -143,6 +161,85 @@ def _has_optimized_qsa_tensor_contract(q, k, v, indices):
     )
 
 
+def _qsa_contract(parent_region: str) -> dict:
+    return {
+        "output_mode": "allocating",
+        "output_ownership": "caller",
+        "aliases": [],
+        "mutations": [],
+        "compiled_context": {"kind": "eager", "parent_region": parent_region},
+        "integrability": "production_integrable",
+    }
+
+
+def _qsa_route(status: str, **kwargs) -> dict:
+    route = {
+        "status": status,
+        "cluster_id": "no-prefix",
+        "outlier_id": None,
+        "implementation_kind": "original",
+        "implementation": "original_qsa_triton",
+        "build": "original_triton",
+        "kernel_identity": "_sparse_gqa_prefill",
+        "fallback_reason": None if status == "optimized" else status,
+    }
+    route.update(kwargs)
+    return route
+
+
+def _no_prefix_signature(q, k, v, max_seqlen_k, indices, cu_seqlens, scale):
+    return {
+        "operation": "sparse_softmax_attention",
+        "arguments": {
+            "q": tensor_signature(q),
+            "k": tensor_signature(k),
+            "v": tensor_signature(v),
+            "max_seqlen_k": max_seqlen_k,
+            "indices": tensor_signature(indices),
+            "cu_seqlens": tensor_signature(cu_seqlens),
+            "scale": scale,
+        },
+        "derived": {
+            "total_q": q.shape[0],
+            "q_heads": q.shape[1],
+            "kv_heads": k.shape[1],
+            "head_dim": q.shape[2],
+            "topk": indices.shape[-1],
+            "batch": cu_seqlens.shape[0] - 1,
+            "max_seqlen_k": max_seqlen_k,
+            "causal_no_prefix": True,
+            "accumulation": "fp32",
+        },
+    }
+
+
+def _cached_prefix_signature(q, k, v, indices, cu_q, cu_k, kv_lens, scale):
+    return {
+        "operation": "sparse_softmax_attention",
+        "arguments": {
+            "q": tensor_signature(q),
+            "k": tensor_signature(k),
+            "v": tensor_signature(v),
+            "indices": tensor_signature(indices),
+            "cu_q": tensor_signature(cu_q),
+            "cu_k": tensor_signature(cu_k),
+            "kv_lens": tensor_signature(kv_lens),
+            "scale": scale,
+        },
+        "derived": {
+            "total_q": q.shape[0],
+            "total_k": k.shape[0],
+            "q_heads": q.shape[1],
+            "kv_heads": k.shape[1],
+            "head_dim": q.shape[2],
+            "topk": indices.shape[-1],
+            "batch": cu_q.shape[0] - 1,
+            "causal_cached_prefix": True,
+            "accumulation": "fp32",
+        },
+    }
+
+
 def _sparse_gqa_fwd_interface_triton_original(
     q, k, v, max_seqlen_k, indices, cu_seqlens, scale
 ):
@@ -187,11 +284,14 @@ def _sparse_gqa_fwd_interface_triton_original(
     return out
 
 
-def sparse_gqa_fwd_interface_triton(
-    q, k, v, max_seqlen_k, indices, cu_seqlens, scale
-):
-    # Case-017 has batch=1, so the cumulative-boundary contract fixes [0, 8192]
-    # without a device-to-host read that would break CUDA Graph capture.
+def sparse_gqa_fwd_interface_triton(q, k, v, max_seqlen_k, indices, cu_seqlens, scale):
+    original = lambda: _sparse_gqa_fwd_interface_triton_original(
+        q, k, v, max_seqlen_k, indices, cu_seqlens, scale
+    )
+    if not optimization_enabled():
+        return original()
+    # Valid batch-one cumulative boundaries are [0, total_q], which keeps the
+    # exact case-017 contract capturable without a device-to-host read.
     exact_outlier = (
         max_seqlen_k == 8192
         and scale == 0.0625
@@ -204,13 +304,39 @@ def sparse_gqa_fwd_interface_triton(
         and cu_seqlens.device == q.device
         and _has_optimized_qsa_tensor_contract(q, k, v, indices)
     )
-    if exact_outlier:
-        return _no_prefix_outlier_optimized.sparse_gqa(
-            q, k, v, max_seqlen_k, indices, cu_seqlens, scale
-        )
-    return _sparse_gqa_fwd_interface_triton_original(
-        q, k, v, max_seqlen_k, indices, cu_seqlens, scale
+    route = _qsa_route(
+        "optimized" if exact_outlier else "out_of_validated_range_original",
+        outlier_id="no-prefix-case-017" if exact_outlier else None,
+        implementation_kind="exact_outlier" if exact_outlier else "original",
+        implementation=(
+            "production:qsa_no_prefix_optimized:case-017-occupancy-bm64-bn64"
+            if exact_outlier
+            else "original_qsa_triton"
+        ),
+        build="triton_jit" if exact_outlier else "original_triton",
+        kernel_identity=(
+            "qsa_no_prefix_optimized:_count_sparse_indices,_dense_mask_attention"
+            if exact_outlier
+            else "_sparse_gqa_prefill"
+        ),
     )
+    with observe_route(
+        operator_id="attention.qsa_sparse_gqa.bf16.fp32acc",
+        production_entry="QwenSparseAttnBackend.forward_extend -> sparse_gqa_fwd_interface_triton",
+        function_signature="sparse_gqa_fwd_interface_triton(q, k, v, max_seqlen_k, indices, cu_seqlens, scale)",
+        production_contract=_qsa_contract(
+            "QwenSparseAttnBackend.forward_extend.no_prefix"
+        ),
+        signatures=[
+            _no_prefix_signature(q, k, v, max_seqlen_k, indices, cu_seqlens, scale)
+        ],
+        route=route,
+    ):
+        if exact_outlier:
+            return _no_prefix_outlier_optimized.sparse_gqa(
+                q, k, v, max_seqlen_k, indices, cu_seqlens, scale
+            )
+        return original()
 
 
 @triton.jit
@@ -463,14 +589,18 @@ def _sparse_gqa_fwd_interface_triton_ck_original(
     return out
 
 
-def sparse_gqa_fwd_interface_triton_ck(
-    q, k, v, indices, cu_q, cu_k, kv_lens, scale
-):
+def sparse_gqa_fwd_interface_triton_ck(q, k, v, indices, cu_q, cu_k, kv_lens, scale):
+    original = lambda: _sparse_gqa_fwd_interface_triton_ck_original(
+        q, k, v, indices, cu_q, cu_k, kv_lens, scale
+    )
+    if not optimization_enabled():
+        return original()
     batch = cu_q.shape[0] - 1
+    shape_domain = (
+        948 <= q.shape[0] <= 8192 and 8192 <= k.shape[0] <= 16339 and batch in (1, 2)
+    )
     shared_domain = (
-        948 <= q.shape[0] <= 8192
-        and 8192 <= k.shape[0] <= 16339
-        and batch in (1, 2)
+        shape_domain
         and scale == 0.0625
         and cu_q.shape == cu_k.shape == (batch + 1,)
         and kv_lens.shape == (batch,)
@@ -482,13 +612,48 @@ def sparse_gqa_fwd_interface_triton_ck(
         )
         and _has_optimized_qsa_tensor_contract(q, k, v, indices)
     )
-    if shared_domain:
-        return _cached_prefix_optimized.sparse_gqa(
-            q, k, v, indices, cu_q, cu_k, kv_lens, scale
+    status = (
+        "optimized"
+        if shared_domain
+        else (
+            "out_of_validated_range_original"
+            if not shape_domain
+            else "metadata_mismatch_original"
         )
-    return _sparse_gqa_fwd_interface_triton_ck_original(
-        q, k, v, indices, cu_q, cu_k, kv_lens, scale
     )
+    route = _qsa_route(
+        status,
+        cluster_id="cached-prefix-main",
+        implementation_kind="shared" if shared_domain else "original",
+        implementation=(
+            "production:qsa_cached_prefix_tolerant_optimized:gathered-small-densemask-large"
+            if shared_domain
+            else "original_qsa_cached_prefix_triton"
+        ),
+        build="triton_jit" if shared_domain else "original_triton",
+        kernel_identity=(
+            "qsa_cached_prefix_tolerant_optimized:_sparse_gqa_chunk_prefill,_count_sparse_indices,_dense_mask_attention"
+            if shared_domain
+            else "_sparse_gqa_chunk_prefill"
+        ),
+    )
+    with observe_route(
+        operator_id="attention.qsa_sparse_gqa.bf16.fp32acc",
+        production_entry="QwenSparseAttnBackend.forward_extend -> sparse_gqa_fwd_interface_triton_ck",
+        function_signature="sparse_gqa_fwd_interface_triton_ck(q, k, v, indices, cu_q, cu_k, kv_lens, scale)",
+        production_contract=_qsa_contract(
+            "QwenSparseAttnBackend.forward_extend.cached_prefix"
+        ),
+        signatures=[
+            _cached_prefix_signature(q, k, v, indices, cu_q, cu_k, kv_lens, scale)
+        ],
+        route=route,
+    ):
+        if shared_domain:
+            return _cached_prefix_optimized.sparse_gqa(
+                q, k, v, indices, cu_q, cu_k, kv_lens, scale
+            )
+        return original()
 
 
 def sparse_gqa_packed_decode_triton(q, k, v, indices, cu_q, cu_k, kv_lens, scale):

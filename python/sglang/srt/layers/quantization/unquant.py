@@ -31,6 +31,10 @@ from sglang.srt.layers.quantization.base_config import (
     LinearMethodBase,
     QuantizeMethodBase,
 )
+from sglang.srt.layers.qwen_next_optimization import (
+    observe_route,
+    optimization_enabled,
+)
 from sglang.srt.layers.utils import copy_or_rebind_param
 from sglang.srt.runtime_context import (
     get_exec,
@@ -346,7 +350,7 @@ def _bf16_splitk_gemm(
     return out.view(*x.shape[:-1], weight.shape[0])
 
 
-def _bf16_gemm_dispatch_impl(
+def _bf16_gemm_dispatch_original(
     x: torch.Tensor,
     weight: torch.Tensor,
     bias: Optional[torch.Tensor],
@@ -382,6 +386,60 @@ def _bf16_gemm_dispatch_impl(
     if addend is not None:
         output.add_(addend)
     return output
+
+
+def _bf16_gemm_dispatch_impl(
+    x: torch.Tensor,
+    weight: torch.Tensor,
+    bias: Optional[torch.Tensor],
+    addend: Optional[torch.Tensor] = None,
+) -> torch.Tensor:
+    observed = (
+        optimization_enabled()
+        and bias is None
+        and addend is None
+        and x.is_cuda
+        and x.dtype == torch.bfloat16
+        and weight.dtype == torch.bfloat16
+    )
+    if not observed:
+        return _bf16_gemm_dispatch_original(x, weight, bias, addend)
+    from sglang.kernels.ops.gemm.bf16_nt_dispatch import bf16_nt_signature
+
+    entry = "sglang/srt/layers/quantization/unquant.py(349): _bf16_gemm_dispatch_impl"
+    dropped = weight.shape[0] == 4120
+    status = (
+        "dropped_low_time_original"
+        if dropped
+        else "production_entry_unsupported_original"
+    )
+    route = {
+        "status": status,
+        "cluster_id": "eager_k2560_n4120_dispatch" if dropped else None,
+        "outlier_id": None,
+        "implementation_kind": "original",
+        "implementation": "original_closed_aot_dispatch",
+        "build": "original_aot",
+        "kernel_identity": "original_bf16_gemm_dispatch",
+        "fallback_reason": status,
+    }
+    contract = {
+        "output_mode": "allocating",
+        "output_ownership": "caller",
+        "aliases": [],
+        "mutations": [],
+        "compiled_context": {"kind": "eager", "parent_region": entry},
+        "integrability": "production_integrable",
+    }
+    with observe_route(
+        operator_id="gemm.bf16.no_bias.none.nt.fp32acc",
+        production_entry=entry,
+        function_signature="_bf16_gemm_dispatch_impl(x, weight, bias, addend=None)",
+        production_contract=contract,
+        signatures=[bf16_nt_signature(x, weight)],
+        route=route,
+    ):
+        return _bf16_gemm_dispatch_original(x, weight, bias, addend)
 
 
 @register_custom_op(fake_impl=_bf16_gemm_dispatch_fake)
@@ -534,16 +592,21 @@ class UnquantizedLinearMethod(LinearMethodBase):
             return _bf16_gemm_dispatch_impl(x, layer.weight, bias)
 
         if (
-            bias is None
+            optimization_enabled()
+            and bias is None
             and x.is_cuda
             and x.dtype == torch.bfloat16
             and layer.weight.dtype == torch.bfloat16
         ):
-            from sglang.kernels.ops.gemm.bf16_nt_dispatch import bf16_nt_gemm
+            from sglang.kernels.ops.gemm.bf16_nt_dispatch import (
+                bf16_nt_gemm_with_fallback,
+            )
 
-            optimized = bf16_nt_gemm(x, layer.weight)
-            if optimized is not None:
-                return optimized
+            return bf16_nt_gemm_with_fallback(
+                x,
+                layer.weight,
+                lambda: F.linear(x, layer.weight, bias),
+            )
 
         return F.linear(x, layer.weight, bias)
 
@@ -1298,11 +1361,11 @@ class UnquantizedFusedMoEMethod(FusedMoEMethodBase, BaseFusedOp):
             return StandardCombineInput(hidden_states=output)
         else:
             assert backend.is_triton()
-            assert moe_runner_config.activation == "silu", (
-                f"activation = {moe_runner_config.activation} is not supported \
+            assert (
+                moe_runner_config.activation == "silu"
+            ), f"activation = {moe_runner_config.activation} is not supported \
             for Triton PATH, please drop --moe-runner-backend triton to use \
             the sgl-kernel-xpu path, which supports more activations."
-            )
 
             quant_info = self.get_triton_quant_info(layer)
             return self.runner.run(dispatch_output, quant_info)

@@ -7,9 +7,11 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from sglang.kernels.ops.gemm.hc_mix import fused_hc_mix, fused_hc_mix_supported
-from sglang.kernels.ops.gemm.hc_mix_resource import (
-    mix as resource_hc_mix,
-    resource_hc_mix_supported,
+from sglang.srt.layers.qwen_next_optimization import (
+    current_phase,
+    observe_route,
+    optimization_enabled,
+    tensor_signature,
 )
 
 
@@ -26,6 +28,113 @@ class HyperConnectionConfig(msgspec.Struct, frozen=True):
     hc_lowrank: int = 16
     rms_norm_eps: float = 1e-6
     hc_per_branch_norm: bool = False
+
+
+def _mix_signatures(x, down, up):
+    arguments = {
+        "hyper_input_normed": tensor_signature(x),
+        "input_mix_weight_down": tensor_signature(down),
+        "input_mix_weight_up": tensor_signature(up),
+    }
+    return [
+        {
+            "operation": "matrix_multiply",
+            "arguments": arguments,
+            "derived": {
+                "m": x.shape[0],
+                "k": down.shape[1],
+                "n": down.shape[0],
+                "transpose_layout": "nt",
+                "bias": False,
+                "epilogue": "none",
+                "accumulation": "fp32",
+                "compiled_parent": "GatedResidual._mix_compute",
+            },
+        },
+        {
+            "operation": "matrix_multiply",
+            "arguments": arguments,
+            "derived": {
+                "m": x.shape[0],
+                "k": up.shape[1],
+                "n": up.shape[0],
+                "transpose_layout": "nt",
+                "bias": False,
+                "epilogue": "none",
+                "accumulation": "fp32",
+                "compiled_parent": "GatedResidual._mix_compute",
+            },
+        },
+    ]
+
+
+def _combine_with_diagnostics(
+    block_output,
+    residual,
+    normed_residual,
+    inject_weight,
+    hc_count,
+    hidden_size,
+    call,
+):
+    if not optimization_enabled():
+        return call()
+    phase = current_phase()
+    status = (
+        "dropped_low_time_original"
+        if phase == "prefill"
+        else "outside_target_phase_original"
+    )
+    entry = "GatedResidual.combine -> hc_combine"
+    route = {
+        "status": status,
+        "cluster_id": "large_rows",
+        "outlier_id": None,
+        "implementation_kind": "original",
+        "implementation": "original_hc_combine_jit",
+        "build": "original_source_built_jit",
+        "kernel_identity": "HcCombineKernel",
+        "fallback_reason": status,
+    }
+    contract = {
+        "output_mode": "allocating",
+        "output_ownership": "caller",
+        "aliases": [],
+        "mutations": ["inputs read-only"],
+        "compiled_context": {
+            "kind": "eager",
+            "parent_region": "GatedResidual.combine source-built JIT path",
+        },
+        "integrability": "production_integrable",
+    }
+    signature = {
+        "operation": "gated_residual_combine",
+        "arguments": {
+            "block_output": tensor_signature(block_output),
+            "residual": tensor_signature(residual),
+            "normed_residual": tensor_signature(normed_residual),
+            "block_inject_weight": tensor_signature(inject_weight),
+            "hc_count": hc_count,
+            "hidden_size": hidden_size,
+            "out": None,
+        },
+        "derived": {
+            "m": residual.numel() // (hc_count * hidden_size),
+            "hc_count": hc_count,
+            "hidden_size": hidden_size,
+            "accumulation": "fp32",
+            "output_mode": "allocating",
+        },
+    }
+    with observe_route(
+        operator_id="hyperconnection.gated_residual_combine.bf16.sigmoid.fp32acc",
+        production_entry=entry,
+        function_signature="hc_combine(block_output, residual, normed_residual, block_inject_weight, hc_count, hidden_size, out=None)",
+        production_contract=contract,
+        signatures=[signature],
+        route=route,
+    ):
+        return call()
 
 
 class GroupedGemmaRMSNorm(nn.Module):
@@ -243,27 +352,76 @@ class GatedResidual(HyperConnectionBase):
             hc: int,
             hs: int,
         ) -> torch.Tensor:
-            if resource_hc_mix_supported(
-                hyper_input_normed,
-                input_mix_weight_down,
-                input_mix_weight_up,
-                hc,
-                hs,
-            ):
-                return resource_hc_mix(
-                    hyper_input_normed,
-                    input_mix_weight_down,
-                    input_mix_weight_up,
-                    hc,
-                    hs,
-                )
-            return self._compiled_mix_compute(
+            original = lambda: self._compiled_mix_compute(
                 hyper_input_normed,
                 input_mix_weight_down,
                 input_mix_weight_up,
                 hc,
                 hs,
             )
+            if not optimization_enabled():
+                return original()
+            from sglang.kernels.ops.gemm.hc_mix_resource import (
+                mix,
+                resource_hc_mix_supported,
+            )
+
+            supported = resource_hc_mix_supported(
+                hyper_input_normed,
+                input_mix_weight_down,
+                input_mix_weight_up,
+                hc,
+                hs,
+            )
+            status = "optimized" if supported else "metadata_mismatch_original"
+            route = {
+                "status": status,
+                "cluster_id": "compiled_mix",
+                "outlier_id": None,
+                "implementation_kind": "shared" if supported else "original",
+                "implementation": (
+                    "production:hc_mix_resource.py"
+                    if supported
+                    else "original_compiled_mix"
+                ),
+                "build": "triton_jit" if supported else "original_torch_compile",
+                "kernel_identity": (
+                    "hc_mix_resource_down_up" if supported else "original_compiled_mix"
+                ),
+                "fallback_reason": None if supported else status,
+            }
+            contract = {
+                "output_mode": "allocating",
+                "output_ownership": "caller",
+                "aliases": [],
+                "mutations": [],
+                "compiled_context": {
+                    "kind": "torch_compile",
+                    "parent_region": "GatedResidual._mix_compute",
+                },
+                "integrability": "production_integrable",
+            }
+            with observe_route(
+                operator_id="gemm.bf16.no_bias.none.nt.fp32acc",
+                production_entry="sglang/srt/layers/hyperconnection.py(198): _mix_compute",
+                function_signature="GatedResidual._mix_compute(hyper_input_normed, input_mix_weight_down, input_mix_weight_up, hc, hs)",
+                production_contract=contract,
+                signatures=_mix_signatures(
+                    hyper_input_normed,
+                    input_mix_weight_down,
+                    input_mix_weight_up,
+                ),
+                route=route,
+            ):
+                if supported:
+                    return mix(
+                        hyper_input_normed,
+                        input_mix_weight_down,
+                        input_mix_weight_up,
+                        hc,
+                        hs,
+                    )
+                return original()
 
         self._mix_compute = _dispatch_mix_compute
         self._combine_compute = torch.compile(_combine_compute)
@@ -428,13 +586,21 @@ class GatedResidual(HyperConnectionBase):
                 )
             from sglang.kernels.ops.elementwise.hc_combine import hc_combine
 
-            return hc_combine(
+            return _combine_with_diagnostics(
                 block_output,
                 hyper_input,
                 hyper_input_normed,
                 self.block_inject_weight.weight,
                 self.hc_count,
                 self.hidden_size,
+                lambda: hc_combine(
+                    block_output,
+                    hyper_input,
+                    hyper_input_normed,
+                    self.block_inject_weight.weight,
+                    self.hc_count,
+                    self.hidden_size,
+                ),
             )
 
         updated_residuals = self._combine_compute(

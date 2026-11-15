@@ -25,9 +25,18 @@ from sglang.srt.batch_invariant_ops import is_batch_invariant_mode_enabled
 from sglang.srt.distributed.device_communicators.pynccl_allocator import (
     use_symmetric_memory,
 )
-from sglang.srt.layers.dp_attention import is_allocation_symmetric
+from sglang.srt.layers.dp_attention import (
+    get_is_extend_in_batch,
+    is_allocation_symmetric,
+)
 from sglang.srt.layers.moe.moe_runner import MoeRunnerConfig
 from sglang.srt.layers.moe.utils import get_moe_padding_size, get_moe_runner_backend
+from sglang.srt.layers.qwen_next_optimization import (
+    moe_routing_class,
+    observe_route,
+    optimization_enabled,
+    tensor_signature,
+)
 from sglang.srt.runtime_context import get_exec, get_parallel
 from sglang.srt.utils import (
     cpu_has_amx_support,
@@ -399,6 +408,66 @@ def _large_m_optimized_eligible(
     )
 
 
+def _large_m_route(eligible, hidden_states, layer_id, is_prefill):
+    routing_class = moe_routing_class(layer_id)
+    if eligible and is_prefill is True and routing_class is not None:
+        status = "optimized"
+    elif eligible and is_prefill is not True:
+        status = "outside_target_phase_original"
+    elif eligible:
+        status = "unverified_moe_combination_original"
+    elif hidden_states.shape[0] == 948:
+        status = "dropped_low_time_original"
+    elif not 8140 <= hidden_states.shape[0] <= 8192:
+        status = "out_of_validated_range_original"
+    else:
+        status = "metadata_mismatch_original"
+    optimized = status == "optimized"
+    return {
+        "status": status,
+        "cluster_id": "cluster-large-m",
+        "outlier_id": None,
+        "implementation_kind": "moe" if optimized else "original",
+        "implementation": (
+            "moe_large_m_optimized:persistent_b_tma_sorted_valid_route"
+            if optimized
+            else "original_triton_fused_experts"
+        ),
+        "build": "triton_jit" if optimized else "original_triton",
+        "kernel_identity": (
+            "moe_large_m_optimized:persistent_tma_gemm,sorted_activation,masked_combine"
+            if optimized
+            else "original_fused_moe_kernel"
+        ),
+        "fallback_reason": None if optimized else status,
+        "layer_id": layer_id,
+        "routing_class": routing_class,
+    }
+
+
+def _moe_signature(arguments):
+    serialized = {}
+    for name, value in arguments.items():
+        if name in ("layer_id", "is_prefill"):
+            continue
+        serialized[name] = (
+            tensor_signature(value) if isinstance(value, torch.Tensor) else value
+        )
+    return {
+        "operation": "two_grouped_gemms_with_gated_activation",
+        "arguments": serialized,
+        "derived": {
+            "m": arguments["hidden_states"].shape[0],
+            "k": arguments["hidden_states"].shape[1],
+            "local_experts": arguments["w1"].shape[0],
+            "gate_up_n": arguments["w1"].shape[1],
+            "down_n": arguments["w2"].shape[2],
+            "topk": arguments["topk_ids"].shape[1],
+            "accumulation": "fp32",
+        },
+    }
+
+
 @register_custom_op(out_shape="hidden_states")
 def outplace_fused_experts(
     hidden_states: torch.Tensor,
@@ -432,52 +501,10 @@ def outplace_fused_experts(
     gate_up_interleaved: bool = True,
     a1_q: Optional[torch.Tensor] = None,
     fuse_swiglu_interleaved: bool = False,
+    layer_id: Optional[int] = None,
+    is_prefill: Optional[bool] = None,
 ) -> torch.Tensor:
-    if _large_m_optimized_eligible(
-        hidden_states,
-        w1,
-        w2,
-        topk_weights,
-        topk_ids,
-        b1,
-        b2,
-        activation,
-        is_gated,
-        apply_router_weight_on_input,
-        use_fp8_w8a8,
-        use_int8_w8a8,
-        use_int8_w8a16,
-        use_int4_w4a16,
-        per_channel_quant,
-        w1_scale,
-        w2_scale,
-        w1_zp,
-        w2_zp,
-        a1_scale,
-        a2_scale,
-        block_shape,
-        no_combine,
-        routed_scaling_factor,
-        gemm1_alpha,
-        gemm1_limit,
-        filter_expert,
-        swiglu_limit,
-        gate_up_interleaved,
-        a1_q,
-        fuse_swiglu_interleaved,
-    ):
-        from sglang.srt.layers.moe.moe_large_m_optimized import final_impl
-
-        return final_impl.fused_experts(
-            hidden=hidden_states,
-            w1=w1,
-            w2=w2,
-            weights=topk_weights,
-            ids=topk_ids,
-            w1_scale=w1_scale,
-            w2_scale=w2_scale,
-        )
-    return _original_outplace_fused_experts(
+    original = lambda: _original_outplace_fused_experts(
         hidden_states,
         w1,
         w2,
@@ -510,6 +537,79 @@ def outplace_fused_experts(
         a1_q,
         fuse_swiglu_interleaved,
     )
+    if not optimization_enabled():
+        return original()
+    eligible = _large_m_optimized_eligible(
+        hidden_states,
+        w1,
+        w2,
+        topk_weights,
+        topk_ids,
+        b1,
+        b2,
+        activation,
+        is_gated,
+        apply_router_weight_on_input,
+        use_fp8_w8a8,
+        use_int8_w8a8,
+        use_int8_w8a16,
+        use_int4_w4a16,
+        per_channel_quant,
+        w1_scale,
+        w2_scale,
+        w1_zp,
+        w2_zp,
+        a1_scale,
+        a2_scale,
+        block_shape,
+        no_combine,
+        routed_scaling_factor,
+        gemm1_alpha,
+        gemm1_limit,
+        filter_expert,
+        swiglu_limit,
+        gate_up_interleaved,
+        a1_q,
+        fuse_swiglu_interleaved,
+    )
+    route = _large_m_route(eligible, hidden_states, layer_id, is_prefill)
+    signature_arguments = {
+        name: value
+        for name, value in locals().items()
+        if name not in ("original", "eligible", "route")
+    }
+    contract = {
+        "output_mode": "allocating",
+        "output_ownership": "caller",
+        "aliases": [],
+        "mutations": [],
+        "compiled_context": {
+            "kind": "other",
+            "parent_region": "registered custom op outplace_fused_experts including grouped GEMMs, gated SiLU and combine",
+        },
+        "integrability": "production_integrable",
+    }
+    with observe_route(
+        operator_id="moe.fp8_e4m3_block128x128.bf16_io.silu_gated.no_bias.fp32acc",
+        production_entry="Qwen2MoeSparseMoeBlock.forward -> Fp8MoEMethod.apply -> Triton dispatch -> outplace_fused_experts",
+        function_signature="outplace_fused_experts(hidden_states, w1, w2, topk_weights, topk_ids, ..., layer_id=None, is_prefill=None)",
+        production_contract=contract,
+        signatures=[_moe_signature(signature_arguments)],
+        route=route,
+    ):
+        if route["status"] == "optimized":
+            from sglang.srt.layers.moe.moe_large_m_optimized import final_impl
+
+            return final_impl.fused_experts(
+                hidden=hidden_states,
+                w1=w1,
+                w2=w2,
+                weights=topk_weights,
+                ids=topk_ids,
+                w1_scale=w1_scale,
+                w2_scale=w2_scale,
+            )
+        return original()
 
 
 def fused_experts(
@@ -608,6 +708,8 @@ def fused_experts(
             gate_up_interleaved=moe_runner_config.gate_up_interleaved,
             a1_q=a1_q,
             fuse_swiglu_interleaved=fuse_swiglu_interleaved,
+            layer_id=moe_runner_config.layer_id,
+            is_prefill=get_is_extend_in_batch(),
         )
 
 
@@ -965,9 +1067,9 @@ def _fused_moe_kernel_sequence(
             #   fusion=False: explicit clamp_ on intermediate_cache1 (path checker)
             assert swiglu_limit == 10
             assert intermediate_cache1.shape == (total_tokens, N)
-            assert _is_cuda or _is_hip or _is_xpu, (
-                "DeepSeek V4 only supports CUDA/HIP/XPU downstream"
-            )
+            assert (
+                _is_cuda or _is_hip or _is_xpu
+            ), "DeepSeek V4 only supports CUDA/HIP/XPU downstream"
 
             swiglu_limit_for_triton: Optional[float] = None
             swiglu_limit_for_silu_and_mul_clamp: Optional[float] = None
@@ -975,9 +1077,9 @@ def _fused_moe_kernel_sequence(
             if filter_expert:
                 swiglu_limit_for_triton = swiglu_limit
             else:
-                assert _is_cuda or _is_xpu, (
-                    "fused silu_and_mul_clamp kernel is CUDA/XPU only; HIP must disable SWIGLU_CLAMP_FUSION"
-                )
+                assert (
+                    _is_cuda or _is_xpu
+                ), "fused silu_and_mul_clamp kernel is CUDA/XPU only; HIP must disable SWIGLU_CLAMP_FUSION"
                 swiglu_limit_for_silu_and_mul_clamp = swiglu_limit
 
             if not filter_expert:
@@ -1279,9 +1381,9 @@ def fused_experts_impl(
     if use_int4_w4a16:
         assert hidden_states.shape[1] // 2 == w1.shape[2], "Hidden size mismatch"
     else:
-        assert hidden_states.shape[1] == w1.shape[2] - padded_size, (
-            "Hidden size mismatch"
-        )
+        assert (
+            hidden_states.shape[1] == w1.shape[2] - padded_size
+        ), "Hidden size mismatch"
     assert topk_weights.shape == topk_ids.shape, "topk shape mismatch"
     assert hidden_states.is_contiguous(), "Hidden_states must be contiguous"
     assert w1.is_contiguous(), "Expert weights1 must be contiguous"

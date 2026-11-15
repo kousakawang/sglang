@@ -1344,6 +1344,9 @@ class Envs:
     # ===================================================================
     # Kernel selection and fused backends
     # ===================================================================
+    # Qwen Next routes limited to externally validated prefill kernels.
+    SGLANG_QWEN_NEXT_OPT = EnvStr("off")
+    SGLANG_QWEN_NEXT_OPT_DIAGNOSTIC_DIR = EnvStr(None)
     # MiniCPM sparse attention developer switches
     SGLANG_MINICPM_FUSE_TOPK = EnvBool(False)
     SGLANG_MINICPM_DENSE_AS_SPARSE = EnvBool(False)
