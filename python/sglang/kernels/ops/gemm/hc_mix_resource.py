@@ -189,7 +189,9 @@ def resource_hc_mix_supported(x, down, up, hc, hs):
         return False
     if not x.is_contiguous() or not down.is_contiguous() or not up.is_contiguous():
         return False
-    if x.requires_grad or down.requires_grad or up.requires_grad:
+    if torch.is_grad_enabled() and (
+        x.requires_grad or down.requires_grad or up.requires_grad
+    ):
         return False
     m = x.shape[0]
     return (

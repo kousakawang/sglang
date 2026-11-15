@@ -40,8 +40,9 @@ def _metadata_supported(x: torch.Tensor, weight: torch.Tensor) -> bool:
         and weight.dtype == torch.bfloat16
         and x.is_contiguous()
         and weight.is_contiguous()
-        and not x.requires_grad
-        and not weight.requires_grad
+        and (
+            not torch.is_grad_enabled() or not (x.requires_grad or weight.requires_grad)
+        )
         and x.shape[1] == weight.shape[1]
         and min(*x.shape, *weight.shape) > 0
         and x.data_ptr() % 16 == 0
