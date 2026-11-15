@@ -50,7 +50,8 @@ def _metadata_supported(x: torch.Tensor, weight: torch.Tensor) -> bool:
 
 
 def bf16_nt_signature(x: torch.Tensor, weight: torch.Tensor) -> dict:
-    m, k = x.shape
+    k = x.shape[-1]
+    m = x.numel() // k
     n = weight.shape[0]
     return {
         "operation": "matrix_multiply",
