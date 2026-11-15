@@ -533,6 +533,18 @@ class UnquantizedLinearMethod(LinearMethodBase):
                 return bf16_gemm_dispatch(x, layer.weight, bias)
             return _bf16_gemm_dispatch_impl(x, layer.weight, bias)
 
+        if (
+            bias is None
+            and x.is_cuda
+            and x.dtype == torch.bfloat16
+            and layer.weight.dtype == torch.bfloat16
+        ):
+            from sglang.kernels.ops.gemm.bf16_nt_dispatch import bf16_nt_gemm
+
+            optimized = bf16_nt_gemm(x, layer.weight)
+            if optimized is not None:
+                return optimized
+
         return F.linear(x, layer.weight, bias)
 
     def apply_with_addend(

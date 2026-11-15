@@ -7,6 +7,10 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from sglang.kernels.ops.gemm.hc_mix import fused_hc_mix, fused_hc_mix_supported
+from sglang.kernels.ops.gemm.hc_mix_resource import (
+    mix as resource_hc_mix,
+    resource_hc_mix_supported,
+)
 
 
 @lru_cache(None)
@@ -230,7 +234,38 @@ class GatedResidual(HyperConnectionBase):
             )
             return (R + injection).flatten(-2)
 
-        self._mix_compute = torch.compile(_mix_compute)
+        self._compiled_mix_compute = torch.compile(_mix_compute)
+
+        def _dispatch_mix_compute(
+            hyper_input_normed: torch.Tensor,
+            input_mix_weight_down: torch.Tensor,
+            input_mix_weight_up: torch.Tensor,
+            hc: int,
+            hs: int,
+        ) -> torch.Tensor:
+            if resource_hc_mix_supported(
+                hyper_input_normed,
+                input_mix_weight_down,
+                input_mix_weight_up,
+                hc,
+                hs,
+            ):
+                return resource_hc_mix(
+                    hyper_input_normed,
+                    input_mix_weight_down,
+                    input_mix_weight_up,
+                    hc,
+                    hs,
+                )
+            return self._compiled_mix_compute(
+                hyper_input_normed,
+                input_mix_weight_down,
+                input_mix_weight_up,
+                hc,
+                hs,
+            )
+
+        self._mix_compute = _dispatch_mix_compute
         self._combine_compute = torch.compile(_combine_compute)
 
     def mix(
