@@ -378,4 +378,3 @@ def persistent_moe_kernel(
 
         if USE_GDC and not GDC_EARLY:
             tl.extra.cuda.gdc_launch_dependents()
-
