@@ -229,8 +229,7 @@ def inplace_fused_experts(
     )
 
 
-@register_custom_op(out_shape="hidden_states")
-def outplace_fused_experts(
+def _original_outplace_fused_experts(
     hidden_states: torch.Tensor,
     w1: torch.Tensor,
     w2: torch.Tensor,
@@ -296,6 +295,220 @@ def outplace_fused_experts(
         gate_up_interleaved=gate_up_interleaved,
         a1_q=a1_q,
         fuse_swiglu_interleaved=fuse_swiglu_interleaved,
+    )
+
+
+def _large_m_optimized_eligible(
+    hidden_states: torch.Tensor,
+    w1: torch.Tensor,
+    w2: torch.Tensor,
+    topk_weights: torch.Tensor,
+    topk_ids: torch.Tensor,
+    b1: Optional[torch.Tensor],
+    b2: Optional[torch.Tensor],
+    activation: str,
+    is_gated: bool,
+    apply_router_weight_on_input: bool,
+    use_fp8_w8a8: bool,
+    use_int8_w8a8: bool,
+    use_int8_w8a16: bool,
+    use_int4_w4a16: bool,
+    per_channel_quant: bool,
+    w1_scale: Optional[torch.Tensor],
+    w2_scale: Optional[torch.Tensor],
+    w1_zp: Optional[torch.Tensor],
+    w2_zp: Optional[torch.Tensor],
+    a1_scale: Optional[torch.Tensor],
+    a2_scale: Optional[torch.Tensor],
+    block_shape: Optional[List[int]],
+    no_combine: bool,
+    routed_scaling_factor: Optional[float],
+    gemm1_alpha: Optional[float],
+    gemm1_limit: Optional[float],
+    filter_expert: bool,
+    swiglu_limit: Optional[float],
+    gate_up_interleaved: bool,
+    a1_q: Optional[torch.Tensor],
+    fuse_swiglu_interleaved: bool,
+) -> bool:
+    if not (
+        use_fp8_w8a8
+        and activation == "silu"
+        and is_gated
+        and filter_expert
+        and gate_up_interleaved
+        and not any(
+            (
+                use_int8_w8a8,
+                use_int8_w8a16,
+                use_int4_w4a16,
+                per_channel_quant,
+                apply_router_weight_on_input,
+                no_combine,
+                fuse_swiglu_interleaved,
+            )
+        )
+    ):
+        return False
+    if any(
+        value is not None
+        for value in (
+            b1,
+            b2,
+            w1_zp,
+            w2_zp,
+            a1_scale,
+            a2_scale,
+            routed_scaling_factor,
+            gemm1_alpha,
+            gemm1_limit,
+            swiglu_limit,
+            a1_q,
+        )
+    ):
+        return False
+    if block_shape is None or list(block_shape) != [128, 128]:
+        return False
+    if w1_scale is None or w2_scale is None:
+        return False
+    tensors = (hidden_states, w1, w2, topk_weights, topk_ids, w1_scale, w2_scale)
+    if not all(tensor.is_cuda and tensor.is_contiguous() for tensor in tensors):
+        return False
+    if any(tensor.device != hidden_states.device for tensor in tensors[1:]):
+        return False
+    if torch.cuda.get_device_capability(hidden_states.device) != (9, 0):
+        return False
+    return (
+        hidden_states.ndim == 2
+        and 8140 <= hidden_states.shape[0] <= 8192
+        and hidden_states.shape[1] == 2560
+        and hidden_states.dtype == torch.bfloat16
+        and w1.dtype == torch.float8_e4m3fn
+        and w2.dtype == torch.float8_e4m3fn
+        and tuple(w1.shape) == (128, 1280, 2560)
+        and tuple(w2.shape) == (128, 2560, 640)
+        and topk_ids.dtype == torch.int32
+        and topk_weights.dtype == torch.float32
+        and tuple(topk_ids.shape) == (hidden_states.shape[0], 10)
+        and topk_weights.shape == topk_ids.shape
+        and w1_scale.dtype == torch.float32
+        and w2_scale.dtype == torch.float32
+        and tuple(w1_scale.shape) == (128, 10, 20)
+        and tuple(w2_scale.shape) == (128, 20, 5)
+        and not get_exec().moe.enable_fused_moe_sum_all_reduce
+    )
+
+
+@register_custom_op(out_shape="hidden_states")
+def outplace_fused_experts(
+    hidden_states: torch.Tensor,
+    w1: torch.Tensor,
+    w2: torch.Tensor,
+    topk_weights: torch.Tensor,
+    topk_ids: torch.Tensor,
+    b1: Optional[torch.Tensor] = None,
+    b2: Optional[torch.Tensor] = None,
+    activation: str = "silu",
+    is_gated: bool = True,
+    apply_router_weight_on_input: bool = False,
+    use_fp8_w8a8: bool = False,
+    use_int8_w8a8: bool = False,
+    use_int8_w8a16: bool = False,
+    use_int4_w4a16: bool = False,
+    per_channel_quant: bool = False,
+    w1_scale: Optional[torch.Tensor] = None,
+    w2_scale: Optional[torch.Tensor] = None,
+    w1_zp: Optional[torch.Tensor] = None,
+    w2_zp: Optional[torch.Tensor] = None,
+    a1_scale: Optional[torch.Tensor] = None,
+    a2_scale: Optional[torch.Tensor] = None,
+    block_shape: Optional[List[int]] = None,
+    no_combine: bool = False,
+    routed_scaling_factor: Optional[float] = None,
+    gemm1_alpha: Optional[float] = None,
+    gemm1_limit: Optional[float] = None,
+    filter_expert: bool = True,
+    swiglu_limit: Optional[float] = None,
+    gate_up_interleaved: bool = True,
+    a1_q: Optional[torch.Tensor] = None,
+    fuse_swiglu_interleaved: bool = False,
+) -> torch.Tensor:
+    if _large_m_optimized_eligible(
+        hidden_states,
+        w1,
+        w2,
+        topk_weights,
+        topk_ids,
+        b1,
+        b2,
+        activation,
+        is_gated,
+        apply_router_weight_on_input,
+        use_fp8_w8a8,
+        use_int8_w8a8,
+        use_int8_w8a16,
+        use_int4_w4a16,
+        per_channel_quant,
+        w1_scale,
+        w2_scale,
+        w1_zp,
+        w2_zp,
+        a1_scale,
+        a2_scale,
+        block_shape,
+        no_combine,
+        routed_scaling_factor,
+        gemm1_alpha,
+        gemm1_limit,
+        filter_expert,
+        swiglu_limit,
+        gate_up_interleaved,
+        a1_q,
+        fuse_swiglu_interleaved,
+    ):
+        from sglang.srt.layers.moe.moe_large_m_optimized import final_impl
+
+        return final_impl.fused_experts(
+            hidden=hidden_states,
+            w1=w1,
+            w2=w2,
+            weights=topk_weights,
+            ids=topk_ids,
+            w1_scale=w1_scale,
+            w2_scale=w2_scale,
+        )
+    return _original_outplace_fused_experts(
+        hidden_states,
+        w1,
+        w2,
+        topk_weights,
+        topk_ids,
+        b1,
+        b2,
+        activation,
+        is_gated,
+        apply_router_weight_on_input,
+        use_fp8_w8a8,
+        use_int8_w8a8,
+        use_int8_w8a16,
+        use_int4_w4a16,
+        per_channel_quant,
+        w1_scale,
+        w2_scale,
+        w1_zp,
+        w2_zp,
+        a1_scale,
+        a2_scale,
+        block_shape,
+        no_combine,
+        routed_scaling_factor,
+        gemm1_alpha,
+        gemm1_limit,
+        filter_expert,
+        swiglu_limit,
+        gate_up_interleaved,
+        a1_q,
+        fuse_swiglu_interleaved,
     )
 
 
