@@ -11,6 +11,9 @@ import torch
 import triton
 import triton.language as tl
 
+from sglang.srt.layers.qwen_next_optimization import observe_route, tensor_signature
+from sglang.srt.utils.custom_op import register_custom_op
+
 
 @triton.jit
 def _down_silu(
@@ -178,8 +181,6 @@ def _sm_major(device):
 
 
 def resource_hc_mix_supported(x, down, up, hc, hs):
-    if torch.compiler.is_compiling():
-        return False
     if x.ndim != 2 or down.ndim != 2 or up.ndim != 2:
         return False
     if not x.is_cuda or down.device != x.device or up.device != x.device:
@@ -233,3 +234,83 @@ def mix(x, down, up, hc, hs):
         mid, up, x, out, m, rank, hc, hs, 64, 32, 64, num_warps=4, num_stages=up_stages
     )
     return out
+
+
+def _resource_hc_mix_fake(
+    x: torch.Tensor, down: torch.Tensor, up: torch.Tensor, hc: int, hs: int
+) -> torch.Tensor:
+    return x.new_empty((*x.shape[:-1], hs))
+
+
+def _resource_mix_signatures(x, down, up):
+    arguments = {
+        "hyper_input_normed": tensor_signature(x),
+        "input_mix_weight_down": tensor_signature(down),
+        "input_mix_weight_up": tensor_signature(up),
+    }
+    return [
+        {
+            "operation": "matrix_multiply",
+            "arguments": arguments,
+            "derived": {
+                "m": x.shape[0],
+                "k": down.shape[1],
+                "n": down.shape[0],
+                "transpose_layout": "nt",
+                "bias": False,
+                "epilogue": "none",
+                "accumulation": "fp32",
+                "compiled_parent": "GatedResidual._mix_compute",
+            },
+        },
+        {
+            "operation": "matrix_multiply",
+            "arguments": arguments,
+            "derived": {
+                "m": x.shape[0],
+                "k": up.shape[1],
+                "n": up.shape[0],
+                "transpose_layout": "nt",
+                "bias": False,
+                "epilogue": "none",
+                "accumulation": "fp32",
+                "compiled_parent": "GatedResidual._mix_compute",
+            },
+        },
+    ]
+
+
+@register_custom_op(fake_impl=_resource_hc_mix_fake)
+def resource_hc_mix_op(
+    x: torch.Tensor, down: torch.Tensor, up: torch.Tensor, hc: int, hs: int
+) -> torch.Tensor:
+    route = {
+        "status": "optimized",
+        "cluster_id": "compiled_mix",
+        "outlier_id": None,
+        "implementation_kind": "shared",
+        "implementation": "production:hc_mix_resource.py",
+        "build": "triton_jit",
+        "kernel_identity": "hc_mix_resource_down_up",
+        "fallback_reason": None,
+    }
+    contract = {
+        "output_mode": "allocating",
+        "output_ownership": "caller",
+        "aliases": [],
+        "mutations": [],
+        "compiled_context": {
+            "kind": "torch_compile",
+            "parent_region": "GatedResidual._mix_compute",
+        },
+        "integrability": "production_integrable",
+    }
+    with observe_route(
+        operator_id="gemm.bf16.no_bias.none.nt.fp32acc",
+        production_entry="sglang/srt/layers/hyperconnection.py(198): _mix_compute",
+        function_signature="GatedResidual._mix_compute(hyper_input_normed, input_mix_weight_down, input_mix_weight_up, hc, hs)",
+        production_contract=contract,
+        signatures=_resource_mix_signatures(x, down, up),
+        route=route,
+    ):
+        return mix(x, down, up, hc, hs)

@@ -362,7 +362,7 @@ class GatedResidual(HyperConnectionBase):
             if not optimization_enabled():
                 return original()
             from sglang.kernels.ops.gemm.hc_mix_resource import (
-                mix,
+                resource_hc_mix_op,
                 resource_hc_mix_supported,
             )
 
@@ -373,22 +373,24 @@ class GatedResidual(HyperConnectionBase):
                 hc,
                 hs,
             )
-            status = "optimized" if supported else "metadata_mismatch_original"
+            if supported:
+                return resource_hc_mix_op(
+                    hyper_input_normed,
+                    input_mix_weight_down,
+                    input_mix_weight_up,
+                    hc,
+                    hs,
+                )
+            status = "metadata_mismatch_original"
             route = {
                 "status": status,
                 "cluster_id": "compiled_mix",
                 "outlier_id": None,
-                "implementation_kind": "shared" if supported else "original",
-                "implementation": (
-                    "production:hc_mix_resource.py"
-                    if supported
-                    else "original_compiled_mix"
-                ),
-                "build": "triton_jit" if supported else "original_torch_compile",
-                "kernel_identity": (
-                    "hc_mix_resource_down_up" if supported else "original_compiled_mix"
-                ),
-                "fallback_reason": None if supported else status,
+                "implementation_kind": "original",
+                "implementation": "original_compiled_mix",
+                "build": "original_torch_compile",
+                "kernel_identity": "original_compiled_mix",
+                "fallback_reason": status,
             }
             contract = {
                 "output_mode": "allocating",
@@ -413,14 +415,6 @@ class GatedResidual(HyperConnectionBase):
                 ),
                 route=route,
             ):
-                if supported:
-                    return mix(
-                        hyper_input_normed,
-                        input_mix_weight_down,
-                        input_mix_weight_up,
-                        hc,
-                        hs,
-                    )
                 return original()
 
         self._mix_compute = _dispatch_mix_compute
